@@ -59,6 +59,8 @@ public final class Store {
 
     /** Ansicht: Reiter Duplikate; geöffnete Gruppe (null = Liste, "*" = alle, "" = ohne Zuordnung). */
     public boolean showDups;
+    /** Startseite mit den Karten */
+    public boolean home = true;
     public String current;
     public List<Bild> viewerList = new ArrayList<>();
 
@@ -103,6 +105,8 @@ public final class Store {
         root = folder;
         prefs.edit().putString("folder", folder.getPath()).apply();
         current = null;
+        showDups = false;
+        home = false;
         scan();
     }
 

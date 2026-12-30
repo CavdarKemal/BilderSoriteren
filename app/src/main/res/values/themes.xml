@@ -17,6 +17,46 @@
         <item name="colorOutline">@color/line</item>
     </style>
 
+    <style name="Rund">
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <style name="Titel">
+        <item name="android:textColor">@color/title</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Abschnitt">
+        <item name="android:textColor">@color/title</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">18dp</item>
+        <item name="android:layout_marginBottom">6dp</item>
+    </style>
+
+    <style name="Absatz">
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:lineSpacingMultiplier">1.25</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+    </style>
+
+    <style name="Menue">
+        <item name="android:textColor">@color/head_text</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:background">@drawable/menu_pill</item>
+        <item name="android:paddingHorizontal">10dp</item>
+        <item name="android:paddingVertical">8dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+    </style>
+
     <style name="Thema.Viewer" parent="Theme.Material3.Dark.NoActionBar">
         <item name="android:colorBackground">#111111</item>
         <item name="colorSurface">#111111</item>

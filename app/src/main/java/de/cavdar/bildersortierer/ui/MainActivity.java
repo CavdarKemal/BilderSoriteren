@@ -32,11 +32,9 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
-import com.google.android.material.tabs.TabLayout;
 
 import de.cavdar.bildersortierer.R;
 import de.cavdar.bildersortierer.core.Bild;
@@ -59,7 +57,6 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
     private Store store;
     private ItemAdapter adapter;
     private RecyclerView list;
-    private TabLayout tabs;
     private AlertDialog messageDialog;
     private OnBackPressedCallback back;
     private String shownKey = "";
@@ -87,7 +84,7 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
         super.onCreate(state);
         store = Store.get(this);
         setContentView(R.layout.activity_main);
-        Ui.insets(findViewById(R.id.root));
+        Ui.header(this);
 
         adapter = new ItemAdapter(this);
         list = findViewById(R.id.list);
@@ -103,13 +100,13 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
         list.setAdapter(adapter);
         list.setItemAnimator(null);
 
-        MaterialToolbar toolbar = findViewById(R.id.toolbar);
-        toolbar.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == R.id.undo) confirmUndo();
-            else if (item.getItemId() == R.id.rescan) store.scan();
-            else if (item.getItemId() == R.id.names) editNames();
-            return true;
-        });
+        click(R.id.navStart, () -> navigate(true, false));
+        click(R.id.navGroups, () -> navigate(false, false));
+        click(R.id.navDups, () -> navigate(false, true));
+        click(R.id.navUndo, this::confirmUndo);
+        click(R.id.navHelp, () -> startActivity(new Intent(this, InfoActivity.class)
+                .putExtra(InfoActivity.HELP, true)));
+        click(R.id.about, () -> startActivity(new Intent(this, InfoActivity.class)));
         click(R.id.choose, this::chooseFolder);
         if (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
             // quer: Ordner und Optionen nebeneinander, damit Platz für die Bilder bleibt
@@ -138,25 +135,6 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
             public void onNothingSelected(AdapterView<?> p) {
             }
         });
-        tabs = findViewById(R.id.tabs);
-        tabs.selectTab(tabs.getTabAt(store.showDups ? 1 : 0));
-        tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
-            @Override
-            public void onTabSelected(TabLayout.Tab tab) {
-                store.showDups = tab.getPosition() == 1;
-                clearSelection();
-                render();
-            }
-
-            @Override
-            public void onTabUnselected(TabLayout.Tab tab) {
-            }
-
-            @Override
-            public void onTabReselected(TabLayout.Tab tab) {
-                if (tab.getPosition() == 0) openGroup(null);
-            }
-        });
         click(R.id.unsel, () -> {
             clearSelection();
             render();
@@ -171,8 +149,10 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
                 if (!selected().isEmpty()) {
                     clearSelection();
                     render();
-                } else {
+                } else if (!store.showDups && store.current != null) {
                     openGroup(null);
+                } else {
+                    navigate(true, false);
                 }
             }
         };
@@ -258,43 +238,30 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
     private void render() {
         boolean allowed = Environment.isExternalStorageManager();
         boolean ready = allowed && store.root != null && store.root.isDirectory();
-        show(R.id.start, !ready);
-        show(R.id.work, ready);
+        boolean home = !ready || store.home;
+        show(R.id.start, home);
+        show(R.id.work, !home);
         show(R.id.busy, store.busy);
         renderProgress();
 
-        MaterialToolbar toolbar = findViewById(R.id.toolbar);
-        toolbar.getMenu().findItem(R.id.undo).setEnabled(allowed && !store.busy && store.lastBatch() != null);
-        toolbar.getMenu().findItem(R.id.rescan).setEnabled(ready && !store.busy);
-        toolbar.getMenu().findItem(R.id.names).setEnabled(!store.busy);
+        boolean inGroup = !home && !store.showDups && store.current != null;
+        show(R.id.nav, !inGroup); // in einer Gruppe den Platz für die Bilder frei machen
+        findViewById(R.id.navStart).setSelected(home);
+        findViewById(R.id.navGroups).setSelected(!home && !store.showDups);
+        findViewById(R.id.navDups).setSelected(!home && store.showDups);
+        enable(R.id.navGroups, ready);
+        enable(R.id.navDups, ready);
+        enable(R.id.navUndo, allowed && !store.busy && store.lastBatch() != null);
         showMessage();
 
-        if (!allowed) {
-            text(R.id.startTitle, "Zugriff auf deine Bilder");
-            text(R.id.startText, "Die App muss Bilder in Ordnern lesen, neue Ordner anlegen und Bilder dorthin "
-                    + "verschieben, ohne dass Android bei jeder Datei nachfragt. Dafür braucht sie die "
-                    + "Berechtigung „Zugriff auf alle Dateien“.\n\nDie App hat keinen Internetzugriff, alles "
-                    + "bleibt auf dem Gerät.\n\nTippe auf den Knopf, schalte die Berechtigung ein und komm zurück.");
-            text(R.id.startButton, "Einstellungen öffnen");
-            click(R.id.startButton, this::openPermission);
-            back.setEnabled(false);
-            return;
-        }
-        if (!ready) {
-            text(R.id.startTitle, "Bilder nach Namen in Ordner sortieren");
-            text(R.id.startText, "Wähle einen Ordner. Die App liest die Namen aus den Dateinamen, zeigt dir die "
-                    + "Gruppen und verschiebt erst, wenn du es bestätigst.");
-            text(R.id.startButton, "Ordner wählen");
-            click(R.id.startButton, this::chooseFolder);
+        if (home) {
+            renderStart(allowed, ready);
             back.setEnabled(false);
             return;
         }
 
         text(R.id.folder, shortPath(store.root));
-        // in Gruppe und Duplikaten den Platz für die Bilder frei machen
-        boolean inGroup = !store.showDups && store.current != null;
         show(R.id.options, !inGroup && !store.showDups);
-        show(R.id.tabs, !inGroup);
         for (int id : new int[]{R.id.choose, R.id.sub, R.id.mode, R.id.assign}) {
             findViewById(id).setEnabled(!store.busy);
         }
@@ -323,7 +290,81 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
         for (Bild e : store.live()) movable |= !e.group.isEmpty() && !Ordner.isDone(e);
         show(R.id.moveAll, !store.showDups && store.current == null && movable);
         findViewById(R.id.moveAll).setEnabled(!store.busy);
-        back.setEnabled(selected > 0 || (!store.showDups && store.current != null));
+        back.setEnabled(true);
+    }
+
+    private void enable(int id, boolean on) {
+        View v = findViewById(id);
+        v.setEnabled(on);
+        v.setAlpha(on ? 1f : 0.4f);
+    }
+
+    private void navigate(boolean home, boolean dups) {
+        store.home = home;
+        store.showDups = dups;
+        store.current = null;
+        clearSelection();
+        render();
+    }
+
+    private void renderStart(boolean allowed, boolean ready) {
+        LinearLayout cards = findViewById(R.id.cards);
+        cards.removeAllViews();
+        text(R.id.startTitle, allowed ? "Bilder-Sortierer" : "Zugriff auf deine Bilder");
+        show(R.id.startButton, !allowed);
+        if (!allowed) {
+            text(R.id.startText, "Die App muss Bilder in Ordnern lesen, neue Ordner anlegen und Bilder dorthin "
+                    + "verschieben, ohne dass Android bei jeder Datei nachfragt. Dafür braucht sie die "
+                    + "Berechtigung „Zugriff auf alle Dateien“.\n\nDie App hat keinen Internetzugriff, alles "
+                    + "bleibt auf dem Gerät.\n\nTippe auf den Knopf, schalte die Berechtigung ein und komm zurück.");
+            text(R.id.startButton, "Einstellungen öffnen");
+            click(R.id.startButton, this::openPermission);
+            return;
+        }
+        text(R.id.startText, ready
+                ? shortPath(store.root) + " · " + store.live().size() + " Bilder"
+                : "Ordner wählen, Namen erkennen, in Ordner sortieren. Verschoben wird erst, wenn du es bestätigst.");
+
+        List<View> list = new ArrayList<>();
+        list.add(card("📁", "Ordner wählen", ready ? "Einen anderen Ordner einlesen." : "Hier geht es los.",
+                !store.busy, this::chooseFolder));
+        list.add(card("🖼", "Gruppen", "Bilder nach Namen ansehen, korrigieren und verschieben.", ready,
+                () -> navigate(false, false)));
+        list.add(card("📑", "Duplikate", "Gleiche Bilder in einem Ordner finden.", ready,
+                () -> navigate(false, true)));
+        list.add(card("⚖️", "Zwei Ordner vergleichen", "Was liegt in beiden Ordnern?", ready && !store.busy, () -> {
+            navigate(false, true);
+            chooseSecond();
+        }));
+        list.add(card("🔄", "Neu einlesen", "Den Ordner noch einmal lesen.", ready && !store.busy, () -> {
+            navigate(false, false);
+            store.scan();
+        }));
+        list.add(card("✏️", "Eigene Namen", "Namen, die beim Erkennen Vorrang haben.", !store.busy, this::editNames));
+        list.add(card("📖", "Anleitung", "Schritt für Schritt erklärt.", true,
+                () -> findViewById(R.id.navHelp).performClick()));
+        list.add(card("ℹ️", "Über", "Über das Projekt.", true, () -> findViewById(R.id.about).performClick()));
+
+        int columns = getResources().getConfiguration().screenWidthDp >= 600 ? 4 : 2;
+        for (int i = 0; i < list.size(); i += columns) {
+            LinearLayout row = new LinearLayout(this);
+            for (int k = i; k < i + columns; k++) {
+                if (k < list.size()) row.addView(list.get(k));
+                else row.addView(new View(this), new LinearLayout.LayoutParams(0, 0, 1));
+            }
+            cards.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        }
+    }
+
+    private View card(String icon, String title, String info, boolean on, Runnable run) {
+        View v = getLayoutInflater().inflate(R.layout.card_start, findViewById(R.id.cards), false);
+        ((TextView) v.findViewById(R.id.icon)).setText(icon);
+        ((TextView) v.findViewById(R.id.cardTitle)).setText(title);
+        ((TextView) v.findViewById(R.id.cardText)).setText(info);
+        v.setEnabled(on);
+        v.setAlpha(on ? 1f : 0.45f);
+        v.setOnClickListener(x -> run.run());
+        return v;
     }
 
     private void action(ViewGroup bar, String label, boolean main, Runnable run) {
@@ -466,7 +507,7 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
                     + "der Dateiname spielt keine Rolle.\n\nOrdner 1: " + shortPath(store.root) + " ("
                     + store.live().size() + " Bilder)\nUnterordner: "
                     + (store.sub ? "werden einbezogen" : "werden nicht einbezogen")
-                    + " (Haken im Reiter „Gruppen“, gilt für beide Ordner)");
+                    + " (Haken unter „Gruppen“, gilt für beide Ordner)");
             return;
         }
         if (second != null) header("Ordner 1: " + shortPath(store.root) + "\nOrdner 2: " + shortPath(second));
@@ -520,6 +561,8 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
     // ---------- Aktionen ----------
 
     private void openGroup(String key) {
+        store.home = false;
+        store.showDups = false;
         store.current = key;
         clearSelection();
         render();

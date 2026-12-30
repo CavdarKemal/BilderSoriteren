@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Bilder-Sortierer</string>
+    <string name="credit">Dieses Programm wurde von Dipl.-Ing. Kemal ÇAVDAR entwickelt. Es soll das Aufräumen der Bildersammlung leicht machen.</string>
 </resources>

@@ -122,7 +122,7 @@ public class AppTest {
         assertTrue(store.message, store.message.startsWith("2 Bilder verschoben"));
         store.message = null;
 
-        ((com.google.android.material.tabs.TabLayout) a.findViewById(R.id.tabs)).getTabAt(1).select();
+        a.findViewById(R.id.navDups).performClick();
         store.findDups();
         runJob(store);
         assertEquals(1, store.dups.size());
@@ -168,6 +168,19 @@ public class AppTest {
         runJob(store);
         assertTrue(new File(second, "egal.png").isFile());
         store.message = null;
+
+        // Menü, Startkarten, Über und Anleitung
+        a.findViewById(R.id.navStart).performClick();
+        laidOut(a);
+        assertEquals(4, ((ViewGroup) a.findViewById(R.id.cards)).getChildCount());
+        a.findViewById(R.id.about).performClick();
+        Intent about = shadowOf(app).getNextStartedActivity();
+        ActivityController<InfoActivity> info = Robolectric.buildActivity(InfoActivity.class, about).setup();
+        assertEquals(View.VISIBLE, info.get().findViewById(R.id.aboutPage).getVisibility());
+        a.findViewById(R.id.navHelp).performClick();
+        Intent help = shadowOf(app).getNextStartedActivity();
+        info = Robolectric.buildActivity(InfoActivity.class, help).setup();
+        assertEquals(View.VISIBLE, info.get().findViewById(R.id.helpPage).getVisibility());
 
         store.viewerList = store.live();
         ActivityController<ViewerActivity> viewer = Robolectric.buildActivity(ViewerActivity.class).setup();

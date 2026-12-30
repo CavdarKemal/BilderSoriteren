@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#191A1B</color>
-    <color name="panel">#232526</color>
-    <color name="tile">#303334</color>
-    <color name="line">#3E4243</color>
-    <color name="ink">#ECECEA</color>
-    <color name="soft">#A6A9AA</color>
-    <color name="mark">#FF8358</color>
-    <color name="on_mark">#1D1008</color>
+    <color name="bg">#1C1611</color>
+    <color name="panel">#27201A</color>
+    <color name="tile">#332A21</color>
+    <color name="line">#4A3D30</color>
+    <color name="ink">#EFE6D8</color>
+    <color name="soft">#B5A48C</color>
+    <color name="mark">#D9A66B</color>
+    <color name="on_mark">#2A1804</color>
+    <color name="title">#E7C291</color>
     <color name="ok">#7FCA97</color>
+    <color name="head_top">#4A2C10</color>
+    <color name="head_bottom">#37200A</color>
+    <color name="head_text">#F3E7D6</color>
+    <color name="head_active">#33FFFFFF</color>
+    <color name="badge">#3A8A3A</color>
 </resources>

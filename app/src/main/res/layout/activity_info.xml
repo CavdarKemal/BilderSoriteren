@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/header"
+        android:orientation="vertical"
+        android:paddingHorizontal="10dp"
+        android:paddingBottom="6dp">
+
+        <include layout="@layout/header_brand" />
+
+        <TextView
+            android:id="@+id/close"
+            style="@style/Menue"
+            android:text="‹ Zurück" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="18dp">
+
+        <LinearLayout
+            android:id="@+id/aboutPage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+        <TextView
+            style="@style/Titel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Über das Projekt" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/card"
+            android:gravity="center_vertical"
+            android:padding="14dp">
+
+            <com.google.android.material.imageview.ShapeableImageView
+                xmlns:app="http://schemas.android.com/apk/res-auto"
+                android:layout_width="88dp"
+                android:layout_height="88dp"
+                android:contentDescription="Dipl.-Ing. Kemal ÇAVDAR"
+                android:scaleType="centerCrop"
+                android:src="@drawable/kemal_cavdar"
+                app:shapeAppearanceOverlay="@style/Rund" />
+
+            <TextView
+                style="@style/Absatz"
+                android:layout_width="0dp"
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:text="@string/credit" />
+        </LinearLayout>
+        <TextView style="@style/Abschnitt" android:text="Hoş geldin! 📷" />
+        <TextView style="@style/Absatz" android:text="Die App liest aus den Dateinamen, wer auf einem Bild ist, zeigt dir die Gruppen und räumt sie in Ordner. Verschoben wird erst, wenn du es bestätigst." />
+        <TextView style="@style/Abschnitt" android:text="Erst ansehen, dann verschieben" />
+        <TextView style="@style/Absatz" android:text="Jede Gruppe kannst du prüfen, umbenennen, zusammenlegen oder auflösen. Einzelne Bilder wählst du durch langes Drücken aus und ordnest sie neu zu." />
+        <TextView style="@style/Abschnitt" android:text="Deine Bilder sind sicher" />
+        <TextView style="@style/Absatz" android:text="Es wird nichts überschrieben und nichts endgültig gelöscht. Jede Verschiebung lässt sich rückgängig machen, auch nach einem Neustart." />
+        <TextView style="@style/Abschnitt" android:text="Alles bleibt auf dem Gerät" />
+        <TextView style="@style/Absatz" android:text="Die App hat keine Internet-Berechtigung. Kein Bild verlässt dein Handy." />
+        <TextView style="@style/Abschnitt" android:text="Auch von Kemal ÇAVDAR" />
+        <TextView style="@style/Absatz" android:text="Bağlama: Stücke üben, Noten erkennen und die Saz stimmen." />
+        <Button android:id="@+id/baglama" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🎵 Bağlama öffnen" />
+        <TextView style="@style/Absatz" android:text="Namaz Tutor: erklärt das Gebet Schritt für Schritt, auf Türkisch oder Deutsch." />
+        <Button android:id="@+id/namaz" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🕌 Namaz Tutor öffnen" />
+        <TextView style="@style/Abschnitt" android:text="Technik" />
+        <TextView style="@style/Absatz" android:text="Native Android-App in Java mit Material 3. Die Vorschaubilder lädt Glide. Entwickelt von Dipl.-Ing. Kemal ÇAVDAR." />
+        <TextView style="@style/Absatz" android:layout_marginTop="18dp" android:textStyle="italic" android:text="Iyi eğlenceler — viel Freude beim Sortieren!&#10;— Dipl.-Ing. Kemal ÇAVDAR" />
+        <TextView android:id="@+id/build" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:textColor="@color/soft" android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/helpPage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+        <TextView
+            style="@style/Titel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Anleitung" />
+        <TextView style="@style/Abschnitt" android:text="1. Ordner wählen" />
+        <TextView style="@style/Absatz" android:text="Auf der Startseite „Ordner wählen“ antippen. Mit „Unterordner einbeziehen“ werden auch die Unterordner gelesen." />
+        <TextView style="@style/Abschnitt" android:text="2. Gruppen prüfen" />
+        <TextView style="@style/Absatz" android:text="Unter „Gruppen“ steht je Name eine Zeile. Antippen zeigt die Bilder, ein Bild antippen zeigt es groß. Wischen blättert, zwei Finger oder Doppeltippen zoomen." />
+        <TextView style="@style/Abschnitt" android:text="3. Korrigieren" />
+        <TextView style="@style/Absatz" android:text="In einer Gruppe: Umbenennen, Zusammenlegen, Auflösen. Bilder lange drücken, weitere antippen, dann „Zuordnen“. Unter „Eigene Namen“ trägst du Namen ein, die Vorrang haben." />
+        <TextView style="@style/Abschnitt" android:text="4. Verschieben" />
+        <TextView style="@style/Absatz" android:text="„Verschieben“ in einer Gruppe oder „Alle Gruppen verschieben“. Vorher siehst du Anzahl und Ziel. Jede Gruppe kommt in einen Unterordner mit ihrem Namen." />
+        <TextView style="@style/Abschnitt" android:text="5. Duplikate" />
+        <TextView style="@style/Absatz" android:text="„In diesem Ordner suchen“ oder „Mit zweitem Ordner vergleichen“. Wähle, welche Datei bleibt. Die übrigen kommen in den Ordner „_Duplikate“." />
+        <TextView style="@style/Abschnitt" android:text="6. Rückgängig" />
+        <TextView style="@style/Absatz" android:text="„Rückgängig“ im Menü nimmt die letzte Aktion zurück, mehrmals nacheinander auch ältere." />
+        </LinearLayout>
+        </FrameLayout>
+    </ScrollView>
+</LinearLayout>

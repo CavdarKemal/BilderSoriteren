@@ -11,7 +11,7 @@ Benötigt JDK 17 oder neuer und ein Android SDK mit Plattform 37. `local.propert
     export JAVA_HOME=/snap/android-studio/current/jbr
     ./gradlew testDebugUnitTest assembleRelease
 
-APK: `app/build/outputs/apk/release/app-release.apk`
+APK: `app/build/outputs/apk/release/Bilder-Sortierer-<Version>.apk`
 
 ## Signierschlüssel
 
@@ -24,14 +24,14 @@ Fehlen sie, entsteht eine unsignierte Release-APK.
 
 1. APK per USB-Kabel in den Ordner *Download* des Handys kopieren (am Handy „Dateiübertragung“ wählen).
 2. Einstellungen → Sicherheit und Datenschutz → Automatischer Blocker → **aus**.
-3. App *Eigene Dateien* → Downloads → `app-release.apk` antippen.
+3. App *Eigene Dateien* → Downloads → `Bilder-Sortierer-<Version>.apk` antippen.
 4. Falls gefragt: *Eigene Dateien* das Installieren unbekannter Apps erlauben, zurück, **Installieren**.
    Warnt Play Protect: „Weitere Details“ → „Trotzdem installieren“.
 5. Automatischen Blocker **wieder einschalten**.
 6. App öffnen, Benachrichtigungen erlauben, „Einstellungen öffnen“ → „Zugriff auf alle Dateien“ einschalten.
 
 Ab 2027 führt Google weltweit die Entwickler-Verifizierung ein. Wird die Installation deshalb abgelehnt:
-per `adb install app-release.apk` installieren (USB-Debugging nötig) oder in den Entwickleroptionen die
+per `adb install Bilder-Sortierer-<Version>.apk` installieren (USB-Debugging nötig) oder in den Entwickleroptionen die
 Installation von nicht verifizierten Entwicklern freischalten (mit Wartezeit).
 
 ## Tests

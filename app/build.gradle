@@ -52,3 +52,13 @@ dependencies {
     testImplementation 'org.robolectric:robolectric:4.16.1'
     testImplementation 'androidx.test:core:1.7.0'
 }
+
+// Dateiname der APK mit App-Name und Version, z. B. Bilder-Sortierer-1.2.apk
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def suffix = variant.buildType == 'release' ? '' : "-${variant.buildType}"
+        variant.outputs.each { output ->
+            output.outputFileName.set(output.versionName.map { "Bilder-Sortierer-${it}${suffix}.apk".toString() })
+        }
+    }
+}

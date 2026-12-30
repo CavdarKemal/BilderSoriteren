@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bilder-Sortierer</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f7f1e8; --panel:#fffdf9; --tile:#eee4d5; --line:#e2d5c1; --ink:#2b2118; --soft:#7a6a58;
+  --mark:#8a4b16; --on-mark:#fff; --ok:#28693f; --head:#6b3a12; --head-ink:#f6e7d3;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#1b1510; --panel:#261e17; --tile:#342a20; --line:#47392b; --ink:#f1e8dc; --soft:#b6a48e;
+  --mark:#e0a060; --on-mark:#251405; --ok:#7fca97; --head:#3d2410; --head-ink:#f1ddc2;
+}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 13px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--mark);border-color:var(--mark);color:var(--on-mark);font-weight:600}
+input[type=text],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;min-width:0}
+:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+.soft{color:var(--soft)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+header{background:var(--head);color:var(--head-ink);padding:10px 16px;display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;color:#fff}
+header h1 small{font-weight:400;font-size:12px;color:var(--head-ink)}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav button,header>button{background:none;border-color:transparent;color:var(--head-ink)}
+nav button:hover:not(:disabled),header>button:hover:not(:disabled){border-color:var(--head-ink)}
+#folder{color:var(--head-ink)}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:18px}
+#cards button{text-align:left;padding:14px;border-radius:10px}
+#cards b{display:block;margin:6px 0 2px}
+#cards span{font-size:13px;color:var(--soft)}
+dialog.page{max-width:min(720px,94vw);width:720px;max-height:90vh;white-space:normal}
+dialog.page p{white-space:normal}
+dialog.page img{width:88px;height:88px;border-radius:50%;object-fit:cover;float:left;margin:0 14px 8px 0}
+.wish{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:8px}
+.wish p{white-space:pre-wrap;margin:6px 0;overflow-wrap:anywhere}
+#wishText{width:100%;height:90px;resize:vertical}
+#folder{flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+label.check{display:flex;gap:6px;align-items:center;cursor:pointer}
+input[type=checkbox]{accent-color:var(--mark);width:17px;height:17px;margin:0}
+
+#start{margin:0 auto;max-width:860px;width:100%;padding:28px 24px;overflow:auto}
+#start h2{font-size:27px;line-height:1.2;margin:0 0 12px;text-wrap:balance}
+#start .main{font-size:17px;padding:11px 20px;margin:10px 0 14px}
+.warn{border:1px solid var(--mark);border-radius:6px;padding:12px 14px}
+
+#work{flex:1;min-height:0;display:grid;grid-template-columns:270px 1fr}
+aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#views{display:flex;border-bottom:1px solid var(--line)}
+#views button{flex:1;border:0;border-radius:0;background:none;padding:11px 6px;border-bottom:3px solid transparent}
+#views button[aria-pressed=true]{border-color:var(--mark);font-weight:600}
+#opts{padding:12px;border-bottom:1px solid var(--line);display:grid;gap:9px}
+#opts select{width:100%}
+#opts textarea{width:100%;height:92px;resize:vertical;margin:7px 0}
+summary{cursor:pointer}
+#groups{overflow:auto;flex:1;padding:6px}
+#groups button{display:flex;width:100%;gap:8px;text-align:left;border:0;background:none;padding:7px 10px}
+#groups button:hover{background:var(--tile)}
+#groups button[aria-current=true]{background:var(--tile);font-weight:600}
+#groups span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#groups .n{color:var(--soft);font-variant-numeric:tabular-nums;font-weight:400}
+#groups .done{color:var(--ok)}
+#foot{padding:10px;border-top:1px solid var(--line);display:grid;gap:7px}
+
+main{overflow:auto;padding:16px;min-width:0}
+.head{margin-bottom:14px;justify-content:space-between}
+.head h2{margin:0;font-size:20px;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.tile{position:relative;min-width:0}
+.pic{display:block;width:100%;aspect-ratio:1;padding:0;border:0;border-radius:3px;background:var(--tile);overflow:hidden}
+.pic img{width:100%;height:100%;object-fit:contain;display:block}
+.pic span{font-size:13px;color:var(--soft);text-transform:uppercase}
+.tile.on .pic{outline:3px solid var(--mark);outline-offset:2px}
+.tile label{position:absolute;top:0;left:0;padding:8px;cursor:pointer}
+.tile label input{width:20px;height:20px}
+.cap{font-size:12.5px;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cap.soft{margin-top:0}
+.empty{padding:48px 12px;text-align:center;color:var(--soft)}
+.set{border-top:1px solid var(--line);padding:14px 0}
+.set p{margin:0 0 9px}
+.set .cap{white-space:normal;overflow-wrap:anywhere}
+.keep{width:100%;margin-top:6px;padding:4px;font-size:13px}
+.keep[aria-pressed=true]{border-color:var(--ok);color:var(--ok);font-weight:600}
+
+#selbar{background:var(--panel);border-top:2px solid var(--mark);padding:10px 16px}
+#selbar input{flex:0 1 230px}
+#busy{background:var(--panel);border-top:1px solid var(--line);padding:10px 16px}
+#busy progress{flex:1;min-width:90px;accent-color:var(--mark)}
+#msg{background:var(--ink);color:var(--bg);padding:10px 16px;display:flex;gap:12px;align-items:center}
+#msg span{flex:1;white-space:pre-line;max-height:30vh;overflow:auto}
+#msg button{background:none;color:inherit;border-color:currentColor}
+
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:22px;max-width:min(480px,92vw)}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 8px;font-size:19px}
+dialog p{white-space:pre-line;margin:0 0 14px}
+dialog input[type=text]{width:100%;margin-bottom:14px}
+dialog .row{justify-content:flex-end}
+#big{padding:0;border:0;border-radius:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#111;color:#eee}
+#big[open]{display:flex;flex-direction:column}
+#big img{flex:1;min-height:0;object-fit:contain;width:100%}
+#big .row{padding:10px 14px;justify-content:center}
+#big button{background:#2a2a2a;border-color:#555}
+#bigname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:720px){
+  #work{grid-template-columns:1fr;grid-template-rows:minmax(0,42%) minmax(0,1fr)}
+  aside{border-right:0;border-bottom:1px solid var(--line);overflow:auto}
+  #groups{overflow:visible;flex:none}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr))}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bilder-Sortierer <small>Web 1.0</small></h1>
+  <nav>
+    <button id="navStart">Start</button>
+    <button id="navGroups">🖼 Gruppen</button>
+    <button id="navDups">📑 Duplikate</button>
+    <button id="undo" disabled>↩ Rückgängig</button>
+    <button id="navHelp">📖 Anleitung</button>
+    <button id="navWishes">💬 Wünsche</button>
+    <button id="navAbout">Über</button>
+  </nav>
+  <div id="folder"></div>
+  <label class="check"><input type="checkbox" id="sub"> Unterordner einbeziehen</label>
+  <button id="rescan" hidden>Neu einlesen</button>
+  <button id="open2" hidden>Anderer Ordner</button>
+</header>
+
+<section id="start">
+  <h2>Bilder nach Namen in Ordner sortieren</h2>
+  <p>Wähle einen Ordner. Die App liest die Namen aus den Dateinamen, zeigt dir die Gruppen und verschiebt erst, wenn du es bestätigst. Die Bilder verlassen deinen Rechner nicht.</p>
+  <p id="nosup" class="warn" hidden>Dieser Browser erlaubt keinen Zugriff auf Ordner. Öffne die Datei am PC oder Mac in Google Chrome oder Microsoft Edge.</p>
+  <div id="cards">
+    <button id="open1">📁<b>Ordner wählen</b><span>Hier geht es los.</span></button>
+    <button id="cardMerge">🔀<b>Zusammenführen</b><span>Zwei Ordner in einen neuen Ordner „Merged“.</span></button>
+    <button id="cardCompare">⚖️<b>Zwei Ordner vergleichen</b><span>Was liegt in beiden Ordnern?</span></button>
+  </div>
+</section>
+
+<div id="work" hidden>
+  <aside>
+    <div id="views">
+      <button data-view="groups" aria-pressed="true">Gruppen</button>
+      <button data-view="dups" aria-pressed="false">Duplikate</button>
+    </div>
+    <div id="opts">
+      <label>Name besteht aus
+        <select id="mode">
+          <option value="auto">automatisch erkennen</option>
+          <option value="1">1 Wort (Anna)</option>
+          <option value="2">2 Wörtern (Anna Schmidt)</option>
+          <option value="3">3 Wörtern</option>
+        </select>
+      </label>
+      <details><summary>Eigene Namensliste</summary>
+        <textarea id="names" aria-label="Eigene Namen, einer pro Zeile" placeholder="Ein Name pro Zeile"></textarea>
+        <button id="applyNames">Liste anwenden</button>
+      </details>
+    </div>
+    <div id="groups"></div>
+    <div id="foot">
+      <button class="main" id="moveAll">Alle Gruppen verschieben</button>
+    </div>
+  </aside>
+  <main id="main"></main>
+</div>
+
+<div id="selbar" class="row" hidden>
+  <strong id="selcount"></strong>
+  <input type="text" id="assignTo" list="glist" placeholder="Name der Gruppe" aria-label="Name der Gruppe">
+  <datalist id="glist"></datalist>
+  <button class="main" id="assign">Zuordnen</button>
+  <button id="unsel">Auswahl aufheben</button>
+</div>
+<div id="busy" class="row" hidden><span id="busytext" role="status"></span><progress id="prog"></progress><button id="stop">Abbrechen</button></div>
+<div id="msg" role="status" hidden><span></span><button>Schließen</button></div>
+
+<dialog id="ask"><form method="dialog">
+  <h2></h2><p></p><input type="text" hidden aria-label="Name">
+  <div class="row"><button type="button" id="askno">Abbrechen</button><button class="main" value="ok"></button></div>
+</form></dialog>
+<dialog id="merge" class="page">
+  <h2>Zwei Ordner zusammenführen</h2>
+  <p>Alle Dateien beider Ordner wandern samt Unterordnern in einen neuen Ordner „Merged“. Der Browser darf den Ordner daneben nicht selbst sehen, deshalb wählst du auch, wo „Merged“ entstehen soll.</p>
+  <p class="row"><button data-pick="0">Ordner 1 wählen</button> <span data-name="0" class="soft">noch keiner</span></p>
+  <p class="row"><button data-pick="1">Ordner 2 wählen</button> <span data-name="1" class="soft">noch keiner</span></p>
+  <p class="row"><button data-pick="2">Ziel wählen</button> <span data-name="2" class="soft">darin entsteht „Merged“</span></p>
+  <div class="row"><button data-close>Abbrechen</button><button class="main" id="mergeGo" disabled>Vorschau</button></div>
+</dialog>
+<dialog id="help" class="page">
+  <h2>Anleitung</h2>
+  <p><b>1. Ordner wählen.</b> Mit „Unterordner einbeziehen“ werden auch die Unterordner gelesen. Der Browser fragt, ob die Seite den Ordner ändern darf.</p>
+  <p><b>2. Gruppen prüfen und korrigieren.</b> Umbenennen, auflösen, Bilder ankreuzen und „Zuordnen“. Eigene Namen haben Vorrang.</p>
+  <p><b>3. Verschieben.</b> Vorher siehst du Anzahl und Ziel.</p>
+  <p><b>4. Duplikate.</b> In diesem Ordner oder im Vergleich mit einem zweiten. Die überzähligen kommen nach „_Duplikate“.</p>
+  <p><b>5. Zusammenführen.</b> Gleicher Name, anderer Inhalt: umbenannt. Gleicher Name, gleicher Inhalt: eine Datei bleibt, die zweite wird gelöscht. Versteckte Dateien bleiben liegen.</p>
+  <p><b>6. Rückgängig.</b> Geht auch noch, nachdem du den Browser geschlossen hast. Browserdaten nicht löschen, dort liegt das Protokoll.</p>
+  <p>Muss der Browser eine Datei kopieren statt umzubenennen, trägt sie danach das heutige Datum. Die Angaben im Bild selbst (EXIF) bleiben.</p>
+  <div class="row"><button data-close class="main">Schließen</button></div>
+</dialog>
+<dialog id="about" class="page">
+  <h2>Über das Projekt</h2>
+  <p><img src="kemal_cavdar.jpg" alt="Dipl.-Ing. Kemal ÇAVDAR">Entwickelt von Dipl.-Ing. Kemal ÇAVDAR. Hoş geldin! 📷</p>
+  <p>Es wird nichts überschrieben. Gelöscht wird nur beim Zusammenführen, und dort nur die zweite identische Kopie. Alles bleibt auf deinem Rechner.</p>
+  <p style="clear:both">Auch von Kemal: <a href="https://baglamaturkuler.kemal-a67.workers.dev/" target="_blank" rel="noopener">🎵 Bağlama</a> · <a href="https://namaz-tutor.kemal-a67.workers.dev/" target="_blank" rel="noopener">🕌 Namaz Tutor</a></p>
+  <div class="row"><button data-close class="main">Schließen</button></div>
+</dialog>
+<dialog id="wishes" class="page">
+  <h2>💬 Wünsche</h2>
+  <p>Die Liste bleibt in diesem Browser, bis du einen Wunsch selbst an GitHub sendest. Das Projekt dort ist öffentlich.</p>
+  <textarea id="wishText" maxlength="1500" placeholder="Dein Änderungswunsch …" aria-label="Wunsch"></textarea>
+  <div class="row"><button class="main" id="wishSave">Wunsch speichern</button><button id="wishCancel" hidden>Abbrechen</button></div>
+  <div class="row" id="wishFilter" style="margin-top:14px"></div>
+  <div id="wishList"></div>
+  <div class="row" style="margin-top:14px"><button data-close>Schließen</button></div>
+</dialog>
+<dialog id="big"><img alt=""><div class="row"><span id="bigname"></span><button id="prev">Zurück</button><button id="next">Weiter</button><button id="bigx">Schließen</button></div></dialog>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n};
+const EXT=/\.(jpe?g|jfif|png|gif|webp|avif|bmp|svg|heic|heif|tiff?)$/i;
+const TRASH="_Duplikate";
+const NOISE=new Set("img image images dsc dscn dscf dcim pic pics picture photo photos foto fotos bild bilder screenshot bildschirmfoto whatsapp wa signal telegram pxl mvimg vid video kopie copy von vom of the und and mit with at um am pm uhr edited bearbeitet edit final neu new scan unnamed download snapchat instagram insta facebook fb tiktok hd uhd px jpg jpeg png webp large small medium thumb original orig portrait burst cover selfie nr no".split(" "));
+const FIRST=new Set(`ada adele adriana agnes aisha alexa alexandra alice alicia alina aline aleyna amalia amanda amber amelia amelie amina amira amy ana anastasia andrea angela angelika angelina anika anita anja anke ann anna annabelle anne annett annette annika antonia ariana arzu asli astrid asuman audrey aurora ava aylin ayla ayse aysegul aysun azra bahar banu barbara beate beatrice begum belgin bella berna beril betul bianca birgit birgul britta brigitte buket burcu busra camila camilla canan cansu carina carla carmen carolin carolina caroline catherine cecilia celina ceren ceyda charlotte chiara chloe christa christiane christin christina christine cigdem claire clara claudia cora cordula corinna cornelia dagmar damla dana daniela daria defne deborah denise derya diana dilara dilek dina doris dorothea duygu ebru ece ecem eda edith ela elena eleonora elif elisa elisabeth elise elizabeth ella elke ellen elsa elvira emel emilia emily emine emma erika esin esma esra eva eveline eylul fadime fatma fatima feride figen filiz fiona franziska frida frieda funda gabi gabriela gabriele gamze gerda gina gisela gizem giulia gonul grace greta gudrun gul gulay gulcan gulsen gulsum hacer hale hande hanna hannah hanife hatice havva hazal heather heide heidi heike helen helena helene helga henriette hilal hildegard hulya ilayda ilka ilona ilse ina ines inga inge ingrid inka ipek irem irene irina iris irmgard isabel isabell isabella isabelle ivonne jacqueline jana jane janina janine jasmin jasmina jennifer jenny jessica jil joanna johanna josefine josephine judith julia juliana juliane julie juliette jutta kader karin karina karla karolina katarina katharina kathleen kathrin katja katrin kerstin kim klara kubra lale lara larissa laura lea leah lena leni leonie leyla lia lilli lilly lily lina linda lisa liv livia lola lotta lotte louisa louise lucia lucie lucy luisa luise luna lydia madeleine magda magdalena maike maja mandy manuela mara maren margarete margarita margit margot maria mariam marie marina marion marlene marta martha martina mary mathilda matilda maya megan melanie melek melike melina melis melisa melissa meral merve meryem mia michaela michelle mila milena mina mira miriam mona monica monika nadia nadine nadja nalan nancy naomi natalia natalie natascha nazan nazli nela nele nergis neslihan nesrin nicole nida nihal nilay nilgun nilufer nina nisa nora nour nur nuray nurcan nurten olga olivia ornella ozge ozlem patricia paula pauline petra pia pinar polina rabia rahel ramona rana rebecca regina renate rita romy rosa rosalie rose roxana ruth sabine sabrina samira sandra sara sarah saskia seda selda selen selin selina selma sema semra senem serap sevda sevgi sevil sevim sibel sibylle silke silvia simge simone sina sinem sofia sofie songul sonja sophia sophie stefanie stella stephanie sude sultan sumeyye susan susanne suzan svenja svetlana sylvia tamara tanja tatjana teresa thea theresa tina tugba tulay tulin ulla ulrike ursula ute valentina valeria vanessa vera verena veronika victoria viktoria viola vivien waltraud wiebke yagmur yasemin yasmin yeliz yesim yildiz yvonne zehra zeliha zeynep zoe zuhal zuleyha`.split(/\s+/));
+
+let root=null, root2=null, entries=[], cur="*", view="groups", dupSets=null, compared=false, lastBatch=null, busy=false, stopFlag=false, lastSel=-1, shown=[], bigIdx=0, bigUrl="";
+const live=()=>entries.filter(e=>!e.trashed&&!e.second);
+
+/* ---------- Namen erkennen ---------- */
+const fold=s=>s.normalize("NFD").replace(/\p{M}/gu,"").replace(/ı/g,"i").replace(/ß/g,"ss").toLowerCase().trim().replace(/\s+/g," ");
+function tokens(name){
+  const base=name.replace(/\.[^.]+$/,"").normalize("NFC"), out=[];
+  for(const part of base.split(/[^\p{L}\p{N}\p{M}'’]+/u)){
+    if(/\p{L}\d+\p{L}+\d/u.test(part)||/^[0-9a-f]{12,}$/i.test(part)) continue;      // Hash oder ID
+    const words=part.replace(/(\p{Ll})(\p{Lu})/gu,"$1 $2").match(/\p{L}[\p{L}\p{M}'’]*/gu)||[];
+    for(const w of words){const k=fold(w); if(k.length>1&&!NOISE.has(k)) out.push({w,k});}
+  }
+  return out;
+}
+const nice=w=>w===w.toLowerCase()||w===w.toUpperCase()?w[0].toLocaleUpperCase("de")+w.slice(1).toLowerCase():w;
+function regroup(){
+  const mode=$("#mode").value;
+  const own=$("#names").value.split(/\n|,|;/).map(s=>s.trim()).filter(Boolean).map(s=>({label:s,k:fold(s)})).sort((a,b)=>b.k.length-a.k.length);
+  const uni=new Map(), bi=new Map(), before=new Map(), info=new Map();
+  for(const e of live()){
+    const t=tokens(e.name); let i=t.findIndex(x=>FIRST.has(x.k)); const known=i>=0; if(!known) i=0;
+    const s=t.slice(i); info.set(e,{t,s,known}); if(!s.length) continue;
+    uni.set(s[0].k,(uni.get(s[0].k)||0)+1);
+    if(s[1]){const b=s[0].k+" "+s[1].k; bi.set(b,(bi.get(b)||0)+1);
+      if(!before.has(s[1].k)) before.set(s[1].k,new Set()); before.get(s[1].k).add(s[0].k);}
+  }
+  const forms=new Map();
+  for(const e of live()){
+    if(e.manual) continue;
+    const {t,s,known}=info.get(e);
+    const flat=" "+t.map(x=>x.k).join(" ")+" ", tight=fold(e.name).replace(/[^\p{L}]/gu,"");
+    const hit=own.find(o=>flat.includes(" "+o.k+" "))||own.find(o=>o.k.length>3&&tight.includes(o.k.replace(/[^\p{L}]/gu,"")));
+    if(hit){e.group=hit.label;e.key=null;continue}
+    e.group="";e.key=null;
+    if(!s.length) continue;
+    let n=mode==="auto"?1:+mode;
+    if(mode==="auto"&&s[1]&&bi.get(s[0].k+" "+s[1].k)>1&&before.get(s[1].k).size===1) n=2;
+    if(!known&&uni.get(s[0].k)<2) continue;
+    const use=s.slice(0,n); e.key=use.map(x=>x.k).join(" ");
+    const f=use.map(x=>nice(x.w)).join(" ");
+    if(!forms.has(e.key)) forms.set(e.key,new Map());
+    const m=forms.get(e.key); m.set(f,(m.get(f)||0)+1);
+  }
+  for(const e of live()) if(e.key&&!e.manual) e.group=[...forms.get(e.key)].sort((a,b)=>b[1]-a[1])[0][0];
+  // gleiche Namen mit anderer Schreibweise zusammenführen
+  const canon=new Map(); for(const e of live()) if(e.group){const k=fold(e.group); canon.has(k)?e.group=canon.get(k):canon.set(k,e.group)}
+}
+function groupMap(){const m=new Map(); for(const e of live()){if(!m.has(e.group)) m.set(e.group,[]); m.get(e.group).push(e)} return m}
+const sortNames=a=>a.sort((x,y)=>x.localeCompare(y,"de",{numeric:true}));
+const folderName=l=>{let s=l.replace(/[\\/:*?"<>|\x00-\x1f]/g,"_").replace(/[. ]+$/,"").trim()||"_"; return /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s)?s+"_":s};
+const isDone=e=>!!e.group&&!e.path.includes("/")&&fold(e.path)===fold(folderName(e.group));
+
+/* ---------- Oberfläche ---------- */
+function say(t){$("#msg span").textContent=t;$("#msg").hidden=false}
+$("#msg button").onclick=()=>$("#msg").hidden=true;
+function ask(title,text,ok,value){
+  const d=$("#ask"),inp=d.querySelector("input"); d.querySelector("h2").textContent=title; d.querySelector("p").textContent=text; d.querySelector("[value=ok]").textContent=ok;
+  inp.hidden=value===undefined; inp.value=value||""; d.returnValue=""; d.showModal(); if(value!==undefined) inp.select();
+  return new Promise(r=>d.addEventListener("close",()=>r(d.returnValue==="ok"?(value===undefined?true:inp.value.trim()):null),{once:true}));
+}
+$("#askno").onclick=()=>$("#ask").close("");
+async function work(label,total,fn){
+  if(busy) return; busy=true; stopFlag=false; $("#busy").hidden=false; $("#msg").hidden=true; controls();
+  const p=$("#prog"); const step=(i,t)=>{ $("#busytext").textContent=t||`${label}: ${i} von ${total}`; total?(p.max=total,p.value=i):p.removeAttribute("value")}; step(0);
+  try{return await fn(step)}catch(x){say("Fehler: "+(x.message||x))}
+  finally{busy=false;$("#busy").hidden=true;render()}
+}
+$("#stop").onclick=()=>stopFlag=true;
+function controls(){
+  $("#undo").disabled=busy||!lastBatch;
+  $("#moveAll").disabled=busy||!live().some(e=>e.group&&!isDone(e));
+  for(const s of ["#rescan","#open1","#open2","#cardMerge","#cardCompare","#sub","#mode","#applyNames","#assign"]) $(s).disabled=busy;
+  document.querySelectorAll("main .act").forEach(b=>b.disabled=busy);
+}
+
+const queue=[]; let running=0;
+const seen=new IntersectionObserver(list=>{for(const x of list) if(x.isIntersecting){seen.unobserve(x.target);queue.push(x.target);pump()}},{rootMargin:"500px"});
+async function pump(){
+  while(running<4&&queue.length){
+    const box=queue.shift(); if(!box.isConnected) continue; running++;
+    thumb(box.entry).then(u=>box.replaceChildren(u?el("img",{src:u,alt:box.entry.name}):el("span",{textContent:box.entry.name.split(".").pop()}))).finally(()=>{running--;pump()});
+  }
+}
+async function thumb(e){
+  if(e.thumb!==undefined) return e.thumb;
+  try{
+    const f=await e.handle.getFile();
+    if(/\.svg$/i.test(e.name)) return e.thumb=URL.createObjectURL(new Blob([f],{type:"image/svg+xml"}));
+    const b=await createImageBitmap(f), k=Math.min(1,360/Math.max(b.width,b.height));
+    const c=new OffscreenCanvas(Math.max(1,Math.round(b.width*k)),Math.max(1,Math.round(b.height*k))), g=c.getContext("2d");
+    g.imageSmoothingQuality="high"; g.drawImage(b,0,0,c.width,c.height); b.close();
+    return e.thumb=URL.createObjectURL(await c.convertToBlob({type:"image/webp",quality:.8}));
+  }catch{return e.thumb=null}
+}
+function picture(e,list){const b=el("button",{className:"pic",title:e.name,onclick:()=>openBig(list,list.indexOf(e))});b.setAttribute("aria-label",e.name+" groß anzeigen");b.entry=e;seen.observe(b);return b}
+const where=e=>(compared?(e.second?root2.name:root.name)+"/":"")+(e.path||"Hauptordner");
+
+function render(){
+  document.querySelectorAll("#views button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===view));
+  const m=groupMap(), names=sortNames([...m.keys()].filter(Boolean));
+  if(cur!=="*"&&!m.has(cur)) cur="*";
+  const item=(key,label,list)=>{const done=key&&key!=="*"&&list.every(isDone);
+    const b=el("button",{onclick:()=>{cur=key;view="groups";clearSel();render();$("#main").scrollTop=0}},el("span",{textContent:label,title:label}),el("span",{className:done?"n done":"n",textContent:(done?"✓ ":"")+list.length}));
+    b.setAttribute("aria-current",view==="groups"&&cur===key);return b};
+  const top=$("#groups").scrollTop;
+  $("#groups").replaceChildren(item("*","Alle Bilder",live()),...(m.has("")?[item("","Ohne Zuordnung",m.get(""))]:[]),...names.map(n=>item(n,n,m.get(n))));
+  $("#groups").scrollTop=top;
+  $("#glist").replaceChildren(...names.map(n=>el("option",{value:n})));
+  view==="groups"?renderGrid(m):renderDups();
+  selbar(); controls();
+}
+function renderGrid(m){
+  const byName=(a,b)=>a.name.localeCompare(b.name,"de",{numeric:true});
+  shown=(cur==="*"?live():m.get(cur)||[]).slice().sort(byName);
+  const act=el("div",{className:"row"}), open=shown.filter(e=>!isDone(e)).length;
+  if(shown.length) act.append(el("button",{className:"act",textContent:"Alle auswählen",onclick:()=>{shown.forEach(e=>e.sel=true);render()}}));
+  if(cur&&cur!=="*") act.append(
+    el("button",{className:"act",textContent:"Umbenennen",onclick:renameGroup}),
+    el("button",{className:"act",textContent:"Gruppe auflösen",onclick:()=>{shown.forEach(e=>{e.group="";e.manual=true});cur="";render()}}),
+    el("button",{className:"main act",hidden:!open,textContent:`${open} in Ordner „${folderName(cur)}“ verschieben`,onclick:()=>moveGroups([cur])}));
+  const title=cur==="*"?"Alle Bilder":cur||"Ohne Zuordnung";
+  const grid=el("div",{className:"grid"});
+  shown.forEach((e,i)=>{
+    const box=el("input",{type:"checkbox",checked:!!e.sel}); box.setAttribute("aria-label",e.name+" auswählen");
+    const tile=el("div",{className:"tile"+(e.sel?" on":"")},picture(e,shown),el("label",{},box),el("div",{className:"cap",textContent:e.name,title:e.name}),el("div",{className:"cap soft",textContent:cur==="*"?(e.group||"ohne Zuordnung"):where(e)}));
+    e.tile=tile; e.box=box;
+    box.onclick=ev=>{const on=box.checked; if(ev.shiftKey&&lastSel>=0) for(let j=Math.min(i,lastSel);j<=Math.max(i,lastSel);j++) mark(shown[j],on); mark(e,on); lastSel=i; selbar()};
+    grid.append(tile);
+  });
+  $("#main").replaceChildren(el("div",{className:"row head"},el("h2",{textContent:`${title} (${shown.length})`}),act),shown.length?grid:el("div",{className:"empty",textContent:"Hier liegen keine Bilder. Falls sie in Unterordnern stecken, setze oben den Haken bei „Unterordner einbeziehen“."}));
+}
+function mark(e,on){e.sel=on;e.box.checked=on;e.tile.classList.toggle("on",on)}
+function clearSel(){entries.forEach(e=>e.sel=false);lastSel=-1}
+function selbar(){const n=live().filter(e=>e.sel).length;$("#selbar").hidden=!n||view!=="groups";$("#selcount").textContent=n+" ausgewählt"}
+$("#unsel").onclick=()=>{clearSel();render()};
+const existing=l=>[...groupMap().keys()].find(g=>g&&fold(g)===fold(l))||l;
+$("#assign").onclick=()=>{const v=$("#assignTo").value.trim(); if(!v){$("#assignTo").focus();return} const g=existing(v); live().filter(e=>e.sel).forEach(e=>{e.group=g;e.manual=true}); $("#assignTo").value="";clearSel();render()};
+$("#assignTo").onkeydown=e=>{if(e.key==="Enter") $("#assign").click()};
+async function renameGroup(){
+  const old=cur, v=await ask("Gruppe umbenennen","Gibt es den neuen Namen schon, werden beide Gruppen zusammengelegt.","Umbenennen",old); if(!v||v===old) return;
+  const g=fold(v)===fold(old)?v:existing(v); live().filter(e=>e.group===old).forEach(e=>{e.group=g;e.manual=true}); cur=g; render();
+}
+$("#views").onclick=e=>{const v=e.target.dataset.view; if(v){view=v;render()}};
+$("#mode").onchange=()=>{regroup();render()};
+$("#applyNames").onclick=()=>{try{localStorage.setItem("bs-namen",$("#names").value)}catch{} regroup();render()};
+try{$("#names").value=localStorage.getItem("bs-namen")||""}catch{}
+
+async function openBig(list,i){
+  bigIdx=(i+list.length)%list.length; openBig.list=list; const e=list[bigIdx], img=$("#big img");
+  if(!$("#big").open) $("#big").showModal();
+  $("#bigname").textContent=`${e.name} (${bigIdx+1} von ${list.length})`;
+  try{const f=await e.handle.getFile(); if(list[bigIdx]!==e) return; if(bigUrl) URL.revokeObjectURL(bigUrl); bigUrl=URL.createObjectURL(f); img.src=bigUrl; img.alt=e.name}catch{img.removeAttribute("src");img.alt="Bild ist nicht lesbar"}
+}
+$("#prev").onclick=()=>openBig(openBig.list,bigIdx-1); $("#next").onclick=()=>openBig(openBig.list,bigIdx+1); $("#bigx").onclick=()=>$("#big").close();
+$("#big").onkeydown=e=>{if(e.key==="ArrowLeft") $("#prev").click(); if(e.key==="ArrowRight") $("#next").click()};
+
+/* ---------- Ordner einlesen ---------- */
+async function pickDir(){
+  try{return await showDirectoryPicker({mode:"readwrite",id:"bilder"})}
+  catch(x){if(x.name!=="AbortError") say("Der Ordner lässt sich nicht öffnen: "+x.message);return null}
+}
+async function pick(){
+  if(busy) return; const d=await pickDir(); if(!d) return; root=d; view="groups"; await scan();
+}
+async function walkImages(base,step,second){
+  const out=[];
+  const walk=async(dir,path)=>{for await(const [name,h] of dir.entries()){
+    if(stopFlag) return;
+    if(name.startsWith(".")) continue;
+    if(h.kind==="file"){if(EXT.test(name)){out.push({handle:h,dir,path,name,group:"",root:base,second});if(out.length%25===0) step(0,out.length+" Bilder gefunden")}}
+    else if($("#sub").checked&&!(path===""&&name===TRASH)) await walk(h,path?path+"/"+name:name);
+  }};
+  await walk(base,""); return out;
+}
+async function scan(){
+  for(const e of entries) if(e.thumb) URL.revokeObjectURL(e.thumb);
+  entries=[]; dupSets=null; compared=false; cur="*";
+  showWork(); $("#folder").textContent=root.name;
+  await work("Einlesen",0,async step=>{
+    step(0,"Ordner wird gelesen"); entries=await walkImages(root,step,false); regroup();
+    if(stopFlag) say("Einlesen abgebrochen. Die Liste ist unvollständig.");
+  });
+}
+function showWork(){$("#start").hidden=true; $("#work").hidden=false; $("#rescan").hidden=$("#open2").hidden=false}
+$("#open1").onclick=$("#open2").onclick=pick; $("#rescan").onclick=scan; $("#sub").onchange=()=>root&&scan();
+if(!window.showDirectoryPicker){$("#nosup").hidden=false;$("#cards").hidden=true}
+
+/* ---------- Verschieben: nie überschreiben, Original erst nach geprüfter Kopie entfernen ---------- */
+async function exists(dir,name){try{await dir.getFileHandle(name);return true}catch(x){if(x.name==="NotFoundError") return false; return true}}
+async function freeName(dir,name){
+  const m=name.match(/^(.*?)(\.[^.]+)?$/s); let n=name;
+  for(let i=2;await exists(dir,n);i++) n=`${m[1]} (${i})${m[2]||""}`;
+  return n;
+}
+async function sameBytes(a,b){
+  if(a.size!==b.size) return false;
+  for(let pos=0,len=65536;pos<a.size;pos+=len,len=4194304){
+    const [x,y]=await Promise.all([a.slice(pos,pos+len).arrayBuffer(),b.slice(pos,pos+len).arrayBuffer()]);
+    if(x.byteLength!==y.byteLength) return false;
+    const w=x.byteLength>>2, p=new Uint32Array(x,0,w), q=new Uint32Array(y,0,w); for(let i=0;i<w;i++) if(p[i]!==q[i]) return false;
+    const r=new Uint8Array(x,w*4), s=new Uint8Array(y,w*4); for(let i=0;i<r.length;i++) if(r[i]!==s[i]) return false;
+  }
+  return true;
+}
+async function fileOf(dir,name){try{return await(await dir.getFileHandle(name)).getFile()}catch(x){if(x.name==="NotFoundError") return null; throw x}}
+/* Kopiert in eine neue Datei und prüft Byte für Byte; eine missglückte Kopie wird wieder entfernt. */
+async function copyFile(src,dir,name){
+  if(await exists(dir,name)) throw new Error("Ziel existiert schon");
+  try{
+    const h=await dir.getFileHandle(name,{create:true});
+    const w=await h.createWritable(); await w.write(src); await w.close();
+    if(!await sameBytes(src,await h.getFile())) throw new Error("Kopie stimmt nicht überein");
+    return h;
+  }catch(x){try{await dir.removeEntry(name)}catch{} throw x}
+}
+/* Umbenennen, wenn der Browser es kann (erhält das Datum); sonst kopieren, prüfen, Original entfernen. */
+async function moveFile(fromDir,fromName,toDir,toName){
+  const h=await fromDir.getFileHandle(fromName);
+  if(h.move){
+    if(await exists(toDir,toName)) throw new Error("Ziel existiert schon");
+    try{await h.move(toDir,toName); return await toDir.getFileHandle(toName)}
+    catch{if(!await exists(fromDir,fromName)) throw new Error("Verschieben unklar, bitte Ordner prüfen")}
+  }
+  const made=await copyFile(await h.getFile(),toDir,toName);
+  try{await fromDir.removeEntry(fromName)}catch(x){await toDir.removeEntry(toName); throw x}
+  return made;
+}
+
+/* ---------- Protokoll in IndexedDB: jeder Schritt wird VOR dem Ausführen gespeichert ---------- */
+let dbPromise;
+const db=()=>dbPromise||=new Promise((ok,no)=>{const r=indexedDB.open("bildersortierer",1);
+  r.onupgradeneeded=()=>r.result.createObjectStore("log",{autoIncrement:true});
+  r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error)});
+async function idb(mode,fn){
+  const t=(await db()).transaction("log",mode), r=fn(t.objectStore("log"));
+  return new Promise((ok,no)=>{t.oncomplete=()=>ok(r.result); t.onerror=t.onabort=()=>no(t.error)});
+}
+const logAdd=rec=>idb("readwrite",s=>s.add(rec));
+const logPut=(key,rec)=>idb("readwrite",s=>s.put(rec,key));
+const logDrop=key=>idb("readwrite",s=>s.delete(key));
+async function logLast(){
+  const t=(await db()).transaction("log"), s=t.objectStore("log"), k=s.getAllKeys(), v=s.getAll();
+  await new Promise((ok,no)=>{t.oncomplete=ok; t.onerror=()=>no(t.error)});
+  if(!v.result.length) return null;
+  const id=Math.max(...v.result.map(r=>r.batch));
+  const recs=v.result.map((r,i)=>({...r,key:k.result[i]})).filter(r=>r.batch===id);
+  return recs.some(r=>r.kind!=="dir")?{id,recs,roots:recs[0].roots}:null;
+}
+async function refreshLast(){
+  try{
+    let last=await logLast();
+    if(!last){ // nur noch Ordner-Einträge: nichts mehr zurückzunehmen
+      const t=await idb("readonly",s=>s.getAll());
+      if(t.length&&!t.some(r=>r.kind!=="dir")) await idb("readwrite",s=>s.clear());
+    }
+    lastBatch=last;
+  }catch{lastBatch=null}
+  controls();
+}
+
+async function makeDir(batch,parent,name){
+  try{return await parent.getDirectoryHandle(name)}catch(x){if(x.name!=="NotFoundError") throw x}
+  await logAdd({batch:batch.id,roots:batch.roots,kind:"dir",parent,name});
+  return parent.getDirectoryHandle(name,{create:true});
+}
+/* Verschiebt eine Datei mit Protokoll. from = {dir,name}. */
+async function logMove(batch,from,dir,name){
+  const file=await fileOf(from.dir,from.name); if(!file) throw new Error("Datei ist nicht mehr da");
+  const rec={batch:batch.id,roots:batch.roots,kind:"move",fromDir:from.dir,fromName:from.name,toDir:dir,toName:name,size:file.size,toTime:null};
+  const key=await logAdd(rec);
+  let h;
+  try{h=await moveFile(from.dir,from.name,dir,name)}catch(x){await logDrop(key); throw x}
+  await logPut(key,{...rec,toTime:(await h.getFile()).lastModified});
+  batch.done++; return h;
+}
+/* Löscht die zweite Kopie, nachdem sie Byte für Byte mit der behaltenen verglichen wurde. */
+async function logRemove(batch,from,keptDir,keptName){
+  const file=await fileOf(from.dir,from.name), kept=await fileOf(keptDir,keptName);
+  if(!file||!kept||!await sameBytes(file,kept)) throw new Error("nicht identisch, bleibt liegen");
+  const key=await logAdd({batch:batch.id,roots:batch.roots,kind:"gone",fromDir:from.dir,fromName:from.name,toDir:keptDir,toName:keptName,size:kept.size,toTime:kept.lastModified});
+  try{await from.dir.removeEntry(from.name)}catch(x){await logDrop(key); throw x}
+  batch.done++;
+}
+
+async function moveEntry(batch,e,dir,path){
+  if(await dir.isSameEntry(e.dir)) return false;
+  const name=await freeName(dir,e.name), h=await logMove(batch,{dir:e.dir,name:e.name},dir,name);
+  Object.assign(e,{handle:h,dir,path,name}); return true;
+}
+async function targetDir(batch,base,label){
+  const want=folderName(label);
+  for await(const [n,h] of base.entries()) if(h.kind==="directory"&&fold(n)===fold(want)) return {dir:h,name:n};
+  return {dir:await makeDir(batch,base,want),name:want};
+}
+async function runMoves(jobs,label,trash){           // jobs: [{e,label}]
+  await work(label,jobs.length,async step=>{
+    const batch={id:Date.now(),roots:[...new Set(jobs.map(j=>j.e.root))],done:0}, dirs=new Map(), errs=[]; let i=0;
+    for(const j of jobs){
+      if(stopFlag) break; step(++i);
+      try{
+        if(!dirs.has(j.e.root)) dirs.set(j.e.root,new Map());
+        const own=dirs.get(j.e.root);
+        if(!own.has(j.label)) own.set(j.label,await targetDir(batch,j.e.root,j.label));
+        const t=own.get(j.label);
+        if(await moveEntry(batch,j.e,t.dir,t.name)){j.e.sel=false; if(trash) j.e.trashed=true}
+      }catch(x){errs.push(j.e.name+": "+(x.message||x))}
+    }
+    await refreshLast();
+    say(`${batch.done} ${batch.done===1?"Bild":"Bilder"} verschoben.`+(stopFlag?" Abgebrochen, der Rest bleibt liegen.":"")+(errs.length?`\nNicht verschoben (${errs.length}):\n`+errs.join("\n"):""));
+  });
+}
+async function moveGroups(labels){
+  const jobs=live().filter(e=>!e.second&&e.group&&labels.includes(e.group)&&!isDone(e)).map(e=>({e,label:e.group})); if(!jobs.length) return;
+  const n=new Set(jobs.map(j=>j.label)).size;
+  const text=n===1?`Ziel: ${root.name}/${folderName(jobs[0].label)}`:`Ziel: ${n} Ordner in „${root.name}“, benannt wie die Gruppen.\nBilder ohne Zuordnung bleiben liegen.`;
+  if(await ask(`${jobs.length} ${jobs.length===1?"Bild":"Bilder"} verschieben?`,text+"\nVorhandene Dateien werden nicht überschrieben.","Verschieben")) await runMoves(jobs,"Verschieben",false);
+}
+$("#moveAll").onclick=()=>moveGroups([...groupMap().keys()].filter(Boolean));
+
+async function undoRecord(r,needed,errs){
+  if(r.kind==="dir"){try{await r.parent.removeEntry(r.name)}catch{} await logDrop(r.key); return 0}   // nur leere Ordner
+  const to=await fileOf(r.toDir,r.toName), from=await fileOf(r.fromDir,r.fromName);
+  const changed=to&&r.toTime!==null&&(to.size!==r.size||to.lastModified!==r.toTime);
+  if(r.kind==="gone"){
+    if(from&&to&&await sameBytes(from,to)){await logDrop(r.key); return 0}
+    if(!to||changed){needed.push(r); errs.push(r.fromName+": lässt sich nicht wiederherstellen, die behaltene Datei fehlt oder ist verändert"); return 0}
+    try{await copyFile(to,r.fromDir,await freeName(r.fromDir,r.fromName))}
+    catch(x){needed.push(r); throw x}
+    await logDrop(r.key); return 1;
+  }
+  for(const n of needed) if(n.toName===r.toName&&await n.toDir.isSameEntry(r.toDir)) return 0;
+  if(!to){if(!from) errs.push(r.toName+": nicht mehr vorhanden"); await logDrop(r.key); return 0}
+  if(r.toTime===null&&from){
+    if(await sameBytes(from,to)) await r.toDir.removeEntry(r.toName); else errs.push(r.toName+": liegt an beiden Orten, bitte prüfen");
+    await logDrop(r.key); return 0;
+  }
+  if(changed){errs.push(r.toName+": wurde seitdem verändert, bleibt liegen"); await logDrop(r.key); return 0}
+  await moveFile(r.toDir,r.toName,r.fromDir,await freeName(r.fromDir,r.fromName));
+  await logDrop(r.key); return 1;
+}
+$("#undo").onclick=async()=>{
+  const b=lastBatch; if(!b||busy) return;
+  const n=b.recs.filter(r=>r.kind!=="dir").length;
+  if(!await ask("Letzte Aktion rückgängig machen?",`${n} ${n===1?"Datei wird":"Dateien werden"} zurückgeholt.`,"Rückgängig")) return;
+  try{for(const h of b.roots) if(await h.requestPermission({mode:"readwrite"})!=="granted") throw new Error("Zugriff auf „"+h.name+"“ nicht erlaubt")}
+  catch(x){say(x.message);return}
+  await work("Rückgängig",b.recs.length,async step=>{
+    const errs=[],needed=[]; let i=0,ok=0;
+    for(const r of b.recs.slice().reverse()){
+      if(stopFlag) break; step(++i);
+      try{ok+=await undoRecord(r,needed,errs)}catch(x){errs.push((r.fromName||r.name)+": "+(x.message||x))}
+    }
+    await refreshLast();
+    say(`${ok} ${ok===1?"Datei":"Dateien"} zurückgeholt.`+(errs.length?"\nNicht möglich:\n"+errs.join("\n"):""));
+  });
+  if(root) await scan(); // die Liste passt sonst nicht mehr
+};
+refreshLast();
+
+/* ---------- Zusammenführen ---------- */
+const picked=[null,null,null];
+const inside=async(a,b)=>await a.resolve(b)!==null;   // liegt b in a (oder ist a)?
+/* gleicher Name oder "Name (2)", "Name (3)" …; beide in Kleinbuchstaben */
+function variant(other,name){
+  if(other===name) return true;
+  const dot=name.lastIndexOf("."), stem=dot<0?name:name.slice(0,dot), ext=dot<0?"":name.slice(dot);
+  return other.startsWith(stem+" (")&&other.endsWith(")"+ext)&&/^\d+$/.test(other.slice(stem.length+2,other.length-ext.length-1));
+}
+async function allFiles(dir,path,out){
+  for await(const [name,h] of dir.entries()){
+    if(stopFlag) return out;
+    if(name.startsWith(".")) continue;          // eine mitgenommene ".nomedia" würde den ganzen Ordner verstecken
+    if(h.kind==="file") out.push({dir,path,name}); else await allFiles(h,path?path+"/"+name:name,out);
+  }
+  return out;
+}
+/* Nur ansehen: was würde verschoben, umbenannt, gelöscht? */
+async function planMerge(one,two,dest,step){
+  if(await inside(one,two)||await inside(two,one)) throw new Error("Das ist derselbe Ordner, oder einer liegt im anderen.");
+  if(await inside(one,dest)||await inside(two,dest)) throw new Error("Das Ziel darf nicht in einem der beiden Ordner liegen.");
+  const taken=new Set(); for await(const n of dest.keys()) taken.add(n.toLowerCase());
+  let target="Merged"; for(let i=2;taken.has(target.toLowerCase());i++) target=`Merged (${i})`;
+  const planned=new Map(), jobs=[]; let renamed=0, identical=0, i=0;
+  for(const source of [one,two]) for(const f of await allFiles(source,"",[])){
+    if(stopFlag) return null; step(++i,"Vergleichen: "+i+" Dateien");
+    const key=fold(f.path); if(!planned.has(key)) planned.set(key,new Map());
+    const dir=planned.get(key), name=f.name.toLowerCase(), file=await fileOf(f.dir,f.name);
+    let same=false;
+    for(const [other,o] of dir) if(variant(other,name)&&await sameBytes(o,file)){same=true;break}
+    jobs.push(f);
+    if(same){identical++;continue}
+    const dot=name.lastIndexOf("."); let free=name;
+    for(let n=2;dir.has(free);n++) free=dot<0?`${name} (${n})`:`${name.slice(0,dot)} (${n})${name.slice(dot)}`;
+    if(free!==name) renamed++;
+    dir.set(free,file);
+  }
+  return stopFlag?null:{one,two,dest,target,jobs,renamed,identical};
+}
+async function runMerge(plan,step){
+  const batch={id:Date.now(),roots:[plan.one,plan.two,plan.dest],done:0}, errs=[]; let moved=0, removed=0, i=0;
+  const merged=await makeDir(batch,plan.dest,plan.target), dirs=new Map([["",merged]]);
+  const subDir=async path=>{
+    const key=fold(path); if(dirs.has(key)) return dirs.get(key);
+    const cut=path.lastIndexOf("/"), parent=await subDir(cut<0?"":path.slice(0,cut)), name=path.slice(cut+1);
+    let found=null; for await(const [n,h] of parent.entries()) if(h.kind==="directory"&&fold(n)===fold(name)){found=h;break}
+    found||=await makeDir(batch,parent,name); dirs.set(key,found); return found;
+  };
+  for(const f of plan.jobs){
+    if(stopFlag) break; step(++i);
+    try{
+      const dir=await subDir(f.path), file=await fileOf(f.dir,f.name); if(!file) throw new Error("Datei ist nicht mehr da");
+      let same=null; const name=f.name.toLowerCase();
+      for await(const [n,h] of dir.entries()) if(h.kind==="file"&&variant(n.toLowerCase(),name)&&await sameBytes(file,await h.getFile())){same=n;break}
+      if(same!==null){await logRemove(batch,f,dir,same); removed++}
+      else{await logMove(batch,f,dir,await freeName(dir,f.name)); moved++}
+    }catch(x){errs.push(f.name+": "+(x.message||x))}
+  }
+  return {merged,moved,removed,errs};
+}
+$("#cardMerge").onclick=()=>{picked.fill(null); document.querySelectorAll("#merge [data-name]").forEach(x=>x.textContent=x.dataset.name==="2"?"darin entsteht „Merged“":"noch keiner"); $("#mergeGo").disabled=true; $("#merge").showModal()};
+document.querySelectorAll("#merge [data-pick]").forEach(b=>b.onclick=async()=>{
+  const i=+b.dataset.pick, d=await pickDir(); if(!d) return;
+  picked[i]=d; $(`#merge [data-name="${i}"]`).textContent=d.name; $("#mergeGo").disabled=picked.includes(null);
+});
+$("#mergeGo").onclick=async()=>{
+  $("#merge").close();
+  let plan=null; await work("Vergleichen",0,async step=>{plan=await planMerge(...picked,step)});
+  if(!plan) return;
+  if(!plan.jobs.length){say("In beiden Ordnern liegt nichts zum Verschieben.");return}
+  const text=`Ordner 1: ${plan.one.name}\nOrdner 2: ${plan.two.name}\nNeuer Ordner: ${plan.dest.name}/${plan.target}\n\nDorthin werden verschoben: ${plan.jobs.length-plan.identical}\n  davon umbenannt (gleicher Name, anderer Inhalt): ${plan.renamed}\nDoppelte (gleicher Name und Inhalt), die zweite Kopie wird gelöscht: ${plan.identical}\n\n„Rückgängig“ stellt alles wieder her, solange die Dateien in „${plan.target}“ unverändert sind.`;
+  if(!await ask("Ordner zusammenführen?",text,"Zusammenführen")) return;
+  let r=null; await work("Zusammenführen",plan.jobs.length,async step=>{
+    r=await runMerge(plan,step); await refreshLast();
+    say(`${r.moved} ${r.moved===1?"Datei":"Dateien"} nach „${plan.target}“ verschoben.`+(r.removed?`\nDoppelte gelöscht (je eine Kopie liegt in „${plan.target}“): ${r.removed}`:"")+(stopFlag?"\nAbgebrochen, der Rest bleibt liegen.":"")+(r.errs.length?`\nNicht verschoben (${r.errs.length}):\n`+r.errs.join("\n"):""));
+  });
+  if(r&&r.moved){const text=$("#msg span").textContent; root=r.merged; view="groups"; await scan(); say(text+`\n„${plan.target}“ ist jetzt der gewählte Ordner.`)}
+};
+
+/* ---------- Duplikate ---------- */
+const kb=n=>n<1048576?Math.max(1,Math.round(n/1024))+" KB":(n/1048576).toLocaleString("de",{maximumFractionDigits:1})+" MB";
+async function findDups(other){
+  const two=other&&other.kind==="directory"?other:null;
+  await work("Vergleichen",0,async step=>{
+    let list=entries.filter(e=>!e.second&&!e.trashed);
+    entries=entries.filter(e=>!e.second); compared=!!two; root2=two;
+    if(two){const extra=await walkImages(two,step,true); entries=entries.concat(extra); list=list.concat(extra)}
+    const sizes=new Map(), sets=[], errs=[]; let i=0;
+    for(const e of list){ if(stopFlag) break; try{const f=await e.handle.getFile(); if(!sizes.has(f.size)) sizes.set(f.size,[]); sizes.get(f.size).push({e,f})}catch{errs.push(e.name)} }
+    for(const [size,b] of sizes){
+      const classes=[];
+      for(const x of b){
+        if(stopFlag) break; step(0,`Vergleichen: ${++i} von ${list.length}`); let c=null;
+        try{ if(b.length>1) for(const k of classes) if(await sameBytes(k[0].f,x.f)){c=k;break} }catch{errs.push(x.e.name);continue}
+        c?c.push(x):classes.push([x]);
+      }
+      for(const c of classes){
+        const es=c.map(x=>x.e), rank=e=>(e.second?10000:0)+(isDone(e)?0:1000)+(/kopie|copy|\(\d+\)/i.test(e.name)?500:0)+e.name.length;
+        if(es.length>1&&(!two||(es.some(e=>e.second)&&es.some(e=>!e.second)))) sets.push({es,size,keep:es.slice().sort((p,q)=>rank(p)-rank(q))[0]});
+      }
+    }
+    dupSets=stopFlag?null:sets;
+    if(stopFlag) say("Suche abgebrochen."); else if(errs.length) say("Nicht lesbar und daher nicht verglichen:\n"+errs.join("\n"));
+  });
+}
+async function compareWith(){
+  if(busy) return; const d=await pickDir(); if(!d) return;
+  if(await inside(root,d)||await inside(d,root)){say("Das ist derselbe Ordner, oder einer liegt im anderen.");return}
+  view="dups"; await findDups(d);
+}
+$("#cardCompare").onclick=async()=>{await pick(); if(root){view="dups";render()}};
+function renderDups(){
+  const head=el("div",{className:"row head"}), main=$("#main"), top=main.scrollTop;
+  const sets=(dupSets||[]).map(s=>({s,es:s.es.filter(e=>!e.trashed)})).filter(x=>x.es.length>1);
+  const extra=sets.flatMap(x=>x.es.filter(e=>e!==x.s.keep));
+  const act=el("div",{className:"row"},el("button",{className:"act"+(dupSets?"":" main"),textContent:dupSets?"In diesem Ordner neu suchen":"In diesem Ordner suchen",onclick:()=>findDups()}),el("button",{className:"act",textContent:"Mit zweitem Ordner vergleichen",onclick:compareWith}));
+  if(extra.length) act.append(el("button",{className:"main act",textContent:`${extra.length} überzählige verschieben`,onclick:async()=>{
+    if(await ask(`${extra.length} überzählige ${extra.length===1?"Datei":"Dateien"} verschieben?`,`Ziel: der Ordner „${TRASH}“ im jeweiligen Ordner\nVon jedem Bild bleibt die markierte Datei liegen. Den Ordner löschst du selbst, wenn alles passt.`,"Verschieben")) await runMoves(extra.map(e=>({e,label:TRASH})),"Verschieben",true)}}));
+  head.append(el("h2",{textContent:dupSets?(sets.length?`${sets.length} ${sets.length===1?"Bild":"Bilder"} mehrfach vorhanden`:"Keine Duplikate"):"Duplikate"}),act);
+  main.replaceChildren(head);
+  if(!dupSets) main.append(el("p",{className:"soft",textContent:`Vergleicht ${live().length} Bilder Byte für Byte. Nur vollständig identische Dateien gelten als Duplikat, der Dateiname spielt keine Rolle.`}));
+  else if(!sets.length) main.append(el("p",{className:"soft",textContent:"Alle Dateien unterscheiden sich im Inhalt."}));
+  for(const {s,es} of sets){
+    const grid=el("div",{className:"grid"});
+    for(const e of es){const k=e===s.keep, b=el("button",{className:"keep act",textContent:k?"✓ Bleibt":"Diese behalten",onclick:()=>{s.keep=e;render()}}); b.setAttribute("aria-pressed",k);
+      grid.append(el("div",{className:"tile"},picture(e,es),el("div",{className:"cap",textContent:e.name}),el("div",{className:"cap soft",textContent:where(e)}),b))}
+    main.append(el("section",{className:"set"},el("p",{className:"soft",textContent:`${es.length} identische Dateien, je ${kb(s.size)}`}),grid));
+  }
+  main.scrollTop=top;
+}
+function go(v){ if(!root){$("#cardCompare").scrollIntoView();return} view=v; showWork(); render() }
+$("#navStart").onclick=()=>{$("#work").hidden=true;$("#selbar").hidden=true;$("#start").hidden=false};
+$("#navGroups").onclick=()=>go("groups"); $("#navDups").onclick=()=>go("dups");
+$("#navHelp").onclick=()=>$("#help").showModal(); $("#navAbout").onclick=()=>$("#about").showModal();
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+
+/* ---------- Wünsche ---------- */
+const ISSUES="https://github.com/CavdarKemal/BilderSoriteren/issues/new";
+let wishes=[], wishFilter="offen", editing=0;
+try{wishes=JSON.parse(localStorage.getItem("bs-wuensche")||"[]")}catch{}
+const saveWishes=()=>localStorage.setItem("bs-wuensche",JSON.stringify(wishes));
+const day=ms=>new Date(ms).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"});
+function issueUrl(w){
+  const first=w.text.split("\n")[0];
+  return ISSUES+"?"+new URLSearchParams({title:"Wunsch: "+(first.length>60?first.slice(0,60)+"…":first),body:w.text+"\n\nBilder-Sortierer "+w.version+" · Browser"});
+}
+function endEdit(){editing=0;$("#wishText").value="";renderWishes()}
+function renderWishes(){
+  const names={offen:"Offen",erledigt:"Erledigt",alle:"Alle"}, fits=(w,f)=>f==="alle"||(f==="erledigt")===!!w.done;
+  $("#wishFilter").replaceChildren(...Object.keys(names).map(f=>el("button",{className:f===wishFilter?"main":"",textContent:`${names[f]} (${wishes.filter(w=>fits(w,f)).length})`,onclick:()=>{wishFilter=f;renderWishes()}})));
+  $("#wishSave").textContent=editing?"Änderung speichern":"Wunsch speichern"; $("#wishCancel").hidden=!editing;
+  const act=(label,fn)=>el("button",{textContent:label,onclick:fn});
+  const cards=wishes.filter(w=>fits(w,wishFilter)).map(w=>el("div",{className:"wish"},
+    el("div",{className:"soft",textContent:`${day(w.created)} · ${w.version}${w.sent?" · an GitHub geöffnet "+day(w.sent):""}`}),
+    el("p",{textContent:w.text}),
+    el("div",{className:"row"},el("strong",{textContent:w.done?`✓ erledigt${w.doneVersion?" in "+w.doneVersion:""}`:"offen"}),
+      ...(w.done?[act("↺ Wieder offen",()=>{w.done=0;saveWishes();renderWishes()})]:[
+        act("✓ Erledigt",()=>{const v=prompt("Erledigt in Version",w.version);if(v===null)return;w.done=Date.now();w.doneVersion=v.trim();saveWishes();if(editing===w.id)endEdit();else renderWishes()}),
+        act("✏️ Ändern",()=>{editing=w.id;$("#wishText").value=w.text;renderWishes();$("#wishText").focus()}),
+        act("✉️ Senden",()=>{if(!confirm("Als GitHub-Issue öffnen? Das Projekt ist öffentlich, jeder kann den Text lesen.\n\n"+w.text))return;open(issueUrl(w),"_blank","noopener");w.sent=Date.now();saveWishes();renderWishes()})]),
+      act("🗑 Entfernen",()=>{if(!confirm("Diesen Wunsch entfernen? Das lässt sich nicht rückgängig machen.\n\n"+w.text))return;wishes=wishes.filter(x=>x!==w);saveWishes();if(editing===w.id)endEdit();else renderWishes()}))));
+  $("#wishList").replaceChildren(...(cards.length?cards:[el("p",{className:"soft",textContent:wishFilter==="offen"?"Keine offenen Wünsche. 🎉":"Keine Einträge."})]));
+}
+$("#navWishes").onclick=()=>{renderWishes();$("#wishes").showModal()};
+$("#wishCancel").onclick=endEdit;
+$("#wishSave").onclick=()=>{
+  const text=$("#wishText").value.trim(); if(text.length<3){$("#wishText").focus();return}
+  const old=wishes.find(w=>w.id===editing);
+  if(old) old.text=text; else {wishes.unshift({id:Date.now(),created:Date.now(),version:"Web 1.0",text}); wishFilter="offen"}
+  saveWishes(); endEdit();
+};
+
+addEventListener("beforeunload",e=>{if(busy) e.preventDefault()});
+</script>
+</body>
+</html>

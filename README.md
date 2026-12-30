@@ -45,3 +45,10 @@ Robolectric im simulierten Android, nicht auf einem Gerät.
 
 `.github/workflows/mail.yml` schickt eine Mail über Gmail. Nötig sind die Repo-Secrets `MAIL_USERNAME`,
 `MAIL_PASSWORD` (Gmail-App-Passwort) und `MAIL_TO`. Starten: `gh workflow run mail.yml -f betreff=... -f text=...`
+
+## Web-Version
+
+`web/index.html` in Google Chrome oder Microsoft Edge am PC oder Mac öffnen (Doppelklick genügt, der Ordner `web`
+bleibt zusammen). Auf iPhone und iPad geht es nicht. `Bilder-Sortierer.html` ist die ursprüngliche Fassung.
+
+Browser-Test (nur selbst erzeugte Dateien): `npm install --no-save playwright && npx playwright install chromium && node web/test.js`

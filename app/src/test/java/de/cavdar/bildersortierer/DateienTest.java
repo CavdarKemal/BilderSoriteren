@@ -12,6 +12,7 @@ import de.cavdar.bildersortierer.core.Duplikate;
 import de.cavdar.bildersortierer.core.Journal;
 import de.cavdar.bildersortierer.core.Ordner;
 import de.cavdar.bildersortierer.core.Verschieben;
+import de.cavdar.bildersortierer.core.Zusammenfuehren;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -230,6 +231,51 @@ public class DateienTest {
         assertTrue(Ordner.overlap(root, new File(root, "u")));
         assertTrue(Ordner.overlap(new File(root, "u"), root));
         assertFalse(Ordner.overlap(new File(root, "u"), new File(root, "u2")));
+    }
+
+    @Test
+    public void zusammenfuehren() throws IOException {
+        File from = new File(root, "quelle");
+        File to = new File(root, "ziel");
+        Testbilder.write(to, "a.png", 1);
+        Testbilder.write(to, "b.png", 2);
+        File neu = Testbilder.write(from, "neu.png", 3);
+        File anders = Testbilder.write(from, "a.png", 4); // gleicher Name, anderer Inhalt
+        File gleich = Testbilder.write(from, "b.png", 2); // gleicher Name, gleicher Inhalt
+        File tief = Testbilder.write(new File(from, "x/y"), "t.png", 5);
+
+        Zusammenfuehren.Plan plan = Zusammenfuehren.plan(from, to, null, () -> false, i -> {});
+        assertEquals(3, plan.jobs.size());
+        assertEquals(1, plan.renamed);
+        assertEquals(1, plan.identical);
+
+        Verschieben.Ergebnis r = Verschieben.run(new Journal(log), to, plan.jobs, Dateien.RENAME,
+                () -> false, i -> {});
+        assertTrue(r.errors.toString(), r.errors.isEmpty());
+        assertEquals(1, r.renamed);
+        assertArrayEquals(Testbilder.png(1), bytes(new File(to, "a.png")));
+        assertArrayEquals(Testbilder.png(4), bytes(new File(to, "a (2).png")));
+        assertTrue(new File(to, "neu.png").isFile());
+        assertTrue(new File(to, "x/y/t.png").isFile());
+        assertTrue(gleich.isFile());
+        assertFalse(new File(to, "b (2).png").exists());
+
+        // ein zweiter Lauf erkennt auch die umbenannte Fassung als vorhanden
+        Testbilder.write(from, "a.png", 4);
+        assertEquals(2, Zusammenfuehren.plan(from, to, null, () -> false, i -> {}).identical);
+        anders.delete();
+
+        undo(new Journal(log));
+        assertArrayEquals(Testbilder.png(4), bytes(anders));
+        assertTrue(neu.isFile());
+        assertTrue(tief.isFile());
+        assertFalse(new File(to, "x").exists());
+        assertFalse(new File(to, "a (2).png").exists());
+    }
+
+    @Test(expected = IOException.class)
+    public void zusammenfuehrenInSichSelbstWirdAbgelehnt() throws IOException {
+        Zusammenfuehren.plan(root, new File(root, "u"), null, () -> false, i -> {});
     }
 
     @Test

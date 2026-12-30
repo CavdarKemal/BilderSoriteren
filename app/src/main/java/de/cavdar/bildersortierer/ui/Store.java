@@ -15,6 +15,7 @@ import de.cavdar.bildersortierer.core.Journal;
 import de.cavdar.bildersortierer.core.Namen;
 import de.cavdar.bildersortierer.core.Ordner;
 import de.cavdar.bildersortierer.core.Verschieben;
+import de.cavdar.bildersortierer.core.Zusammenfuehren;
 
 import java.io.File;
 import java.io.IOException;
@@ -55,6 +56,9 @@ public final class Store {
     /** zweiter Ordner, wenn {@link #dups} aus einem Vergleich stammt, sonst null */
     public File compared;
     public File other;
+    /** Zusammenführen: gewählte Quelle und die Vorschau, die auf Bestätigung wartet */
+    public File mergeSource;
+    public Zusammenfuehren.Plan merge;
     public boolean scanned;
 
     /** Ansicht: Reiter Duplikate; geöffnete Gruppe (null = Liste, "*" = alle, "" = ohne Zuordnung). */
@@ -269,6 +273,58 @@ public final class Store {
                 else if (!errors.isEmpty()) message = "Nicht verglichen:\n" + String.join("\n", errors);
             };
         });
+    }
+
+    public void planMerge(File source, File target) {
+        if (busy || journal == null) return;
+        merge = null;
+        start(() -> {
+            progress(0, 0, "Ordner werden verglichen");
+            Zusammenfuehren.Plan plan = Zusammenfuehren.plan(source, target,
+                    Environment.getExternalStorageDirectory(), stop::get,
+                    i -> progress(0, 0, "Vergleichen: " + i + " Bilder"));
+            return () -> {
+                merge = plan;
+                if (plan == null) message = "Abgebrochen.";
+            };
+        });
+    }
+
+    public void runMerge(Zusammenfuehren.Plan plan) {
+        if (busy || journal == null) return;
+        merge = null;
+        List<Verschieben.Auftrag> jobs = plan.jobs;
+        start(() -> {
+            Verschieben.Ergebnis r = Verschieben.run(journal, plan.target, jobs, Dateien.RENAME, stop::get,
+                    i -> progress(i, jobs.size(), "Zusammenführen: " + i + " von " + jobs.size()));
+            mediaScan(r);
+            return () -> {
+                SharedPreferences.Editor edit = byHand.edit();
+                for (Verschieben.Schritt s : r.moved) {
+                    String group = byHand.getString(s.from.getPath(), null);
+                    if (group != null) edit.remove(s.from.getPath()).putString(s.to.getPath(), group);
+                }
+                edit.apply();
+                report(r, "ins Ziel verschoben", "Nicht verschoben");
+                if (r.renamed > 0) message += "\nDavon umbenannt: " + r.renamed;
+                int same = plan.identical + r.identical;
+                if (same > 0) message += "\nSchon im Ziel vorhanden, in der Quelle geblieben: " + same;
+                dups = null;
+                // neu einlesen, sobald die App sichtbar ist: aus dem Hintergrund darf kein Dienst starten
+                if (touches(plan.source) || touches(plan.target)) {
+                    entries = new ArrayList<>();
+                    scanned = false;
+                }
+            };
+        });
+    }
+
+    private boolean touches(File folder) {
+        try {
+            return root != null && Ordner.overlap(root, folder);
+        } catch (IOException x) {
+            return false;
+        }
     }
 
     public void move(List<Verschieben.Auftrag> jobs, boolean toTrash) {

@@ -17,6 +17,14 @@ public final class Verschieben {
 
         /** Ordner, in dem der Zielordner liegt; null = der gewählte Ordner */
         final File root;
+        /** beim Zusammenführen: Unterordner unter {@link #root}, sonst null */
+        String into;
+
+        static Auftrag merge(Bild bild, File target, String path) {
+            Auftrag a = new Auftrag(bild, "", target);
+            a.into = path;
+            return a;
+        }
 
         public Auftrag(Bild bild, String label) {
             this(bild, label, null);
@@ -46,6 +54,9 @@ public final class Verschieben {
         public final List<Schritt> moved = new ArrayList<>();
         public final List<String> errors = new ArrayList<>();
         public boolean stopped;
+        public int renamed;
+        /** beim Zusammenführen übersprungen, weil inhaltsgleich vorhanden */
+        public int identical;
     }
 
     public static Ergebnis run(Journal journal, File root, List<Auftrag> jobs, Dateien.Renamer renamer,
@@ -61,8 +72,15 @@ public final class Verschieben {
             try {
                 File base = job.root == null ? root : job.root;
                 String key = base.getPath() + "/" + job.label;
-                File dir = dirs.get(key);
-                if (dir == null) {
+                File dir = job.into != null ? Zusammenfuehren.resolve(base, job.into) : dirs.get(key);
+                if (job.into != null) {
+                    // erst im Ausführen prüfen, das Ziel kann sich seit der Vorschau geändert haben
+                    if (Zusammenfuehren.findSame(dir, from) != null) {
+                        result.identical++;
+                        continue;
+                    }
+                    create(journal, batch, dir);
+                } else if (dir == null) {
                     dir = Ordner.targetDir(base, job.label);
                     if (!dir.isDirectory()) {
                         journal.madeDir(batch, dir);
@@ -80,19 +98,33 @@ public final class Verschieben {
                     throw x;
                 }
                 result.moved.add(new Schritt(job.bild, from, to));
+                if (!to.getName().equals(from.getName())) result.renamed++;
             } catch (IOException | RuntimeException x) {
                 result.errors.add(from.getName() + ": " + x.getMessage());
             }
         }
         try {
             if (batch.ops.isEmpty()) {
-                for (File d : batch.made) d.delete(); // nur leere Ordner
+                removeEmpty(batch.made);
                 journal.closeIfEmpty(batch);
             }
         } catch (IOException x) {
             result.errors.add("Protokoll: " + x.getMessage());
         }
         return result;
+    }
+
+    /** Legt den Ordner samt fehlender Elternordner an und merkt sich jeden fürs Rückgängig. */
+    private static void create(Journal journal, Journal.Batch batch, File dir) throws IOException {
+        if (dir.isDirectory()) return;
+        create(journal, batch, dir.getParentFile());
+        journal.madeDir(batch, dir);
+        if (!dir.mkdir()) throw new IOException("Ordner lässt sich nicht anlegen: " + dir.getName());
+    }
+
+    /** Entfernt nur leere Ordner, die innersten zuerst. */
+    private static void removeEmpty(List<File> made) {
+        for (int i = made.size() - 1; i >= 0; i--) made.get(i).delete();
     }
 
     public static Ergebnis undo(Journal journal, Dateien.Renamer renamer, BooleanSupplier stop,
@@ -128,9 +160,7 @@ public final class Verschieben {
                 result.errors.add(op.to.getName() + ": " + x.getMessage()); // bleibt für einen neuen Versuch
             }
         }
-        if (batch.ops.isEmpty()) {
-            for (File d : batch.made) d.delete(); // nur leere Ordner
-        }
+        if (batch.ops.isEmpty()) removeEmpty(batch.made);
         try {
             journal.closeIfEmpty(batch);
         } catch (IOException x) {

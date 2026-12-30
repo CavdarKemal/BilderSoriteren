@@ -5,6 +5,7 @@ import android.content.res.Configuration;
 import android.os.Bundle;
 import android.os.Environment;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -23,6 +24,8 @@ import java.util.Locale;
 /** Ordner-Browser ab dem internen Speicher. */
 public class FolderActivity extends AppCompatActivity {
     static final String PATH = "path";
+    /** Wofür gewählt wird, z. B. "Quelle" */
+    static final String PURPOSE = "purpose";
     private final File storage = Environment.getExternalStorageDirectory();
     private final List<String> names = new ArrayList<>();
     private ArrayAdapter<String> adapter;
@@ -48,6 +51,8 @@ public class FolderActivity extends AppCompatActivity {
         list.setAdapter(adapter);
         list.setOnItemClickListener((p, v, i, id) -> open(new File(dir, names.get(i))));
         findViewById(R.id.up).setOnClickListener(v -> open(dir.getParentFile()));
+        String purpose = getIntent().getStringExtra(PURPOSE);
+        if (purpose != null) ((Button) findViewById(R.id.pick)).setText(purpose);
         findViewById(R.id.pick).setOnClickListener(v -> {
             setResult(RESULT_OK, new Intent().putExtra(PATH, dir.getPath()));
             finish();

@@ -61,6 +61,8 @@ public class AppTest {
         for (int i = 0; i < 500 && store.busy; i++) {
             Thread.sleep(10);
             shadowOf(Looper.getMainLooper()).idle();
+            Intent next = shadowOf(app).getNextStartedService(); // Folgearbeit, z. B. Neueinlesen
+            if (next != null) Robolectric.buildService(JobService.class, next).create().startCommand(0, 1);
         }
         assertTrue("Arbeit nicht fertig", !store.busy);
     }
@@ -169,10 +171,26 @@ public class AppTest {
         assertTrue(new File(second, "egal.png").isFile());
         store.message = null;
 
+        // Zusammenführen: Vorschau, Bestätigung, Verschieben
+        File source = new File(Environment.getExternalStorageDirectory(), "Quelle");
+        Testbilder.write(source, "berta.png", 9);
+        store.planMerge(source, root);
+        runJob(store);
+        assertEquals(1, store.merge.renamed);
+        shadowOf(Looper.getMainLooper()).idle();
+        ((androidx.appcompat.app.AlertDialog) ShadowDialog.getLatestDialog())
+                .getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        runJob(store);
+        assertTrue(new File(root, "berta (2).png").isFile());
+        // der betroffene Ordner wurde dabei neu eingelesen
+        assertEquals(4, store.entries.size());
+        store.message = null;
+
         // Menü, Startkarten, Über und Anleitung
         a.findViewById(R.id.navStart).performClick();
         laidOut(a);
-        assertEquals(4, ((ViewGroup) a.findViewById(R.id.cards)).getChildCount());
+        assertEquals(5, ((ViewGroup) a.findViewById(R.id.cards)).getChildCount());
         a.findViewById(R.id.about).performClick();
         Intent about = shadowOf(app).getNextStartedActivity();
         ActivityController<InfoActivity> info = Robolectric.buildActivity(InfoActivity.class, about).setup();

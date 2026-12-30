@@ -43,6 +43,7 @@ import de.cavdar.bildersortierer.core.Journal;
 import de.cavdar.bildersortierer.core.Namen;
 import de.cavdar.bildersortierer.core.Ordner;
 import de.cavdar.bildersortierer.core.Verschieben;
+import de.cavdar.bildersortierer.core.Zusammenfuehren;
 
 import java.io.File;
 import java.text.Collator;
@@ -76,6 +77,20 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
                     if (path != null) store.compare(new File(path));
                 }
             });
+    private final ActivityResultLauncher<Intent> mergeSourcePicker = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    store.mergeSource = new File(result.getData().getStringExtra(FolderActivity.PATH));
+                    pickMergeTarget();
+                }
+            });
+    private final ActivityResultLauncher<Intent> mergeTargetPicker = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null && store.mergeSource != null) {
+                    store.planMerge(store.mergeSource, new File(result.getData().getStringExtra(FolderActivity.PATH)));
+                }
+            });
+    private AlertDialog mergeDialog;
     private final ActivityResultLauncher<String> notifications =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {});
 
@@ -167,11 +182,17 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
     @Override
     protected void onResume() {
         super.onResume();
-        store.listener = this::render;
+        store.listener = this::refresh;
         store.progressListener = this::renderProgress;
-        if (Environment.isExternalStorageManager() && !store.scanned && store.root != null
+        refresh();
+    }
+
+    /** Nur solange die App sichtbar ist: liest den Ordner bei Bedarf ein und zeichnet neu. */
+    private void refresh() {
+        if (Environment.isExternalStorageManager() && !store.scanned && !store.busy && store.root != null
                 && store.root.isDirectory()) {
-            store.scan();
+            store.scan(); // ruft refresh erneut auf
+            return;
         }
         render();
     }
@@ -185,6 +206,10 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
 
     @Override
     protected void onDestroy() {
+        if (mergeDialog != null) {
+            mergeDialog.setOnDismissListener(null);
+            mergeDialog.dismiss();
+        }
         if (messageDialog != null) {
             messageDialog.setOnDismissListener(null);
             messageDialog.dismiss();
@@ -253,6 +278,7 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
         enable(R.id.navDups, ready);
         enable(R.id.navUndo, allowed && !store.busy && store.lastBatch() != null);
         showMessage();
+        showMergePlan();
 
         if (home) {
             renderStart(allowed, ready);
@@ -336,6 +362,8 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
             navigate(false, true);
             chooseSecond();
         }));
+        list.add(card("🔀", "Zusammenführen", "Einen Ordner in einen anderen verschieben.", !store.busy,
+                this::pickMergeSource));
         list.add(card("🔄", "Neu einlesen", "Den Ordner noch einmal lesen.", ready && !store.busy, () -> {
             navigate(false, false);
             store.scan();
@@ -606,6 +634,40 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
         if (store.busy) return;
         item.set.keep = item.bild;
         render();
+    }
+
+    private Intent folderIntent(File start, String purpose) {
+        return new Intent(this, FolderActivity.class)
+                .putExtra(FolderActivity.PATH, start == null ? null : start.getPath())
+                .putExtra(FolderActivity.PURPOSE, purpose);
+    }
+
+    private void pickMergeSource() {
+        mergeSourcePicker.launch(folderIntent(store.root, "Diesen Ordner als QUELLE wählen"));
+    }
+
+    private void pickMergeTarget() {
+        mergeTargetPicker.launch(folderIntent(store.mergeSource.getParentFile(), "Diesen Ordner als ZIEL wählen"));
+    }
+
+    private void showMergePlan() {
+        Zusammenfuehren.Plan plan = store.merge;
+        if (plan == null || store.busy || (mergeDialog != null && mergeDialog.isShowing())) return;
+        int n = plan.jobs.size();
+        StringBuilder text = new StringBuilder("Quelle: " + shortPath(plan.source)
+                + "\nZiel: " + shortPath(plan.target)
+                + "\n\nWerden verschoben: " + n
+                + "\n  davon umbenannt (gleicher Name, anderer Inhalt): " + plan.renamed
+                + "\nSchon im Ziel vorhanden, bleiben in der Quelle: " + plan.identical
+                + "\n\nUnterordner werden mitgenommen. Nichts wird überschrieben oder gelöscht.");
+        if (!plan.errors.isEmpty()) text.append("\n\nNicht lesbar:\n").append(String.join("\n", plan.errors));
+        MaterialAlertDialogBuilder ask = new MaterialAlertDialogBuilder(this)
+                .setTitle(n == 0 ? "Nichts zu verschieben" : "Ordner zusammenführen?")
+                .setMessage(text)
+                .setNegativeButton(n == 0 ? "Schließen" : "Abbrechen", null)
+                .setOnDismissListener(d -> store.merge = null);
+        if (n > 0) ask.setPositiveButton("Zusammenführen", (d, w) -> store.runMerge(plan));
+        mergeDialog = ask.show();
     }
 
     private void showMessage() {

@@ -106,7 +106,9 @@
         <TextView style="@style/Absatz" android:text="„Verschieben“ in einer Gruppe oder „Alle Gruppen verschieben“. Vorher siehst du Anzahl und Ziel. Jede Gruppe kommt in einen Unterordner mit ihrem Namen." />
         <TextView style="@style/Abschnitt" android:text="5. Duplikate" />
         <TextView style="@style/Absatz" android:text="„In diesem Ordner suchen“ oder „Mit zweitem Ordner vergleichen“. Wähle, welche Datei bleibt. Die übrigen kommen in den Ordner „_Duplikate“." />
-        <TextView style="@style/Abschnitt" android:text="6. Rückgängig" />
+        <TextView style="@style/Abschnitt" android:text="6. Zwei Ordner zusammenführen" />
+        <TextView style="@style/Absatz" android:text="Auf der Startseite „Zusammenführen“, dann Quelle und Ziel wählen. Die Bilder der Quelle wandern samt Unterordnern ins Ziel. Gleicher Name, anderer Inhalt: die Datei wird umbenannt, etwa „bild (2).jpg“. Gleicher Name, gleicher Inhalt: sie bleibt in der Quelle." />
+        <TextView style="@style/Abschnitt" android:text="7. Rückgängig" />
         <TextView style="@style/Absatz" android:text="„Rückgängig“ im Menü nimmt die letzte Aktion zurück, mehrmals nacheinander auch ältere." />
         </LinearLayout>
         </FrameLayout>

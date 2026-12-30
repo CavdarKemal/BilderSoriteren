@@ -77,17 +77,17 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
                     if (path != null) store.compare(new File(path));
                 }
             });
-    private final ActivityResultLauncher<Intent> mergeSourcePicker = registerForActivityResult(
+    private final ActivityResultLauncher<Intent> firstPicker = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                    store.mergeSource = new File(result.getData().getStringExtra(FolderActivity.PATH));
-                    pickMergeTarget();
+                    store.mergeOne = new File(result.getData().getStringExtra(FolderActivity.PATH));
+                    pickMergeSecond();
                 }
             });
-    private final ActivityResultLauncher<Intent> mergeTargetPicker = registerForActivityResult(
+    private final ActivityResultLauncher<Intent> secondMergePicker = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
-                if (result.getResultCode() == RESULT_OK && result.getData() != null && store.mergeSource != null) {
-                    store.planMerge(store.mergeSource, new File(result.getData().getStringExtra(FolderActivity.PATH)));
+                if (result.getResultCode() == RESULT_OK && result.getData() != null && store.mergeOne != null) {
+                    store.planMerge(store.mergeOne, new File(result.getData().getStringExtra(FolderActivity.PATH)));
                 }
             });
     private AlertDialog mergeDialog;
@@ -362,8 +362,8 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
             navigate(false, true);
             chooseSecond();
         }));
-        list.add(card("🔀", "Zusammenführen", "Einen Ordner in einen anderen verschieben.", !store.busy,
-                this::pickMergeSource));
+        list.add(card("🔀", "Zusammenführen", "Zwei Ordner in einen neuen Ordner „Merged“.", !store.busy,
+                this::pickMergeFirst));
         list.add(card("🔄", "Neu einlesen", "Den Ordner noch einmal lesen.", ready && !store.busy, () -> {
             navigate(false, false);
             store.scan();
@@ -642,23 +642,24 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
                 .putExtra(FolderActivity.PURPOSE, purpose);
     }
 
-    private void pickMergeSource() {
-        mergeSourcePicker.launch(folderIntent(store.root, "Diesen Ordner als QUELLE wählen"));
+    private void pickMergeFirst() {
+        firstPicker.launch(folderIntent(store.root, "Als ERSTEN Ordner wählen"));
     }
 
-    private void pickMergeTarget() {
-        mergeTargetPicker.launch(folderIntent(store.mergeSource.getParentFile(), "Diesen Ordner als ZIEL wählen"));
+    private void pickMergeSecond() {
+        secondMergePicker.launch(folderIntent(store.mergeOne.getParentFile(), "Als ZWEITEN Ordner wählen"));
     }
 
     private void showMergePlan() {
         Zusammenfuehren.Plan plan = store.merge;
         if (plan == null || store.busy || (mergeDialog != null && mergeDialog.isShowing())) return;
         int n = plan.jobs.size();
-        StringBuilder text = new StringBuilder("Quelle: " + shortPath(plan.source)
-                + "\nZiel: " + shortPath(plan.target)
-                + "\n\nWerden verschoben: " + n
+        StringBuilder text = new StringBuilder("Ordner 1: " + shortPath(plan.one) + " (" + plan.fromOne + ")"
+                + "\nOrdner 2: " + shortPath(plan.two) + " (" + plan.fromTwo + ")"
+                + "\n\nNeuer Ordner: " + shortPath(plan.target)
+                + "\nDorthin werden verschoben: " + n
                 + "\n  davon umbenannt (gleicher Name, anderer Inhalt): " + plan.renamed
-                + "\nSchon im Ziel vorhanden, bleiben in der Quelle: " + plan.identical
+                + "\nDoppelt vorhanden, bleiben im alten Ordner: " + plan.identical
                 + "\n\nUnterordner werden mitgenommen. Nichts wird überschrieben oder gelöscht.");
         if (!plan.errors.isEmpty()) text.append("\n\nNicht lesbar:\n").append(String.join("\n", plan.errors));
         MaterialAlertDialogBuilder ask = new MaterialAlertDialogBuilder(this)
@@ -714,9 +715,12 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
     private void confirmUndo() {
         Journal.Batch batch = store.lastBatch();
         if (batch == null || store.busy) return;
+        boolean one = true;
+        for (Journal.Op op : batch.ops) one &= op.from.getParentFile().equals(batch.ops.get(0).from.getParentFile());
         confirm("Letzte Aktion rückgängig machen?",
                 batch.ops.size() + (batch.ops.size() == 1 ? " Datei wird" : " Dateien werden")
-                        + " zurückverschoben nach " + batch.ops.get(0).from.getParent(),
+                        + (one ? " zurückverschoben nach " + shortPath(batch.ops.get(0).from.getParentFile())
+                        : " an die alten Plätze zurückverschoben"),
                 "Rückgängig", store::undo);
     }
 

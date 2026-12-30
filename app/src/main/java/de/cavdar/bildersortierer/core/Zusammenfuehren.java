@@ -4,51 +4,89 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntConsumer;
 
-/** Zwei Ordner zusammenführen: Bilder der Quelle wandern mit ihren Unterordnern ins Ziel. */
+/** Zwei Ordner zusammenführen: die Bilder beider wandern mit ihren Unterordnern in einen neuen Ordner. */
 public final class Zusammenfuehren {
+    public static final String NAME = "Merged";
+
     public static final class Plan {
-        public File source;
+        public File one;
+        public File two;
+        /** wird erst beim Ausführen angelegt */
         public File target;
         public final List<Verschieben.Auftrag> jobs = new ArrayList<>();
+        public int fromOne;
+        public int fromTwo;
         /** davon bekommen wegen gleichen Namens einen neuen */
         public int renamed;
-        /** im Ziel schon inhaltsgleich vorhanden, bleiben in der Quelle */
+        /** gleicher Name und Inhalt wie ein schon eingeplantes Bild, bleiben liegen */
         public int identical;
         public final List<String> errors = new ArrayList<>();
     }
 
+    /** "Merged" neben dem ersten Ordner; gibt es den schon, "Merged (2)" usw. */
+    static File newTarget(File one) throws IOException {
+        File parent = one.getCanonicalFile().getParentFile();
+        if (parent == null) throw new IOException("Neben diesem Ordner lässt sich nichts anlegen.");
+        File parentAsGiven = one.getParentFile() == null ? parent : one.getParentFile();
+        return new File(parentAsGiven, Dateien.freeName(parentAsGiven, NAME));
+    }
+
     /** Sieht nur nach, was passieren würde. Liefert null, wenn abgebrochen wurde. */
-    public static Plan plan(File source, File target, File storage, BooleanSupplier stop, IntConsumer progress)
+    public static Plan plan(File one, File two, File storage, BooleanSupplier stop, IntConsumer progress)
             throws IOException {
-        if (Ordner.overlap(source, target)) {
-            throw new IOException("Quelle und Ziel sind derselbe Ordner, oder einer liegt im anderen.");
+        if (Ordner.overlap(one, two)) {
+            throw new IOException("Das ist derselbe Ordner, oder einer liegt im anderen.");
         }
-        if (!target.isDirectory()) throw new IOException("Zielordner fehlt: " + target);
+        if (one.equals(storage) || two.equals(storage)) {
+            throw new IOException("Der ganze interne Speicher lässt sich nicht zusammenführen.");
+        }
         Plan plan = new Plan();
-        plan.source = source;
-        plan.target = target;
-        List<Bild> files = Ordner.scan(source, true, storage, stop, n -> {});
+        plan.one = one;
+        plan.two = two;
+        plan.target = newTarget(one);
+        // was nach dem Verschieben in welchem Unterordner unter welchem Namen läge
+        Map<String, Map<String, File>> planned = new HashMap<>();
         int i = 0;
-        for (Bild e : files) {
-            if (stop.getAsBoolean()) return null;
-            progress.accept(++i);
-            File dir = resolve(target, e.path);
-            try {
-                if (findSame(dir, e.file) != null) {
-                    plan.identical++;
+        for (File source : new File[]{one, two}) {
+            for (Bild e : Ordner.scan(source, true, storage, stop, n -> {})) {
+                if (stop.getAsBoolean()) return null;
+                progress.accept(++i);
+                Map<String, File> dir = planned.computeIfAbsent(Namen.fold(e.path), k -> new HashMap<>());
+                String name = e.name().toLowerCase(Locale.ROOT);
+                try {
+                    boolean same = false;
+                    for (Map.Entry<String, File> other : dir.entrySet()) {
+                        if (variant(other.getKey(), name) && Dateien.sameBytes(other.getValue(), e.file)) {
+                            same = true;
+                            break;
+                        }
+                    }
+                    if (same) {
+                        plan.identical++;
+                        continue;
+                    }
+                } catch (IOException x) {
+                    plan.errors.add(e.name() + ": " + x.getMessage());
                     continue;
                 }
-            } catch (IOException x) {
-                plan.errors.add(e.name() + ": " + x.getMessage());
-                continue;
+                String free = name;
+                int dot = name.lastIndexOf('.');
+                for (int n = 2; dir.containsKey(free); n++) {
+                    free = name.substring(0, dot) + " (" + n + ")" + name.substring(dot);
+                }
+                if (!free.equals(name)) plan.renamed++;
+                dir.put(free, e.file);
+                if (source == one) plan.fromOne++;
+                else plan.fromTwo++;
+                plan.jobs.add(Verschieben.Auftrag.merge(e, plan.target, e.path));
             }
-            if (!Dateien.freeName(dir, e.name()).equals(e.name())) plan.renamed++;
-            plan.jobs.add(Verschieben.Auftrag.merge(e, target, e.path));
         }
         return stop.getAsBoolean() ? null : plan;
     }
@@ -74,25 +112,24 @@ public final class Zusammenfuehren {
         return exact;
     }
 
-    /**
-     * Inhaltsgleiche Datei im Ordner unter demselben Namen oder unter "Name (2)", "Name (3)" …,
-     * sonst null.
-     */
+    /** Ist {@code other} derselbe Name oder "Name (2)", "Name (3)" …? Beide in Kleinbuchstaben. */
+    private static boolean variant(String other, String name) {
+        if (other.equals(name)) return true;
+        int dot = name.lastIndexOf('.');
+        String stem = dot < 0 ? name : name.substring(0, dot);
+        String ext = dot < 0 ? "" : name.substring(dot);
+        return other.startsWith(stem + " (") && other.endsWith(")" + ext)
+                && isNumber(other.substring(stem.length() + 2, other.length() - ext.length() - 1));
+    }
+
+    /** Inhaltsgleiche Datei im Ordner unter demselben Namen oder einer Nummer-Fassung, sonst null. */
     static File findSame(File dir, File file) throws IOException {
         String[] names = dir.list();
         if (names == null) return null;
         String name = file.getName().toLowerCase(Locale.ROOT);
-        int dot = name.lastIndexOf('.');
-        String stem = dot < 0 ? name : name.substring(0, dot);
-        String ext = dot < 0 ? "" : name.substring(dot);
         for (String other : names) {
-            String o = other.toLowerCase(Locale.ROOT);
-            boolean candidate = o.equals(name);
-            if (!candidate && o.startsWith(stem + " (") && o.endsWith(")" + ext)) {
-                candidate = isNumber(o.substring(stem.length() + 2, o.length() - ext.length() - 1));
-            }
             File f = new File(dir, other);
-            if (candidate && f.isFile() && Dateien.sameBytes(file, f)) return f;
+            if (variant(other.toLowerCase(Locale.ROOT), name) && f.isFile() && Dateien.sameBytes(file, f)) return f;
         }
         return null;
     }

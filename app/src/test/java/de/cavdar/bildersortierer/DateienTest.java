@@ -235,42 +235,45 @@ public class DateienTest {
 
     @Test
     public void zusammenfuehren() throws IOException {
-        File from = new File(root, "quelle");
-        File to = new File(root, "ziel");
-        Testbilder.write(to, "a.png", 1);
-        Testbilder.write(to, "b.png", 2);
-        File neu = Testbilder.write(from, "neu.png", 3);
-        File anders = Testbilder.write(from, "a.png", 4); // gleicher Name, anderer Inhalt
-        File gleich = Testbilder.write(from, "b.png", 2); // gleicher Name, gleicher Inhalt
-        File tief = Testbilder.write(new File(from, "x/y"), "t.png", 5);
+        File one = new File(root, "eins");
+        File two = new File(root, "zwei");
+        File a = Testbilder.write(one, "a.png", 1);
+        File b = Testbilder.write(one, "b.png", 2);
+        File andersA = Testbilder.write(two, "a.png", 4); // gleicher Name, anderer Inhalt
+        File gleichB = Testbilder.write(two, "b.png", 2); // gleicher Name, gleicher Inhalt
+        File tief = Testbilder.write(new File(two, "x/y"), "t.png", 5);
 
-        Zusammenfuehren.Plan plan = Zusammenfuehren.plan(from, to, null, () -> false, i -> {});
-        assertEquals(3, plan.jobs.size());
+        Zusammenfuehren.Plan plan = Zusammenfuehren.plan(one, two, null, () -> false, i -> {});
+        File merged = new File(root, "Merged");
+        assertEquals(merged, plan.target);
+        assertFalse(merged.exists()); // die Vorschau legt nichts an
+        assertEquals(2, plan.fromOne);
+        assertEquals(2, plan.fromTwo);
         assertEquals(1, plan.renamed);
         assertEquals(1, plan.identical);
 
-        Verschieben.Ergebnis r = Verschieben.run(new Journal(log), to, plan.jobs, Dateien.RENAME,
+        Verschieben.Ergebnis r = Verschieben.run(new Journal(log), plan.target, plan.jobs, Dateien.RENAME,
                 () -> false, i -> {});
         assertTrue(r.errors.toString(), r.errors.isEmpty());
         assertEquals(1, r.renamed);
-        assertArrayEquals(Testbilder.png(1), bytes(new File(to, "a.png")));
-        assertArrayEquals(Testbilder.png(4), bytes(new File(to, "a (2).png")));
-        assertTrue(new File(to, "neu.png").isFile());
-        assertTrue(new File(to, "x/y/t.png").isFile());
-        assertTrue(gleich.isFile());
-        assertFalse(new File(to, "b (2).png").exists());
+        assertArrayEquals(Testbilder.png(1), bytes(new File(merged, "a.png")));
+        assertArrayEquals(Testbilder.png(4), bytes(new File(merged, "a (2).png")));
+        assertTrue(new File(merged, "b.png").isFile());
+        assertTrue(new File(merged, "x/y/t.png").isFile());
+        assertTrue(gleichB.isFile());
+        assertFalse(new File(merged, "b (2).png").exists());
 
-        // ein zweiter Lauf erkennt auch die umbenannte Fassung als vorhanden
-        Testbilder.write(from, "a.png", 4);
-        assertEquals(2, Zusammenfuehren.plan(from, to, null, () -> false, i -> {}).identical);
-        anders.delete();
+        // beim nächsten Mal entsteht ein weiterer Ordner, der alte bleibt unberührt
+        Testbilder.write(one, "neu.png", 6);
+        assertEquals("Merged (2)", Zusammenfuehren.plan(one, two, null, () -> false, i -> {}).target.getName());
+        new File(one, "neu.png").delete();
 
         undo(new Journal(log));
-        assertArrayEquals(Testbilder.png(4), bytes(anders));
-        assertTrue(neu.isFile());
+        assertArrayEquals(Testbilder.png(1), bytes(a));
+        assertArrayEquals(Testbilder.png(4), bytes(andersA));
+        assertTrue(b.isFile());
         assertTrue(tief.isFile());
-        assertFalse(new File(to, "x").exists());
-        assertFalse(new File(to, "a (2).png").exists());
+        assertFalse(merged.exists());
     }
 
     @Test(expected = IOException.class)

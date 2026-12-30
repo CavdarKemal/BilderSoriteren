@@ -56,8 +56,8 @@ public final class Store {
     /** zweiter Ordner, wenn {@link #dups} aus einem Vergleich stammt, sonst null */
     public File compared;
     public File other;
-    /** Zusammenführen: gewählte Quelle und die Vorschau, die auf Bestätigung wartet */
-    public File mergeSource;
+    /** Zusammenführen: erster gewählter Ordner und die Vorschau, die auf Bestätigung wartet */
+    public File mergeOne;
     public Zusammenfuehren.Plan merge;
     public boolean scanned;
 
@@ -275,12 +275,12 @@ public final class Store {
         });
     }
 
-    public void planMerge(File source, File target) {
+    public void planMerge(File one, File two) {
         if (busy || journal == null) return;
         merge = null;
         start(() -> {
             progress(0, 0, "Ordner werden verglichen");
-            Zusammenfuehren.Plan plan = Zusammenfuehren.plan(source, target,
+            Zusammenfuehren.Plan plan = Zusammenfuehren.plan(one, two,
                     Environment.getExternalStorageDirectory(), stop::get,
                     i -> progress(0, 0, "Vergleichen: " + i + " Bilder"));
             return () -> {
@@ -305,26 +305,22 @@ public final class Store {
                     if (group != null) edit.remove(s.from.getPath()).putString(s.to.getPath(), group);
                 }
                 edit.apply();
-                report(r, "ins Ziel verschoben", "Nicht verschoben");
+                report(r, "nach „" + plan.target.getName() + "“ verschoben", "Nicht verschoben");
                 if (r.renamed > 0) message += "\nDavon umbenannt: " + r.renamed;
                 int same = plan.identical + r.identical;
-                if (same > 0) message += "\nSchon im Ziel vorhanden, in der Quelle geblieben: " + same;
+                if (same > 0) message += "\nDoppelt vorhanden, im alten Ordner geblieben: " + same;
                 dups = null;
-                // neu einlesen, sobald die App sichtbar ist: aus dem Hintergrund darf kein Dienst starten
-                if (touches(plan.source) || touches(plan.target)) {
+                // zum neuen Ordner wechseln; gelesen wird er, sobald die App sichtbar ist
+                if (!r.moved.isEmpty()) {
+                    root = plan.target;
+                    prefs.edit().putString("folder", root.getPath()).apply();
+                    current = null;
                     entries = new ArrayList<>();
                     scanned = false;
+                    message += "\n„" + root.getName() + "“ ist jetzt der gewählte Ordner.";
                 }
             };
         });
-    }
-
-    private boolean touches(File folder) {
-        try {
-            return root != null && Ordner.overlap(root, folder);
-        } catch (IOException x) {
-            return false;
-        }
     }
 
     public void move(List<Verschieben.Auftrag> jobs, boolean toTrash) {

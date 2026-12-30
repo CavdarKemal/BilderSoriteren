@@ -171,10 +171,10 @@ public class AppTest {
         assertTrue(new File(second, "egal.png").isFile());
         store.message = null;
 
-        // Zusammenführen: Vorschau, Bestätigung, Verschieben
-        File source = new File(Environment.getExternalStorageDirectory(), "Quelle");
-        Testbilder.write(source, "berta.png", 9);
-        store.planMerge(source, root);
+        // Zusammenführen: Vorschau, Bestätigung, Verschieben nach "Merged"
+        File extraDir = new File(Environment.getExternalStorageDirectory(), "Quelle");
+        Testbilder.write(extraDir, "berta.png", 9);
+        store.planMerge(root, extraDir);
         runJob(store);
         assertEquals(1, store.merge.renamed);
         shadowOf(Looper.getMainLooper()).idle();
@@ -182,8 +182,10 @@ public class AppTest {
                 .getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
         shadowOf(Looper.getMainLooper()).idle();
         runJob(store);
-        assertTrue(new File(root, "berta (2).png").isFile());
-        // der betroffene Ordner wurde dabei neu eingelesen
+        File merged = new File(Environment.getExternalStorageDirectory(), "Merged");
+        assertTrue(new File(merged, "berta.png").isFile());
+        assertTrue(new File(merged, "berta (2).png").isFile());
+        assertEquals(merged, store.root); // der neue Ordner ist gewählt und eingelesen
         assertEquals(4, store.entries.size());
         store.message = null;
 

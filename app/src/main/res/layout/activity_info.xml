@@ -74,7 +74,7 @@
         <TextView style="@style/Abschnitt" android:text="Deine Bilder sind sicher" />
         <TextView style="@style/Absatz" android:text="Es wird nichts überschrieben. Gelöscht wird nur beim Zusammenführen, und dort nur die zweite identische Kopie. Jede Aktion lässt sich rückgängig machen, auch nach einem Neustart." />
         <TextView style="@style/Abschnitt" android:text="Alles bleibt auf dem Gerät" />
-        <TextView style="@style/Absatz" android:text="Die App hat keine Internet-Berechtigung. Kein Bild verlässt dein Handy." />
+        <TextView style="@style/Absatz" android:text="Die App hat keine Internet-Berechtigung. Kein Bild verlässt dein Handy. Nur einen Wunsch kannst du selbst über den Browser senden." />
         <TextView style="@style/Abschnitt" android:text="Auch von Kemal ÇAVDAR" />
         <TextView style="@style/Absatz" android:text="Bağlama: Stücke üben, Noten erkennen und die Saz stimmen." />
         <Button android:id="@+id/baglama" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🎵 Bağlama öffnen" />
@@ -110,6 +110,8 @@
         <TextView style="@style/Absatz" android:text="Auf der Startseite „Zusammenführen“, dann zwei Ordner wählen. Neben dem ersten entsteht der neue Ordner „Merged“, alle Dateien beider Ordner (auch Videos) wandern samt Unterordnern hinein. Gleicher Name, anderer Inhalt: die Datei wird umbenannt, etwa „bild (2).jpg“. Gleicher Name, gleicher Inhalt: eine Datei kommt nach „Merged“, die zweite wird gelöscht. „Rückgängig“ stellt sie wieder her, solange die Datei in „Merged“ unverändert ist. Nur versteckte Dateien und die leeren Ordner bleiben zurück." />
         <TextView style="@style/Abschnitt" android:text="7. Rückgängig" />
         <TextView style="@style/Absatz" android:text="„Rückgängig“ im Menü nimmt die letzte Aktion zurück, mehrmals nacheinander auch ältere." />
+        <TextView style="@style/Abschnitt" android:text="8. Wünsche" />
+        <TextView style="@style/Absatz" android:text="Unter „Wünsche“ schreibst du Ideen und Fehler auf, änderst sie und hakst sie mit der Version ab. „Senden“ öffnet im Browser ein ausgefülltes GitHub-Issue, das du dort abschickst. Das Projekt ist öffentlich." />
         </LinearLayout>
         </FrameLayout>
     </ScrollView>

@@ -48,6 +48,11 @@
                 android:id="@+id/navHelp"
                 style="@style/Menue"
                 android:text="📖 Anleitung" />
+
+            <TextView
+                android:id="@+id/navWishes"
+                style="@style/Menue"
+                android:text="💬 Wünsche" />
         </com.google.android.material.chip.ChipGroup>
     </LinearLayout>
 

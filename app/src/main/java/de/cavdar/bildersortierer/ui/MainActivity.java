@@ -122,6 +122,7 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
         click(R.id.navHelp, () -> startActivity(new Intent(this, InfoActivity.class)
                 .putExtra(InfoActivity.HELP, true)));
         click(R.id.about, () -> startActivity(new Intent(this, InfoActivity.class)));
+        click(R.id.navWishes, () -> startActivity(new Intent(this, WunschActivity.class)));
         click(R.id.choose, this::chooseFolder);
         if (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
             // quer: Ordner und Optionen nebeneinander, damit Platz für die Bilder bleibt
@@ -369,6 +370,8 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
             store.scan();
         }));
         list.add(card("✏️", "Eigene Namen", "Namen, die beim Erkennen Vorrang haben.", !store.busy, this::editNames));
+        list.add(card("💬", "Wünsche", "Ideen und Fehler aufschreiben.", true,
+                () -> findViewById(R.id.navWishes).performClick()));
         list.add(card("📖", "Anleitung", "Schritt für Schritt erklärt.", true,
                 () -> findViewById(R.id.navHelp).performClick()));
         list.add(card("ℹ️", "Über", "Über das Projekt.", true, () -> findViewById(R.id.about).performClick()));

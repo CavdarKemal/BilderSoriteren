@@ -202,6 +202,22 @@ public class AppTest {
         info = Robolectric.buildActivity(InfoActivity.class, help).setup();
         assertEquals(View.VISIBLE, info.get().findViewById(R.id.helpPage).getVisibility());
 
+        // Wunschliste: speichern, Senden öffnet nur den Browser, nach neuem Start noch da
+        a.findViewById(R.id.navWishes).performClick();
+        Intent wish = shadowOf(app).getNextStartedActivity();
+        ActivityController<WunschActivity> w = Robolectric.buildActivity(WunschActivity.class, wish).setup();
+        ((android.widget.EditText) w.get().findViewById(R.id.wishText)).setText("Bitte Videos & Töne\nzweite Zeile");
+        w.get().findViewById(R.id.wishSave).performClick();
+        assertEquals("Offen (1)", ((android.widget.TextView) w.get().findViewById(R.id.filterOpen)).getText().toString());
+        w.pause().stop().destroy();
+        de.cavdar.bildersortierer.core.Wuensche saved =
+                new de.cavdar.bildersortierer.core.Wuensche(new File(app.getFilesDir(), "wuensche.json"));
+        assertEquals(1, saved.list.size());
+        android.net.Uri issue = WunschActivity.issue(saved.list.get(0));
+        assertEquals("github.com", issue.getHost());
+        assertEquals("Wunsch: Bitte Videos & Töne", issue.getQueryParameter("title"));
+        assertEquals(0, saved.list.get(0).sent);
+
         store.viewerList = store.live();
         ActivityController<ViewerActivity> viewer = Robolectric.buildActivity(ViewerActivity.class).setup();
         shadowOf(Looper.getMainLooper()).idle();

@@ -304,12 +304,13 @@ public final class Store {
                     String group = byHand.getString(s.from.getPath(), null);
                     if (group != null) edit.remove(s.from.getPath()).putString(s.to.getPath(), group);
                 }
+                for (Verschieben.Schritt s : r.removed) edit.remove(s.from.getPath());
                 edit.apply();
                 report(r, "nach „" + plan.target.getName() + "“ verschoben", "Nicht verschoben");
                 if (r.renamed > 0) message += "\nDavon umbenannt: " + r.renamed;
-                if (r.identical > 0) {
-                    message += "\nDavon doppelt, liegen in „" + plan.target.getName() + "/" + Ordner.TRASH
-                            + "“: " + r.identical;
+                if (!r.removed.isEmpty()) {
+                    message += "\nDoppelte gelöscht (je eine Kopie liegt in „" + plan.target.getName()
+                            + "“): " + r.removed.size();
                 }
                 dups = null;
                 // zum neuen Ordner wechseln; gelesen wird er, sobald die App sichtbar ist
@@ -359,14 +360,14 @@ public final class Store {
     private void apply(Verschieben.Ergebnis r, boolean toTrash) {
         SharedPreferences.Editor edit = byHand.edit();
         for (Verschieben.Schritt s : r.moved) {
-            String group = byHand.getString(s.from.getPath(), null);
+            String group = s.copy ? null : byHand.getString(s.from.getPath(), null);
             if (group != null) edit.remove(s.from.getPath()).putString(s.to.getPath(), group);
         }
         edit.apply();
         for (Verschieben.Schritt s : r.moved) {
             Bild bild = s.bild;
             if (bild == null) {
-                for (Bild e : entries) if (e.file.equals(s.from)) bild = e;
+                if (!s.copy) for (Bild e : entries) if (e.file.equals(s.from)) bild = e;
             }
             String path = relative(s.to.getParentFile());
             if (bild == null) { // Rückgängig nach Neustart: Bild taucht wieder auf
@@ -393,10 +394,12 @@ public final class Store {
     }
 
     private void mediaScan(Verschieben.Ergebnis r) {
-        if (r.moved.isEmpty()) return;
-        String[] paths = new String[r.moved.size() * 2];
+        List<Verschieben.Schritt> steps = new ArrayList<>(r.moved);
+        steps.addAll(r.removed);
+        if (steps.isEmpty()) return;
+        String[] paths = new String[steps.size() * 2];
         int i = 0;
-        for (Verschieben.Schritt s : r.moved) {
+        for (Verschieben.Schritt s : steps) {
             paths[i++] = s.from.getPath();
             paths[i++] = s.to.getPath();
         }

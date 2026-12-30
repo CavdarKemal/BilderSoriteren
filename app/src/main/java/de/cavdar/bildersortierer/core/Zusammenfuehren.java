@@ -26,7 +26,7 @@ public final class Zusammenfuehren {
         public int fromTwo;
         /** davon bekommen wegen gleichen Namens einen neuen */
         public int renamed;
-        /** gleicher Name und Inhalt wie eine schon eingeplante Datei, kommen nach "_Duplikate" */
+        /** gleicher Name und Inhalt wie eine schon eingeplante Datei, davon bleibt nur eine, die zweite wird gelöscht */
         public int identical;
         /** Dateien, die in den alten Ordnern bleiben: versteckte und nicht lesbare */
         public int staying;

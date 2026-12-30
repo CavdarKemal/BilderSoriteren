@@ -253,8 +253,10 @@ public class DateienTest {
         de.cavdar.bildersortierer.core.Verschieben.Ergebnis r = de.cavdar.bildersortierer.core.Verschieben.run(
                 journal, plan.target, plan.jobs, de.cavdar.bildersortierer.core.Dateien.RENAME, () -> false, i -> {});
         assertTrue(r.errors.isEmpty());
-        for (String n : new String[]{"film.mp4", "notiz", "notiz (2)", "_Duplikate/film.mp4",
-                "_Duplikate/film (2).mp4"}) {
+        assertEquals(1, r.removed.size());
+        assertFalse(new File(two, "film.mp4").exists());
+        for (String n : new String[]{"film.mp4", "notiz", "notiz (2)", "film.mp4",
+                "_Duplikate/film.mp4"}) {
             assertTrue(n, new File(plan.target, n).isFile());
         }
         assertTrue(new File(one, ".nomedia").isFile());
@@ -265,6 +267,45 @@ public class DateienTest {
         assertTrue(!plan.target.exists());
     }
 
+
+    @Test
+    public void geloeschteKopieBleibtWiederherstellbar() throws IOException {
+        File one = new File(root, "q1");
+        File two = new File(root, "q2");
+        File a = Testbilder.write(one, "a.png", 1);
+        File b = Testbilder.write(two, "a.png", 1);
+        long datum = 1_500_000_000_000L;
+        assertTrue(b.setLastModified(datum));
+        File log = new File(root, "journal.txt");
+        de.cavdar.bildersortierer.core.Journal journal = new de.cavdar.bildersortierer.core.Journal(log);
+        Zusammenfuehren.Plan plan = Zusammenfuehren.plan(one, two, null, () -> false, i -> {});
+        de.cavdar.bildersortierer.core.Verschieben.run(
+                journal, plan.target, plan.jobs, de.cavdar.bildersortierer.core.Dateien.RENAME, () -> false, i -> {});
+        assertFalse(a.exists());
+        assertFalse(b.exists());
+        File kept = new File(plan.target, "a.png");
+        assertTrue(kept.isFile());
+
+        // behaltene Datei verändert: nichts wird angefasst, auch ein zweiter Versuch bleibt möglich
+        long keptDate = kept.lastModified();
+        assertTrue(kept.setLastModified(keptDate - 100_000));
+        journal = new de.cavdar.bildersortierer.core.Journal(log); // wie nach einem Neustart
+        de.cavdar.bildersortierer.core.Verschieben.Ergebnis r = de.cavdar.bildersortierer.core.Verschieben.undo(
+                journal, de.cavdar.bildersortierer.core.Dateien.RENAME, () -> false, i -> {});
+        assertEquals(1, r.errors.size());
+        assertTrue(kept.isFile());
+        assertFalse(b.exists());
+
+        assertTrue(kept.setLastModified(keptDate));
+        journal = new de.cavdar.bildersortierer.core.Journal(log);
+        r = de.cavdar.bildersortierer.core.Verschieben.undo(
+                journal, de.cavdar.bildersortierer.core.Dateien.RENAME, () -> false, i -> {});
+        assertTrue(r.errors.isEmpty());
+        assertTrue(a.isFile());
+        assertTrue(de.cavdar.bildersortierer.core.Dateien.sameBytes(a, b));
+        assertEquals(datum, b.lastModified());
+        assertFalse(plan.target.exists());
+    }
 
     @Test
     public void zusammenfuehren() throws IOException {
@@ -296,9 +337,9 @@ public class DateienTest {
         assertTrue(new File(merged, "b.png").isFile());
         assertTrue(new File(merged, "x/y/t.png").isFile());
         assertFalse(gleichB.exists()); // die Quellordner sind leer
-        assertArrayEquals(Testbilder.png(2), bytes(new File(merged, "_Duplikate/b.png")));
+        assertFalse(new File(merged, "_Duplikate").exists()); // die zweite Kopie ist gelöscht
         assertFalse(new File(merged, "b (2).png").exists());
-        assertEquals(1, r.identical);
+        assertEquals(1, r.removed.size());
         assertEquals(0, Ordner.scan(one, true, null, () -> false, i -> {}).size());
         assertEquals(0, Ordner.scan(two, true, null, () -> false, i -> {}).size());
 

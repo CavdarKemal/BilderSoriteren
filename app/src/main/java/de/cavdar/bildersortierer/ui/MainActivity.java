@@ -659,10 +659,12 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
                 + "\n\nNeuer Ordner: " + shortPath(plan.target)
                 + "\nDorthin werden verschoben: " + (n - plan.identical)
                 + "\n  davon umbenannt (gleicher Name, anderer Inhalt): " + plan.renamed
-                + "\nDoppelte, nach " + plan.target.getName() + "/" + Ordner.TRASH + ": " + plan.identical
+                + "\nDoppelte (gleicher Name und Inhalt), die zweite Kopie wird gelöscht: " + plan.identical
                 + "\nBleiben in den alten Ordnern (versteckte oder nicht lesbare Dateien): "
                 + plan.staying
-                + "\n\nUnterordner werden mitgenommen. Nichts wird überschrieben oder gelöscht.");
+                + "\n\nUnterordner werden mitgenommen. Nichts wird überschrieben. Gelöscht werden nur identische zweite Kopien; "
+                + "„Rückgängig“ stellt sie wieder her, solange die Datei in „" + plan.target.getName()
+                + "“ unverändert ist.");
         if (!plan.errors.isEmpty()) text.append("\n\nNicht lesbar:\n").append(String.join("\n", plan.errors));
         MaterialAlertDialogBuilder ask = new MaterialAlertDialogBuilder(this)
                 .setTitle(n == 0 ? "Nichts zu verschieben" : "Ordner zusammenführen?")

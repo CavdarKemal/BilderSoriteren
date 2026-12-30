@@ -11,7 +11,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Byte-Vergleich und Verschieben. Es wird nie überschrieben. */
+/** Byte-Vergleich, Kopieren und Verschieben. Es wird nie überschrieben. */
 public final class Dateien {
     /** Austauschbar, damit Tests den Weg über die Kopie erzwingen können. */
     public interface Renamer {
@@ -71,6 +71,15 @@ public final class Dateien {
         if (!from.isFile()) throw new IOException("Datei ist nicht mehr da");
         if (to.exists()) throw new IOException("Ziel existiert schon");
         if (renamer.rename(from, to)) return;
+        copy(from, to, from.lastModified());
+        if (!from.delete()) {
+            to.delete(); // die eben selbst angelegte Kopie, das Original ist ja noch da
+            throw new IOException("Original lässt sich nicht entfernen");
+        }
+    }
+
+    /** Legt {@code to} neu an, kopiert, prüft Byte für Byte und setzt das Datum. */
+    public static void copy(File from, File to, long modified) throws IOException {
         if (!to.createNewFile()) throw new IOException("Ziel existiert schon");
         boolean done = false;
         try {
@@ -80,12 +89,10 @@ public final class Dateien {
                 out.getFD().sync();
             }
             if (!sameBytes(from, to)) throw new IOException("Kopie stimmt nicht überein");
-            if (!to.setLastModified(from.lastModified())) throw new IOException("Datum lässt sich nicht setzen");
-            if (!from.delete()) throw new IOException("Original lässt sich nicht entfernen");
+            if (!to.setLastModified(modified)) throw new IOException("Datum lässt sich nicht setzen");
             done = true;
         } finally {
-            // nur die eben selbst angelegte Kopie, und nur solange das Original noch da ist
-            if (!done && from.exists()) to.delete();
+            if (!done) to.delete();
         }
     }
 

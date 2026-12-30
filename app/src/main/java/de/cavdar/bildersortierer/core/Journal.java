@@ -24,8 +24,18 @@ public final class Journal {
         public final File to;
         public final long size;
         public final long modified;
+        /** true: {@link #from} war mit {@link #to} identisch und wurde gelöscht */
+        public final boolean removed;
+        /** Datum der behaltenen Datei, nur bei {@link #removed} */
+        public final long kept;
 
         Op(File from, File to, long size, long modified) {
+            this(from, to, size, modified, false, 0);
+        }
+
+        Op(File from, File to, long size, long modified, boolean removed, long kept) {
+            this.removed = removed;
+            this.kept = kept;
             this.from = from;
             this.to = to;
             this.size = size;
@@ -77,7 +87,16 @@ public final class Journal {
                     break;
                 case "X": { // Verschiebung fehlgeschlagen oder zurückgenommen
                     File to = new File(unescape(f[2]));
-                    b.ops.removeIf(o -> o.to.equals(to));
+                    b.ops.removeIf(o -> !o.removed && o.to.equals(to));
+                    break;
+                }
+                case "R":
+                    b.ops.add(new Op(new File(unescape(f[2])), new File(unescape(f[3])),
+                            Long.parseLong(f[4]), Long.parseLong(f[5]), true, Long.parseLong(f[6])));
+                    break;
+                case "Y": { // doch nicht gelöscht oder wiederhergestellt
+                    File from = new File(unescape(f[2]));
+                    b.ops.removeIf(o -> o.removed && o.from.equals(from));
                     break;
                 }
                 case "E": batches.remove(id); break;
@@ -113,8 +132,8 @@ public final class Journal {
     }
 
     private static String moveLine(long id, Op o) {
-        return "M\t" + id + "\t" + escape(o.from.getPath()) + "\t" + escape(o.to.getPath())
-                + "\t" + o.size + "\t" + o.modified;
+        return (o.removed ? "R\t" : "M\t") + id + "\t" + escape(o.from.getPath()) + "\t" + escape(o.to.getPath())
+                + "\t" + o.size + "\t" + o.modified + (o.removed ? "\t" + o.kept : "");
     }
 
     public synchronized Batch begin() {
@@ -135,8 +154,16 @@ public final class Journal {
         return o;
     }
 
+    /** Merkt vor dem Löschen, aus welcher Datei sich {@code gone} wiederherstellen lässt. */
+    public synchronized Op intendRemove(Batch b, File gone, File kept) throws IOException {
+        Op o = new Op(gone, kept, gone.length(), gone.lastModified(), true, kept.lastModified());
+        append(moveLine(b.id, o));
+        b.ops.add(o);
+        return o;
+    }
+
     public synchronized void drop(Batch b, Op o) throws IOException {
-        append("X\t" + b.id + "\t" + escape(o.to.getPath()));
+        append((o.removed ? "Y\t" : "X\t") + b.id + "\t" + escape((o.removed ? o.from : o.to).getPath()));
         b.ops.remove(o);
     }
 

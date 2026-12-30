@@ -1,0 +1,207 @@
+package de.cavdar.bildersortierer;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import de.cavdar.bildersortierer.core.Bild;
+import de.cavdar.bildersortierer.core.Dateien;
+import de.cavdar.bildersortierer.core.Duplikate;
+import de.cavdar.bildersortierer.core.Journal;
+import de.cavdar.bildersortierer.core.Ordner;
+import de.cavdar.bildersortierer.core.Verschieben;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+public class DateienTest {
+    @Rule
+    public final TemporaryFolder tmp = new TemporaryFolder();
+
+    private File root;
+    private File log;
+    private static final Dateien.Renamer NEVER = (a, b) -> false;
+
+    @Before
+    public void setUp() throws IOException {
+        root = tmp.newFolder("bilder");
+        log = new File(tmp.getRoot(), "journal.txt");
+    }
+
+    private static byte[] bytes(File f) throws IOException {
+        return Files.readAllBytes(f.toPath());
+    }
+
+    private Verschieben.Ergebnis move(Journal j, Dateien.Renamer r, String label, File... files) {
+        List<Verschieben.Auftrag> jobs = new ArrayList<>();
+        for (File f : files) jobs.add(new Verschieben.Auftrag(new Bild(f, ""), label));
+        return Verschieben.run(j, root, jobs, r, () -> false, i -> {});
+    }
+
+    private static Verschieben.Ergebnis undo(Journal j) {
+        return Verschieben.undo(j, Dateien.RENAME, () -> false, i -> {});
+    }
+
+    @Test
+    public void byteVergleich() throws IOException {
+        byte[] big = new byte[200_000];
+        big[199_999] = 1;
+        File a = new File(root, "a");
+        File b = new File(root, "b");
+        Files.write(a.toPath(), big);
+        Files.write(b.toPath(), big);
+        assertTrue(Dateien.sameBytes(a, b));
+        big[199_999] = 2;
+        Files.write(b.toPath(), big);
+        assertFalse(Dateien.sameBytes(a, b));
+        Files.write(b.toPath(), new byte[10]);
+        assertFalse(Dateien.sameBytes(a, b));
+    }
+
+    @Test
+    public void duplikateNurBeiGleichemInhalt() throws IOException {
+        List<Bild> list = new ArrayList<>();
+        list.add(new Bild(Testbilder.write(root, "a.png", 0xff0000), ""));
+        list.add(new Bild(Testbilder.write(root, "Kopie von a.png", 0xff0000), ""));
+        File other = Testbilder.write(root, "b.png", 0xff0000);
+        byte[] changed = bytes(other);
+        changed[changed.length - 1] ^= 1; // gleiche Größe, anderer Inhalt
+        Files.write(other.toPath(), changed);
+        list.add(new Bild(other, ""));
+        assertEquals(list.get(0).size, list.get(2).size);
+        List<Duplikate.Satz> sets = Duplikate.find(list, () -> false, i -> {}, new ArrayList<>());
+        assertEquals(1, sets.size());
+        assertEquals(2, sets.get(0).files.size());
+        assertEquals("a.png", sets.get(0).keep.name());
+        assertNull(Duplikate.find(list, () -> true, i -> {}, new ArrayList<>()));
+    }
+
+    @Test
+    public void namenskonflikteUeberschreibenNie() throws IOException {
+        File there = Testbilder.write(new File(root, "anna"), "X.png", 1);
+        File there2 = Testbilder.write(new File(root, "anna"), "x (2).png", 2);
+        File src = Testbilder.write(root, "x.png", 3);
+        Verschieben.Ergebnis r = move(new Journal(log), Dateien.RENAME, "Anna", src);
+        assertTrue(r.errors.toString(), r.errors.isEmpty());
+        assertEquals("x (3).png", r.moved.get(0).to.getName());
+        assertEquals("anna", r.moved.get(0).to.getParentFile().getName()); // vorhandener Ordner
+        assertFalse(new File(root, "Anna").exists());
+        assertArrayEquals(Testbilder.png(1), bytes(there));
+        assertArrayEquals(Testbilder.png(2), bytes(there2));
+        assertArrayEquals(Testbilder.png(3), bytes(r.moved.get(0).to));
+    }
+
+    @Test(expected = IOException.class)
+    public void vorhandenesZielWirdAbgelehnt() throws IOException {
+        Dateien.move(Testbilder.write(root, "a.png", 1), Testbilder.write(root, "b.png", 2), Dateien.RENAME);
+    }
+
+    @Test
+    public void kopieWennRenameScheitert() throws IOException {
+        File src = Testbilder.write(root, "a.png", 7);
+        src.setLastModified(1_600_000_000_000L);
+        File to = new File(root, "b.png");
+        Dateien.move(src, to, NEVER);
+        assertFalse(src.exists());
+        assertArrayEquals(Testbilder.png(7), bytes(to));
+        assertEquals(1_600_000_000_000L, to.lastModified());
+    }
+
+    @Test
+    public void fehlerEinzelnerDateienWerdenGesammelt() throws IOException {
+        File a = Testbilder.write(root, "a.png", 1);
+        File b = new File(root, "fehlt.png");
+        File c = Testbilder.write(root, "c.png", 3);
+        Verschieben.Ergebnis r = move(new Journal(log), Dateien.RENAME, "Anna", a, b, c);
+        assertEquals(2, r.moved.size());
+        assertEquals(1, r.errors.size());
+    }
+
+    @Test
+    public void rueckgaengigNachNeustart() throws IOException {
+        File a = Testbilder.write(root, "a.png", 1);
+        File b = Testbilder.write(root, "b.png", 2);
+        move(new Journal(log), Dateien.RENAME, "Anna Schmidt", a, b);
+        assertFalse(a.exists());
+
+        Verschieben.Ergebnis r = undo(new Journal(log));
+        assertEquals(2, r.moved.size());
+        assertArrayEquals(Testbilder.png(1), bytes(a));
+        assertArrayEquals(Testbilder.png(2), bytes(b));
+        assertFalse(new File(root, "Anna Schmidt").exists()); // war neu und ist leer
+        assertNull(new Journal(log).last());
+    }
+
+    @Test
+    public void rueckgaengigMehrereSchritte() throws IOException {
+        File a = Testbilder.write(root, "a.png", 1);
+        File b = Testbilder.write(root, "b.png", 2);
+        Journal j = new Journal(log);
+        move(j, Dateien.RENAME, "Eins", a);
+        move(j, NEVER, "Zwei", b);
+        undo(j);
+        assertTrue(b.exists());
+        assertFalse(a.exists());
+        undo(new Journal(log));
+        assertTrue(a.exists());
+    }
+
+    @Test
+    public void rueckgaengigUeberschreibtNicht() throws IOException {
+        File a = Testbilder.write(root, "a.png", 1);
+        Journal j = new Journal(log);
+        move(j, Dateien.RENAME, "Anna", a);
+        Testbilder.write(root, "a.png", 9);
+        undo(j);
+        assertArrayEquals(Testbilder.png(9), bytes(a));
+        assertArrayEquals(Testbilder.png(1), bytes(new File(root, "a (2).png")));
+    }
+
+    @Test
+    public void veraenderteDateiBleibtLiegen() throws IOException {
+        File a = Testbilder.write(root, "a.png", 1);
+        Journal j = new Journal(log);
+        File to = move(j, Dateien.RENAME, "Anna", a).moved.get(0).to;
+        Files.write(to.toPath(), new byte[3]);
+        Verschieben.Ergebnis r = undo(j);
+        assertEquals(1, r.errors.size());
+        assertTrue(to.exists());
+        assertFalse(a.exists());
+    }
+
+    @Test
+    public void absturzVorDemVerschiebenUndAbgerisseneZeile() throws IOException {
+        File a = Testbilder.write(root, "a.png", 1);
+        Journal j = new Journal(log);
+        move(j, Dateien.RENAME, "Anna", a);
+        j.intend(j.begin(), Testbilder.write(root, "b.png", 2), new File(root, "Anna/b.png")); // nie ausgeführt
+        Files.write(log.toPath(), "M\t9\t/abgeriss".getBytes(), java.nio.file.StandardOpenOption.APPEND);
+        Journal again = new Journal(log);
+        assertTrue(undo(again).errors.isEmpty());
+        assertTrue(new File(root, "b.png").exists());
+        undo(new Journal(log));
+        assertTrue(a.exists());
+    }
+
+    @Test
+    public void einlesen() throws IOException {
+        Testbilder.write(root, "a.png", 1);
+        Testbilder.write(new File(root, "u"), "b.PNG", 1);
+        Testbilder.write(new File(root, Ordner.TRASH), "c.png", 1);
+        Testbilder.write(new File(root, ".versteckt"), "d.png", 1);
+        Testbilder.write(root, "notiz.txt", 1);
+        assertEquals(1, Ordner.scan(root, false, null, () -> false, i -> {}).size());
+        List<Bild> all = Ordner.scan(root, true, null, () -> false, i -> {});
+        assertEquals(Arrays.asList("a.png", "b.PNG"), Arrays.asList(all.get(0).name(), all.get(1).name()));
+        assertEquals("u", all.get(1).path);
+    }
+}

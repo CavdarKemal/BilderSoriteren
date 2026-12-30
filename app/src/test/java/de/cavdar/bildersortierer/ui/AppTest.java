@@ -1,0 +1,153 @@
+package de.cavdar.bildersortierer.ui;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.app.Application;
+import android.content.Intent;
+import android.os.Environment;
+import android.os.Looper;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.test.core.app.ApplicationProvider;
+
+import de.cavdar.bildersortierer.R;
+import de.cavdar.bildersortierer.Testbilder;
+import de.cavdar.bildersortierer.core.Bild;
+import de.cavdar.bildersortierer.core.Verschieben;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
+import org.robolectric.shadows.ShadowDialog;
+import org.robolectric.shadows.ShadowEnvironment;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Ein Durchlauf durch Oberfläche und Hintergrunddienst im simulierten Android. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 36, qualifiers = "w412dp-h915dp", shadows = AppTest.Berechtigung.class)
+public class AppTest {
+    /** Schaltet "Zugriff auf alle Dateien" im simulierten Android. */
+    @Implements(Environment.class)
+    public static class Berechtigung extends ShadowEnvironment {
+        static boolean allowed;
+
+        @Implementation
+        protected static boolean isExternalStorageManager() {
+            return allowed;
+        }
+    }
+
+    private final Application app = ApplicationProvider.getApplicationContext();
+
+    private void runJob(Store store) throws InterruptedException {
+        Intent intent = shadowOf(app).getNextStartedService();
+        assertNotNull("Dienst wurde nicht gestartet", intent);
+        Robolectric.buildService(JobService.class, intent).create().startCommand(0, 1);
+        for (int i = 0; i < 500 && store.busy; i++) {
+            Thread.sleep(10);
+            shadowOf(Looper.getMainLooper()).idle();
+        }
+        assertTrue("Arbeit nicht fertig", !store.busy);
+    }
+
+    private static RecyclerView laidOut(MainActivity a) {
+        shadowOf(Looper.getMainLooper()).idle();
+        View root = a.findViewById(R.id.root);
+        root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, 1080, 2400);
+        return a.findViewById(R.id.list);
+    }
+
+    private static List<String> buttons(MainActivity a) {
+        ViewGroup bar = a.findViewById(R.id.actions);
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < bar.getChildCount(); i++) out.add(((Button) bar.getChildAt(i)).getText().toString());
+        return out;
+    }
+
+    @Test
+    public void durchlauf() throws Exception {
+        Berechtigung.allowed = false;
+        ActivityController<MainActivity> first = Robolectric.buildActivity(MainActivity.class).setup();
+        assertEquals(View.VISIBLE, first.get().findViewById(R.id.start).getVisibility());
+        first.pause().stop().destroy();
+
+        Berechtigung.allowed = true;
+        File root = new File(Environment.getExternalStorageDirectory(), "Test");
+        Testbilder.write(root, "anna_1.png", 1);
+        Testbilder.write(root, "anna_2.png", 1);
+        Testbilder.write(root, "berta.png", 3);
+        ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity a = c.get();
+        Store store = Store.get(app);
+        store.setFolder(root);
+        runJob(store);
+        assertEquals(3, store.entries.size());
+        // Alle Bilder, Ohne Zuordnung (berta, nur einmal), Anna
+        assertEquals(3, laidOut(a).getAdapter().getItemCount());
+
+        a.group("Anna");
+        assertEquals(2, laidOut(a).getAdapter().getItemCount());
+        assertTrue(buttons(a).toString(), buttons(a).contains("2 verschieben"));
+
+        // Drehen: Zustand bleibt
+        c.recreate();
+        a = c.get();
+        assertEquals("Anna", store.current);
+        assertEquals(2, laidOut(a).getAdapter().getItemCount());
+
+        ((ViewGroup) a.findViewById(R.id.actions)).getChildAt(1).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        androidx.appcompat.app.AlertDialog ask = (androidx.appcompat.app.AlertDialog) ShadowDialog.getLatestDialog();
+        ask.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        runJob(store);
+        assertTrue(new File(root, "Anna/anna_1.png").isFile());
+        assertTrue(store.message, store.message.startsWith("2 Bilder verschoben"));
+        store.message = null;
+
+        ((com.google.android.material.tabs.TabLayout) a.findViewById(R.id.tabs)).getTabAt(1).select();
+        store.findDups();
+        runJob(store);
+        assertEquals(1, store.dups.size());
+        assertEquals(3, laidOut(a).getAdapter().getItemCount()); // Überschrift und zwei Kacheln
+        Bild extra = store.dups.get(0).files.get(1);
+        List<Verschieben.Auftrag> jobs = new ArrayList<>();
+        jobs.add(new Verschieben.Auftrag(extra, "_Duplikate"));
+        store.move(jobs, true);
+        runJob(store);
+        assertEquals(2, store.live().size());
+
+        store.undo();
+        runJob(store);
+        assertEquals(3, store.live().size());
+        store.undo();
+        runJob(store);
+        assertTrue(new File(root, "anna_1.png").isFile());
+        assertTrue(new File(root, "anna_2.png").isFile());
+        assertNull(store.lastBatch());
+        store.message = null;
+
+        store.viewerList = store.live();
+        ActivityController<ViewerActivity> viewer = Robolectric.buildActivity(ViewerActivity.class).setup();
+        shadowOf(Looper.getMainLooper()).idle();
+        viewer.pause().stop().destroy();
+        Robolectric.buildActivity(FolderActivity.class).setup();
+    }
+}

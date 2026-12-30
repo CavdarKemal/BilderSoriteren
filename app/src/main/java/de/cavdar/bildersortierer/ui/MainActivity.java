@@ -1,0 +1,652 @@
+package de.cavdar.bildersortierer.ui;
+
+import android.Manifest;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.res.Configuration;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.provider.Settings;
+import android.text.InputType;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.Spinner;
+import android.widget.TextView;
+
+import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
+import com.google.android.material.tabs.TabLayout;
+
+import de.cavdar.bildersortierer.R;
+import de.cavdar.bildersortierer.core.Bild;
+import de.cavdar.bildersortierer.core.Duplikate;
+import de.cavdar.bildersortierer.core.Journal;
+import de.cavdar.bildersortierer.core.Namen;
+import de.cavdar.bildersortierer.core.Ordner;
+import de.cavdar.bildersortierer.core.Verschieben;
+
+import java.io.File;
+import java.text.Collator;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+
+public class MainActivity extends AppCompatActivity implements ItemAdapter.Clicks {
+    private static final int COLUMNS = 3;
+    private Store store;
+    private ItemAdapter adapter;
+    private RecyclerView list;
+    private TabLayout tabs;
+    private AlertDialog messageDialog;
+    private OnBackPressedCallback back;
+    private String shownKey = "";
+    private List<ItemAdapter.Item> items = new ArrayList<>();
+
+    private final ActivityResultLauncher<Intent> folderPicker = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    String path = result.getData().getStringExtra(FolderActivity.PATH);
+                    if (path != null) store.setFolder(new File(path));
+                }
+            });
+    private final ActivityResultLauncher<String> notifications =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {});
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        store = Store.get(this);
+        setContentView(R.layout.activity_main);
+        Ui.insets(findViewById(R.id.root));
+
+        adapter = new ItemAdapter(this);
+        list = findViewById(R.id.list);
+        GridLayoutManager grid = new GridLayoutManager(this,
+                Math.max(COLUMNS, getResources().getConfiguration().screenWidthDp / 130));
+        grid.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
+            @Override
+            public int getSpanSize(int i) {
+                return adapter.getItemViewType(i) == ItemAdapter.TILE ? 1 : grid.getSpanCount();
+            }
+        });
+        list.setLayoutManager(grid);
+        list.setAdapter(adapter);
+        list.setItemAnimator(null);
+
+        MaterialToolbar toolbar = findViewById(R.id.toolbar);
+        toolbar.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.undo) confirmUndo();
+            else if (item.getItemId() == R.id.rescan) store.scan();
+            else if (item.getItemId() == R.id.names) editNames();
+            return true;
+        });
+        click(R.id.choose, this::chooseFolder);
+        if (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            // quer: Ordner und Optionen nebeneinander, damit Platz für die Bilder bleibt
+            LinearLayout options = findViewById(R.id.options);
+            options.setOrientation(LinearLayout.HORIZONTAL);
+            for (int i = 0; i < options.getChildCount(); i++) {
+                options.getChildAt(i).setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+            }
+        }
+        CheckBox sub = findViewById(R.id.sub);
+        sub.setChecked(store.sub);
+        sub.setOnCheckedChangeListener((v, on) -> {
+            if (on != store.sub) store.setSub(on);
+        });
+        Spinner mode = findViewById(R.id.mode);
+        mode.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
+                new String[]{"Name: automatisch", "Name: 1 Wort", "Name: 2 Wörter", "Name: 3 Wörter"}));
+        mode.setSelection(store.mode);
+        mode.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> p, View v, int i, long id) {
+                if (i != store.mode && !store.busy) store.setMode(i);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> p) {
+            }
+        });
+        tabs = findViewById(R.id.tabs);
+        tabs.selectTab(tabs.getTabAt(store.showDups ? 1 : 0));
+        tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+            @Override
+            public void onTabSelected(TabLayout.Tab tab) {
+                store.showDups = tab.getPosition() == 1;
+                clearSelection();
+                render();
+            }
+
+            @Override
+            public void onTabUnselected(TabLayout.Tab tab) {
+            }
+
+            @Override
+            public void onTabReselected(TabLayout.Tab tab) {
+                if (tab.getPosition() == 0) openGroup(null);
+            }
+        });
+        click(R.id.unsel, () -> {
+            clearSelection();
+            render();
+        });
+        click(R.id.assign, this::assignSelected);
+        click(R.id.moveAll, () -> confirmMove(null));
+        click(R.id.stop, () -> store.stop.set(true));
+
+        back = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                if (!selected().isEmpty()) {
+                    clearSelection();
+                    render();
+                } else {
+                    openGroup(null);
+                }
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, back);
+
+        if (Build.VERSION.SDK_INT >= 33 && state == null
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            notifications.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        store.listener = this::render;
+        store.progressListener = this::renderProgress;
+        if (Environment.isExternalStorageManager() && !store.scanned && store.root != null
+                && store.root.isDirectory()) {
+            store.scan();
+        }
+        render();
+    }
+
+    @Override
+    protected void onPause() {
+        store.listener = null;
+        store.progressListener = null;
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (messageDialog != null) {
+            messageDialog.setOnDismissListener(null);
+            messageDialog.dismiss();
+        }
+        super.onDestroy();
+    }
+
+    private void click(int id, Runnable action) {
+        findViewById(id).setOnClickListener(v -> action.run());
+    }
+
+    private void show(int id, boolean visible) {
+        findViewById(id).setVisibility(visible ? View.VISIBLE : View.GONE);
+    }
+
+    private void text(int id, String value) {
+        ((TextView) findViewById(id)).setText(value);
+    }
+
+    private void chooseFolder() {
+        folderPicker.launch(new Intent(this, FolderActivity.class)
+                .putExtra(FolderActivity.PATH, store.root == null ? null : store.root.getPath()));
+    }
+
+    private void openPermission() {
+        try {
+            startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (ActivityNotFoundException x) {
+            startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+        }
+    }
+
+    // ---------- Darstellung ----------
+
+    private void renderProgress() {
+        text(R.id.busyText, store.busyText);
+        LinearProgressIndicator bar = findViewById(R.id.progress);
+        boolean unknown = store.total == 0;
+        if (bar.isIndeterminate() != unknown) {
+            bar.setVisibility(View.INVISIBLE); // Umschalten geht nur unsichtbar
+            bar.setIndeterminate(unknown);
+            bar.setVisibility(View.VISIBLE);
+        }
+        if (!unknown) {
+            bar.setMax(store.total);
+            bar.setProgress(store.done);
+        }
+    }
+
+    private void render() {
+        boolean allowed = Environment.isExternalStorageManager();
+        boolean ready = allowed && store.root != null && store.root.isDirectory();
+        show(R.id.start, !ready);
+        show(R.id.work, ready);
+        show(R.id.busy, store.busy);
+        renderProgress();
+
+        MaterialToolbar toolbar = findViewById(R.id.toolbar);
+        toolbar.getMenu().findItem(R.id.undo).setEnabled(allowed && !store.busy && store.lastBatch() != null);
+        toolbar.getMenu().findItem(R.id.rescan).setEnabled(ready && !store.busy);
+        toolbar.getMenu().findItem(R.id.names).setEnabled(!store.busy);
+        showMessage();
+
+        if (!allowed) {
+            text(R.id.startTitle, "Zugriff auf deine Bilder");
+            text(R.id.startText, "Die App muss Bilder in Ordnern lesen, neue Ordner anlegen und Bilder dorthin "
+                    + "verschieben, ohne dass Android bei jeder Datei nachfragt. Dafür braucht sie die "
+                    + "Berechtigung „Zugriff auf alle Dateien“.\n\nDie App hat keinen Internetzugriff, alles "
+                    + "bleibt auf dem Gerät.\n\nTippe auf den Knopf, schalte die Berechtigung ein und komm zurück.");
+            text(R.id.startButton, "Einstellungen öffnen");
+            click(R.id.startButton, this::openPermission);
+            back.setEnabled(false);
+            return;
+        }
+        if (!ready) {
+            text(R.id.startTitle, "Bilder nach Namen in Ordner sortieren");
+            text(R.id.startText, "Wähle einen Ordner. Die App liest die Namen aus den Dateinamen, zeigt dir die "
+                    + "Gruppen und verschiebt erst, wenn du es bestätigst.");
+            text(R.id.startButton, "Ordner wählen");
+            click(R.id.startButton, this::chooseFolder);
+            back.setEnabled(false);
+            return;
+        }
+
+        String storage = Environment.getExternalStorageDirectory().getPath();
+        String path = store.root.getPath();
+        text(R.id.folder, path.startsWith(storage) ? "Interner Speicher" + path.substring(storage.length()) : path);
+        // in Gruppe und Duplikaten den Platz für die Bilder frei machen
+        boolean inGroup = !store.showDups && store.current != null;
+        show(R.id.options, !inGroup && !store.showDups);
+        show(R.id.tabs, !inGroup);
+        for (int id : new int[]{R.id.choose, R.id.sub, R.id.mode, R.id.assign}) {
+            findViewById(id).setEnabled(!store.busy);
+        }
+
+        Map<String, List<Bild>> groups = groups();
+        if (store.current != null && !store.current.equals("*") && !groups.containsKey(store.current)) {
+            store.current = null;
+        }
+        items = new ArrayList<>();
+        ViewGroup actions = findViewById(R.id.actions);
+        actions.removeAllViews();
+        if (store.showDups) renderDups(actions);
+        else if (store.current == null) renderGroups(groups);
+        else renderImages(groups, actions);
+
+        int selected = selected().size();
+        adapter.show(items, selected > 0);
+        String key = store.showDups + "|" + store.current;
+        if (!key.equals(shownKey)) {
+            list.scrollToPosition(0);
+            shownKey = key;
+        }
+        show(R.id.selbar, selected > 0 && !store.showDups);
+        text(R.id.selcount, selected + " ausgewählt");
+        boolean movable = false;
+        for (Bild e : store.live()) movable |= !e.group.isEmpty() && !Ordner.isDone(e);
+        show(R.id.moveAll, !store.showDups && store.current == null && movable);
+        findViewById(R.id.moveAll).setEnabled(!store.busy);
+        back.setEnabled(selected > 0 || (!store.showDups && store.current != null));
+    }
+
+    private void action(ViewGroup bar, String label, boolean main, Runnable run) {
+        MaterialButton b = main ? new MaterialButton(this)
+                : new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        b.setText(label);
+        b.setEnabled(!store.busy);
+        b.setOnClickListener(v -> run.run());
+        bar.addView(b);
+    }
+
+    /** Gruppen in deutscher Sortierung; "" (ohne Zuordnung) zuerst. */
+    private Map<String, List<Bild>> groups() {
+        Collator de = Collator.getInstance(Locale.GERMAN);
+        Map<String, List<Bild>> out = new TreeMap<>((a, b) -> {
+            int c = de.compare(a, b);
+            return c != 0 ? c : a.compareTo(b);
+        });
+        for (Bild e : store.live()) out.computeIfAbsent(e.group, k -> new ArrayList<>()).add(e);
+        return out;
+    }
+
+    private ItemAdapter.Item groupItem(String key, String title, List<Bild> files) {
+        ItemAdapter.Item item = new ItemAdapter.Item();
+        item.type = ItemAdapter.GROUP;
+        item.key = key;
+        item.title = title;
+        item.done = !key.isEmpty() && !key.equals("*");
+        for (Bild e : files) item.done &= Ordner.isDone(e);
+        item.info = (item.done ? "✓ " : "") + files.size();
+        return item;
+    }
+
+    private void header(String title) {
+        ItemAdapter.Item item = new ItemAdapter.Item();
+        item.type = ItemAdapter.HEADER;
+        item.title = title;
+        items.add(item);
+    }
+
+    private ItemAdapter.Item tile(Bild e, List<Bild> in, String info) {
+        ItemAdapter.Item item = new ItemAdapter.Item();
+        item.type = ItemAdapter.TILE;
+        item.bild = e;
+        item.list = in;
+        item.info = info;
+        items.add(item);
+        return item;
+    }
+
+    private void renderGroups(Map<String, List<Bild>> groups) {
+        List<Bild> all = store.live();
+        show(R.id.title, false);
+        if (all.isEmpty()) {
+            if (!store.busy) {
+                header("Hier liegen keine Bilder. Falls sie in Unterordnern stecken, setze den Haken bei "
+                        + "„Unterordner einbeziehen“.");
+            }
+            return;
+        }
+        items.add(groupItem("*", "Alle Bilder", all));
+        if (groups.containsKey("")) items.add(groupItem("", "Ohne Zuordnung", groups.get("")));
+        for (Map.Entry<String, List<Bild>> g : groups.entrySet()) {
+            if (!g.getKey().isEmpty()) items.add(groupItem(g.getKey(), g.getKey(), g.getValue()));
+        }
+    }
+
+    private void renderImages(Map<String, List<Bild>> groups, ViewGroup actions) {
+        String current = store.current;
+        boolean all = current.equals("*");
+        List<Bild> files = new ArrayList<>(all ? store.live() : groups.get(current));
+        Collator de = Collator.getInstance(Locale.GERMAN);
+        files.sort((a, b) -> de.compare(a.name(), b.name()));
+        show(R.id.title, true);
+        text(R.id.title, (all ? "Alle Bilder" : current.isEmpty() ? "Ohne Zuordnung" : current)
+                + " (" + files.size() + ")");
+
+        action(actions, "← Gruppen", false, () -> openGroup(null));
+        int open = 0;
+        for (Bild e : files) if (!e.group.isEmpty() && !Ordner.isDone(e)) open++;
+        if (!all && !current.isEmpty()) {
+            if (open > 0) action(actions, open + " verschieben", true, () -> confirmMove(current));
+            action(actions, "Umbenennen", false, () -> rename(current));
+            action(actions, "Zusammenlegen", false, () -> merge(current));
+            action(actions, "Auflösen", false, () -> {
+                store.current = "";
+                store.assign(files, "");
+            });
+        }
+        action(actions, "Alle auswählen", false, () -> {
+            for (Bild e : files) e.selected = true;
+            render();
+        });
+        for (Bild e : files) {
+            tile(e, files, all ? (e.group.isEmpty() ? "ohne Zuordnung" : e.group) : where(e));
+        }
+    }
+
+    private static String where(Bild e) {
+        return e.path.isEmpty() ? "Hauptordner" : e.path;
+    }
+
+    private static String size(long n) {
+        return n < 1048576 ? Math.max(1, Math.round(n / 1024.0)) + " KB"
+                : String.format(Locale.GERMAN, "%.1f MB", n / 1048576.0);
+    }
+
+    private void renderDups(ViewGroup actions) {
+        show(R.id.title, true);
+        action(actions, store.dups == null ? "Duplikate suchen" : "Neu suchen", store.dups == null, store::findDups);
+        if (store.dups == null) {
+            text(R.id.title, "Duplikate");
+            header("Vergleicht " + store.live().size() + " Bilder Byte für Byte. Nur vollständig identische "
+                    + "Dateien gelten als Duplikat, der Dateiname spielt keine Rolle.");
+            return;
+        }
+        List<Verschieben.Auftrag> extra = new ArrayList<>();
+        int sets = 0;
+        for (Duplikate.Satz set : store.dups) {
+            List<Bild> files = new ArrayList<>();
+            for (Bild e : set.files) if (!e.trashed) files.add(e);
+            if (files.size() < 2) continue;
+            sets++;
+            header(files.size() + " identische Dateien, je " + size(set.size));
+            for (Bild e : files) {
+                tile(e, files, where(e)).set = set;
+                if (e != set.keep) extra.add(new Verschieben.Auftrag(e, Ordner.TRASH));
+            }
+        }
+        text(R.id.title, sets == 0 ? "Keine Duplikate" : sets + (sets == 1 ? " Bild" : " Bilder") + " mehrfach vorhanden");
+        if (sets == 0) header("Alle Dateien unterscheiden sich im Inhalt.");
+        if (!extra.isEmpty()) {
+            String n = extra.size() + (extra.size() == 1 ? " überzählige Datei" : " überzählige Dateien");
+            action(actions, n + " verschieben", true, () -> confirm(n + " verschieben?",
+                    "Ziel: " + new File(store.root, Ordner.TRASH).getPath()
+                            + "\nVon jedem Bild bleibt die markierte Datei liegen. Gelöscht wird nichts.",
+                    "Verschieben", () -> store.move(extra, true)));
+        }
+    }
+
+    // ---------- Aktionen ----------
+
+    private void openGroup(String key) {
+        store.current = key;
+        clearSelection();
+        render();
+    }
+
+    private List<Bild> selected() {
+        List<Bild> out = new ArrayList<>();
+        for (Bild e : store.entries) if (e.selected && !e.trashed) out.add(e);
+        return out;
+    }
+
+    private void clearSelection() {
+        for (Bild e : store.entries) e.selected = false;
+    }
+
+    @Override
+    public void group(String key) {
+        openGroup(key);
+    }
+
+    @Override
+    public void tile(ItemAdapter.Item item) {
+        if (item.set == null && adapter.selecting) {
+            longTile(item);
+            return;
+        }
+        store.viewerList = new ArrayList<>(item.list);
+        startActivity(new Intent(this, ViewerActivity.class)
+                .putExtra(ViewerActivity.INDEX, item.list.indexOf(item.bild)));
+    }
+
+    @Override
+    public void longTile(ItemAdapter.Item item) {
+        if (item.set != null) return;
+        item.bild.selected = !item.bild.selected;
+        render();
+    }
+
+    @Override
+    public void keep(ItemAdapter.Item item) {
+        if (store.busy) return;
+        item.set.keep = item.bild;
+        render();
+    }
+
+    private void showMessage() {
+        if (store.message == null || (messageDialog != null && messageDialog.isShowing())) return;
+        messageDialog = new MaterialAlertDialogBuilder(this)
+                .setMessage(store.message)
+                .setPositiveButton("Schließen", null)
+                .setOnDismissListener(d -> store.message = null)
+                .show();
+    }
+
+    private void confirm(String title, String message, String ok, Runnable run) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(title)
+                .setMessage(message)
+                .setNegativeButton("Abbrechen", null)
+                .setPositiveButton(ok, (d, w) -> run.run())
+                .show();
+    }
+
+    /** Fragt vor dem Verschieben nach; label null = alle Gruppen. */
+    private void confirmMove(String label) {
+        List<Verschieben.Auftrag> jobs = new ArrayList<>();
+        StringBuilder targets = new StringBuilder();
+        for (Map.Entry<String, List<Bild>> g : groups().entrySet()) {
+            if (g.getKey().isEmpty() || (label != null && !label.equals(g.getKey()))) continue;
+            int n = 0;
+            for (Bild e : g.getValue()) {
+                if (!Ordner.isDone(e)) {
+                    jobs.add(new Verschieben.Auftrag(e, g.getKey()));
+                    n++;
+                }
+            }
+            if (n > 0) targets.append("\n• ").append(Ordner.targetDir(store.root, g.getKey()).getName())
+                    .append(": ").append(n);
+        }
+        if (jobs.isEmpty()) return;
+        confirm(jobs.size() + (jobs.size() == 1 ? " Bild verschieben?" : " Bilder verschieben?"),
+                "Ziel in " + store.root.getPath() + ":" + targets
+                        + "\n\nVorhandene Dateien werden nicht überschrieben.",
+                "Verschieben", () -> store.move(jobs, false));
+    }
+
+    private void confirmUndo() {
+        Journal.Batch batch = store.lastBatch();
+        if (batch == null || store.busy) return;
+        confirm("Letzte Aktion rückgängig machen?",
+                batch.ops.size() + (batch.ops.size() == 1 ? " Datei wird" : " Dateien werden")
+                        + " zurückverschoben nach " + batch.ops.get(0).from.getParent(),
+                "Rückgängig", store::undo);
+    }
+
+    private FrameLayout padded(View view) {
+        FrameLayout box = new FrameLayout(this);
+        int pad = (int) (24 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad / 3, pad, 0);
+        box.addView(view);
+        return box;
+    }
+
+    private List<String> otherGroups(String except) {
+        List<String> out = new ArrayList<>(groups().keySet());
+        out.remove("");
+        out.remove(except);
+        return out;
+    }
+
+    private String existing(String name) {
+        for (String g : groups().keySet()) if (!g.isEmpty() && Namen.fold(g).equals(Namen.fold(name))) return g;
+        return name;
+    }
+
+    private void assignSelected() {
+        List<Bild> files = selected();
+        AutoCompleteTextView input = new AutoCompleteTextView(this);
+        input.setHint("Name der Gruppe (antippen zeigt vorhandene)");
+        input.setSingleLine(true);
+        input.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, otherGroups("")));
+        input.setThreshold(1);
+        input.setOnClickListener(v -> input.showDropDown());
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(files.size() + (files.size() == 1 ? " Bild zuordnen" : " Bilder zuordnen"))
+                .setView(padded(input))
+                .setNegativeButton("Abbrechen", null)
+                .setPositiveButton("Zuordnen", (d, w) -> {
+                    String name = input.getText().toString().trim();
+                    if (!name.isEmpty() && !store.busy) store.assign(files, existing(name));
+                })
+                .show();
+    }
+
+    private void rename(String old) {
+        EditText input = new EditText(this);
+        input.setText(old);
+        input.setSingleLine(true);
+        input.selectAll();
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Gruppe umbenennen")
+                .setMessage("Gibt es den neuen Namen schon, werden beide Gruppen zusammengelegt.")
+                .setView(padded(input))
+                .setNegativeButton("Abbrechen", null)
+                .setPositiveButton("Umbenennen", (d, w) -> {
+                    String name = input.getText().toString().trim();
+                    if (name.isEmpty() || name.equals(old) || store.busy) return;
+                    String target = Namen.fold(name).equals(Namen.fold(old)) ? name : existing(name);
+                    List<Bild> files = groups().get(old);
+                    if (files == null) return;
+                    store.current = target;
+                    store.assign(files, target);
+                })
+                .show();
+    }
+
+    private void merge(String from) {
+        List<String> others = otherGroups(from);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("„" + from + "“ zusammenlegen mit")
+                .setItems(others.toArray(new String[0]), (d, i) -> {
+                    List<Bild> files = groups().get(from);
+                    if (files == null || store.busy) return;
+                    store.current = others.get(i);
+                    store.assign(files, others.get(i));
+                })
+                .setNegativeButton("Abbrechen", null)
+                .show();
+    }
+
+    private void editNames() {
+        EditText input = new EditText(this);
+        input.setText(store.names);
+        input.setHint("Ein Name pro Zeile");
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        input.setMinLines(5);
+        input.setMaxLines(10);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Eigene Namensliste")
+                .setView(padded(input))
+                .setNegativeButton("Abbrechen", null)
+                .setPositiveButton("Anwenden", (d, w) -> {
+                    if (!store.busy) store.setNames(input.getText().toString());
+                })
+                .show();
+    }
+}

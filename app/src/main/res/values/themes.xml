@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Thema" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/mark</item>
+        <item name="colorOnPrimary">@color/on_mark</item>
+        <item name="colorPrimaryContainer">@color/tile</item>
+        <item name="colorOnPrimaryContainer">@color/ink</item>
+        <item name="colorSecondaryContainer">@color/tile</item>
+        <item name="colorOnSecondaryContainer">@color/ink</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="colorSurface">@color/bg</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="colorOnSurfaceVariant">@color/soft</item>
+        <item name="colorSurfaceContainer">@color/panel</item>
+        <item name="colorSurfaceContainerHigh">@color/panel</item>
+        <item name="colorSurfaceContainerHighest">@color/tile</item>
+        <item name="colorOutline">@color/line</item>
+    </style>
+
+    <style name="Thema.Viewer" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:colorBackground">#111111</item>
+        <item name="colorSurface">#111111</item>
+    </style>
+</resources>

@@ -1,0 +1,41 @@
+# Bilder-Sortierer
+
+Native Android-App (Java, Material 3), die Bilder anhand der Namen im Dateinamen gruppiert und in Ordner
+verschiebt, Duplikate Byte für Byte findet und jede Verschiebung rückgängig machen kann.
+Keine Internet-Berechtigung. Vorlage: `Bilder-Sortierer.html`, Auftrag: `Prompt-Android-App.txt`.
+
+## Bauen
+
+Benötigt JDK 17 oder neuer und ein Android SDK mit Plattform 37. `local.properties` muss `sdk.dir` enthalten.
+
+    export JAVA_HOME=/snap/android-studio/current/jbr
+    ./gradlew testDebugUnitTest assembleRelease
+
+APK: `app/build/outputs/apk/release/app-release.apk`
+
+## Signierschlüssel
+
+Liegt außerhalb des Repos: `~/.android-keys/bildersortierer.jks`, Passwort in
+`~/.android-keys/bildersortierer.properties` (`storeFile=…`, `password=…`).
+**Beide Dateien sichern.** Ohne sie lässt sich eine neue Version nicht über die installierte installieren.
+Fehlen sie, entsteht eine unsignierte Release-APK.
+
+## Installieren (Galaxy S25 Ultra)
+
+1. APK per USB-Kabel in den Ordner *Download* des Handys kopieren (am Handy „Dateiübertragung“ wählen).
+2. Einstellungen → Sicherheit und Datenschutz → Automatischer Blocker → **aus**.
+3. App *Eigene Dateien* → Downloads → `app-release.apk` antippen.
+4. Falls gefragt: *Eigene Dateien* das Installieren unbekannter Apps erlauben, zurück, **Installieren**.
+   Warnt Play Protect: „Weitere Details“ → „Trotzdem installieren“.
+5. Automatischen Blocker **wieder einschalten**.
+6. App öffnen, Benachrichtigungen erlauben, „Einstellungen öffnen“ → „Zugriff auf alle Dateien“ einschalten.
+
+Ab 2027 führt Google weltweit die Entwickler-Verifizierung ein. Wird die Installation deshalb abgelehnt:
+per `adb install app-release.apk` installieren (USB-Debugging nötig) oder in den Entwickleroptionen die
+Installation von nicht verifizierten Entwicklern freischalten (mit Wartezeit).
+
+## Tests
+
+Nur mit selbst erzeugten Testbildern. `VorlageTest` vergleicht die Gruppierung mit Ergebnissen des
+JavaScripts der Vorlage (`app/src/test/resources/referenz.tsv`, erfundene Namen). `AppTest` läuft mit
+Robolectric im simulierten Android, nicht auf einem Gerät.

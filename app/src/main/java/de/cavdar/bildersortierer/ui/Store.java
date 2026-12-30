@@ -1,0 +1,314 @@
+package de.cavdar.bildersortierer.ui;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.media.MediaScannerConnection;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+
+import de.cavdar.bildersortierer.core.Bild;
+import de.cavdar.bildersortierer.core.Dateien;
+import de.cavdar.bildersortierer.core.Duplikate;
+import de.cavdar.bildersortierer.core.Journal;
+import de.cavdar.bildersortierer.core.Namen;
+import de.cavdar.bildersortierer.core.Ordner;
+import de.cavdar.bildersortierer.core.Verschieben;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * Zustand der App. Lebt so lange wie der Prozess, übersteht also Drehen und kurzes Verlassen.
+ * Alles außer {@link Job#run()} läuft im Hauptthread.
+ */
+public final class Store {
+    /** Arbeit im Hintergrund; das Ergebnis wird im Hauptthread übernommen. */
+    public interface Job {
+        Runnable run() throws Exception;
+    }
+
+    private static Store instance;
+
+    public static Store get(Context c) {
+        if (instance == null) instance = new Store(c.getApplicationContext());
+        return instance;
+    }
+
+    private final Context app;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final SharedPreferences prefs;
+    private final SharedPreferences byHand;
+    private Journal journal;
+
+    public File root;
+    public boolean sub;
+    public int mode;
+    public String names;
+    public List<Bild> entries = new ArrayList<>();
+    public List<Duplikate.Satz> dups;
+    public boolean scanned;
+
+    /** Ansicht: Reiter Duplikate; geöffnete Gruppe (null = Liste, "*" = alle, "" = ohne Zuordnung). */
+    public boolean showDups;
+    public String current;
+    public List<Bild> viewerList = new ArrayList<>();
+
+    public boolean busy;
+    public String busyText = "";
+    public int done;
+    public int total;
+    public String message;
+    public final AtomicBoolean stop = new AtomicBoolean();
+    Job pending;
+    Runnable listener;
+    Runnable progressListener;
+
+    private Store(Context app) {
+        this.app = app;
+        prefs = app.getSharedPreferences("einstellungen", Context.MODE_PRIVATE);
+        byHand = app.getSharedPreferences("hand", Context.MODE_PRIVATE);
+        String folder = prefs.getString("folder", null);
+        root = folder == null ? null : new File(folder);
+        sub = prefs.getBoolean("sub", false);
+        mode = prefs.getInt("mode", Namen.AUTO);
+        names = prefs.getString("names", "");
+        try {
+            journal = new Journal(new File(app.getFilesDir(), "journal.txt"));
+        } catch (IOException x) {
+            message = "Das Rückgängig-Protokoll ist nicht lesbar: " + x.getMessage()
+                    + "\nOhne Protokoll wird nichts verschoben.";
+        }
+    }
+
+    public Journal.Batch lastBatch() {
+        return journal == null ? null : journal.last();
+    }
+
+    private void changed() {
+        if (listener != null) listener.run();
+    }
+
+    public void setFolder(File folder) {
+        root = folder;
+        prefs.edit().putString("folder", folder.getPath()).apply();
+        current = null;
+        scan();
+    }
+
+    public void setSub(boolean value) {
+        sub = value;
+        prefs.edit().putBoolean("sub", value).apply();
+        scan();
+    }
+
+    public void setMode(int value) {
+        mode = value;
+        prefs.edit().putInt("mode", value).apply();
+        regroup();
+    }
+
+    public void setNames(String value) {
+        names = value;
+        prefs.edit().putString("names", value).apply();
+        regroup();
+    }
+
+    private void regroup() {
+        Namen.regroup(entries, mode, names);
+        changed();
+    }
+
+    public void assign(Collection<Bild> files, String group) {
+        SharedPreferences.Editor edit = byHand.edit();
+        for (Bild e : files) {
+            e.group = group;
+            e.manual = true;
+            e.selected = false;
+            edit.putString(e.file.getPath(), group);
+        }
+        edit.apply();
+        changed();
+    }
+
+    private void restoreByHand(Bild e) {
+        String group = byHand.getString(e.file.getPath(), null);
+        if (group != null) {
+            e.group = group;
+            e.manual = true;
+        }
+    }
+
+    private void start(Job job) {
+        if (busy) return;
+        busy = true;
+        stop.set(false);
+        busyText = "Wird vorbereitet";
+        done = 0;
+        total = 0;
+        pending = job;
+        try {
+            app.startForegroundService(new Intent(app, JobService.class));
+        } catch (RuntimeException x) {
+            busy = false;
+            pending = null;
+            message = "Hintergrundarbeit lässt sich nicht starten: " + x.getMessage();
+        }
+        changed();
+    }
+
+    /** Aus dem Arbeitsthread. */
+    private void progress(int i, int n, String text) {
+        main.post(() -> {
+            done = i;
+            total = n;
+            busyText = text;
+            if (progressListener != null) progressListener.run();
+        });
+    }
+
+    void finish(Runnable apply, Throwable error) {
+        main.post(() -> {
+            busy = false;
+            if (apply != null) apply.run();
+            if (error != null) message = "Fehler: " + error.getMessage();
+            changed();
+        });
+    }
+
+    public void scan() {
+        if (root == null || busy) return;
+        File folder = root;
+        boolean withSub = sub;
+        entries = new ArrayList<>();
+        dups = null;
+        scanned = true;
+        start(() -> {
+            progress(0, 0, "Ordner wird gelesen");
+            List<Bild> found = Ordner.scan(folder, withSub, Environment.getExternalStorageDirectory(), stop::get,
+                    n -> progress(0, 0, n + " Bilder gefunden"));
+            return () -> {
+                for (Bild e : found) restoreByHand(e);
+                entries = found;
+                Namen.regroup(entries, mode, names);
+                if (stop.get()) message = "Einlesen abgebrochen. Die Liste ist unvollständig.";
+            };
+        });
+    }
+
+    public List<Bild> live() {
+        List<Bild> out = new ArrayList<>();
+        for (Bild e : entries) if (!e.trashed) out.add(e);
+        return out;
+    }
+
+    public void findDups() {
+        if (busy) return;
+        List<Bild> list = live();
+        dups = null;
+        start(() -> {
+            List<String> errors = new ArrayList<>();
+            List<Duplikate.Satz> sets = Duplikate.find(list, stop::get,
+                    i -> progress(i, list.size(), "Vergleichen: " + i + " von " + list.size()), errors);
+            return () -> {
+                dups = sets;
+                if (sets == null) message = "Suche abgebrochen.";
+                else if (!errors.isEmpty()) message = "Nicht verglichen:\n" + String.join("\n", errors);
+            };
+        });
+    }
+
+    public void move(List<Verschieben.Auftrag> jobs, boolean toTrash) {
+        if (busy || journal == null || root == null) return;
+        File target = root;
+        start(() -> {
+            Verschieben.Ergebnis r = Verschieben.run(journal, target, jobs, Dateien.RENAME, stop::get,
+                    i -> progress(i, jobs.size(), "Verschieben: " + i + " von " + jobs.size()));
+            mediaScan(r);
+            return () -> {
+                apply(r, toTrash);
+                report(r, "verschoben", "Nicht verschoben");
+            };
+        });
+    }
+
+    public void undo() {
+        if (busy || lastBatch() == null) return;
+        int n = lastBatch().ops.size();
+        start(() -> {
+            Verschieben.Ergebnis r = Verschieben.undo(journal, Dateien.RENAME, stop::get,
+                    i -> progress(i, n, "Rückgängig: " + i + " von " + n));
+            mediaScan(r);
+            return () -> {
+                apply(r, false);
+                dups = null;
+                Namen.regroup(entries, mode, names);
+                report(r, "zurückverschoben", "Nicht möglich");
+            };
+        });
+    }
+
+    /** Liste und Handzuordnungen an die neuen Pfade anpassen. */
+    private void apply(Verschieben.Ergebnis r, boolean toTrash) {
+        SharedPreferences.Editor edit = byHand.edit();
+        for (Verschieben.Schritt s : r.moved) {
+            String group = byHand.getString(s.from.getPath(), null);
+            if (group != null) edit.remove(s.from.getPath()).putString(s.to.getPath(), group);
+        }
+        edit.apply();
+        for (Verschieben.Schritt s : r.moved) {
+            Bild bild = s.bild;
+            if (bild == null) {
+                for (Bild e : entries) if (e.file.equals(s.from)) bild = e;
+            }
+            String path = relative(s.to.getParentFile());
+            if (bild == null) { // Rückgängig nach Neustart: Bild taucht wieder auf
+                if (path != null && (sub || path.isEmpty())) {
+                    Bild back = new Bild(s.to, path);
+                    restoreByHand(back);
+                    entries.add(back);
+                }
+                continue;
+            }
+            bild.file = s.to;
+            bild.path = path == null ? "" : path;
+            bild.selected = false;
+            bild.trashed = toTrash;
+        }
+    }
+
+    /** Unterordner relativ zum gewählten Ordner, null wenn außerhalb. */
+    private String relative(File dir) {
+        if (root == null) return null;
+        if (dir.equals(root)) return "";
+        String prefix = root.getPath() + "/";
+        return dir.getPath().startsWith(prefix) ? dir.getPath().substring(prefix.length()) : null;
+    }
+
+    private void mediaScan(Verschieben.Ergebnis r) {
+        if (r.moved.isEmpty()) return;
+        String[] paths = new String[r.moved.size() * 2];
+        int i = 0;
+        for (Verschieben.Schritt s : r.moved) {
+            paths[i++] = s.from.getPath();
+            paths[i++] = s.to.getPath();
+        }
+        MediaScannerConnection.scanFile(app, paths, null, null);
+    }
+
+    private void report(Verschieben.Ergebnis r, String verb, String failed) {
+        int n = r.moved.size();
+        StringBuilder s = new StringBuilder(n + (n == 1 ? " Bild " : " Bilder ") + verb + ".");
+        if (r.stopped) s.append(" Abgebrochen, der Rest bleibt liegen.");
+        if (!r.errors.isEmpty()) {
+            s.append('\n').append(failed).append(" (").append(r.errors.size()).append("):\n")
+                    .append(String.join("\n", r.errors));
+        }
+        message = s.toString();
+    }
+}

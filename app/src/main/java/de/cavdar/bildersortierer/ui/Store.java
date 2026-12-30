@@ -282,7 +282,7 @@ public final class Store {
             progress(0, 0, "Ordner werden verglichen");
             Zusammenfuehren.Plan plan = Zusammenfuehren.plan(one, two,
                     Environment.getExternalStorageDirectory(), stop::get,
-                    i -> progress(0, 0, "Vergleichen: " + i + " Bilder"));
+                    i -> progress(0, 0, "Vergleichen: " + i + " Dateien"));
             return () -> {
                 merge = plan;
                 if (plan == null) message = "Abgebrochen.";
@@ -405,7 +405,10 @@ public final class Store {
 
     private void report(Verschieben.Ergebnis r, String verb, String failed) {
         int n = r.moved.size();
-        StringBuilder s = new StringBuilder(n + (n == 1 ? " Bild " : " Bilder ") + verb + ".");
+        boolean images = true; // beim Zusammenführen sind auch Videos und anderes dabei
+        for (Verschieben.Schritt x : r.moved) images &= Ordner.isImage(x.to.getName());
+        String noun = images ? (n == 1 ? " Bild " : " Bilder ") : (n == 1 ? " Datei " : " Dateien ");
+        StringBuilder s = new StringBuilder(n + noun + verb + ".");
         if (r.stopped) s.append(" Abgebrochen, der Rest bleibt liegen.");
         if (!r.errors.isEmpty()) {
             s.append('\n').append(failed).append(" (").append(r.errors.size()).append("):\n")

@@ -107,7 +107,7 @@
         <TextView style="@style/Abschnitt" android:text="5. Duplikate" />
         <TextView style="@style/Absatz" android:text="„In diesem Ordner suchen“ oder „Mit zweitem Ordner vergleichen“. Wähle, welche Datei bleibt. Die übrigen kommen in den Ordner „_Duplikate“." />
         <TextView style="@style/Abschnitt" android:text="6. Zwei Ordner zusammenführen" />
-        <TextView style="@style/Absatz" android:text="Auf der Startseite „Zusammenführen“, dann zwei Ordner wählen. Neben dem ersten entsteht der neue Ordner „Merged“, die Bilder beider Ordner wandern samt Unterordnern hinein. Gleicher Name, anderer Inhalt: die Datei wird umbenannt, etwa „bild (2).jpg“. Gleicher Name, gleicher Inhalt: das zweite Exemplar kommt nach „Merged/_Duplikate“. Videos und andere Dateien bleiben in den alten Ordnern." />
+        <TextView style="@style/Absatz" android:text="Auf der Startseite „Zusammenführen“, dann zwei Ordner wählen. Neben dem ersten entsteht der neue Ordner „Merged“, alle Dateien beider Ordner (auch Videos) wandern samt Unterordnern hinein. Gleicher Name, anderer Inhalt: die Datei wird umbenannt, etwa „bild (2).jpg“. Gleicher Name, gleicher Inhalt: das zweite Exemplar kommt nach „Merged/_Duplikate“. Nur versteckte Dateien und die leeren Ordner bleiben zurück." />
         <TextView style="@style/Abschnitt" android:text="7. Rückgängig" />
         <TextView style="@style/Absatz" android:text="„Rückgängig“ im Menü nimmt die letzte Aktion zurück, mehrmals nacheinander auch ältere." />
         </LinearLayout>

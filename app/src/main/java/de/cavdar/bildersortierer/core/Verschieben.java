@@ -78,8 +78,11 @@ public final class Verschieben {
                     // erst im Ausführen prüfen, das Ziel kann sich seit der Vorschau geändert haben
                     if (Zusammenfuehren.findSame(dir, from) != null) {
                         duplicate = true;
-                        dir = Zusammenfuehren.resolve(base,
-                                job.into.isEmpty() ? Ordner.TRASH : Ordner.TRASH + "/" + job.into);
+                        // was schon aus "_Duplikate" kommt, bleibt dort und bekommt nur eine Nummer
+                        if (!job.into.equals(Ordner.TRASH) && !job.into.startsWith(Ordner.TRASH + "/")) {
+                            dir = Zusammenfuehren.resolve(base,
+                                    job.into.isEmpty() ? Ordner.TRASH : Ordner.TRASH + "/" + job.into);
+                        }
                     }
                     create(journal, batch, dir);
                 } else if (dir == null) {

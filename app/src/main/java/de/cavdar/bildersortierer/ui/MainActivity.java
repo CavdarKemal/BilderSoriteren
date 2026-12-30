@@ -660,7 +660,7 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
                 + "\nDorthin werden verschoben: " + (n - plan.identical)
                 + "\n  davon umbenannt (gleicher Name, anderer Inhalt): " + plan.renamed
                 + "\nDoppelte, nach " + plan.target.getName() + "/" + Ordner.TRASH + ": " + plan.identical
-                + "\nBleiben in den alten Ordnern (keine Bilder, versteckte Dateien, frühere _Duplikate): "
+                + "\nBleiben in den alten Ordnern (versteckte oder nicht lesbare Dateien): "
                 + plan.staying
                 + "\n\nUnterordner werden mitgenommen. Nichts wird überschrieben oder gelöscht.");
         if (!plan.errors.isEmpty()) text.append("\n\nNicht lesbar:\n").append(String.join("\n", plan.errors));

@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntConsumer;
 
-/** Zwei Ordner zusammenführen: die Bilder beider wandern mit ihren Unterordnern in einen neuen Ordner. */
+/** Zwei Ordner zusammenführen: alle Dateien beider wandern mit ihren Unterordnern in einen neuen Ordner. */
 public final class Zusammenfuehren {
     public static final String NAME = "Merged";
 
@@ -26,9 +26,9 @@ public final class Zusammenfuehren {
         public int fromTwo;
         /** davon bekommen wegen gleichen Namens einen neuen */
         public int renamed;
-        /** gleicher Name und Inhalt wie ein schon eingeplantes Bild, kommen nach "_Duplikate" */
+        /** gleicher Name und Inhalt wie eine schon eingeplante Datei, kommen nach "_Duplikate" */
         public int identical;
-        /** Dateien, die in den alten Ordnern bleiben: keine Bilder, versteckte, schon in "_Duplikate" */
+        /** Dateien, die in den alten Ordnern bleiben: versteckte und nicht lesbare */
         public int staying;
         public final List<String> errors = new ArrayList<>();
     }
@@ -54,11 +54,12 @@ public final class Zusammenfuehren {
         plan.one = one;
         plan.two = two;
         plan.target = newTarget(one);
+        if (one.list() == null || two.list() == null) throw new IOException("Ordner ist nicht lesbar.");
         // was nach dem Verschieben in welchem Unterordner unter welchem Namen läge
         Map<String, Map<String, File>> planned = new HashMap<>();
         int i = 0;
         for (File source : new File[]{one, two}) {
-            for (Bild e : Ordner.scan(source, true, storage, stop, n -> {})) {
+            for (Bild e : all(source, "", new ArrayList<>())) {
                 if (stop.getAsBoolean()) return null;
                 progress.accept(++i);
                 Map<String, File> dir = planned.computeIfAbsent(Namen.fold(e.path), k -> new HashMap<>());
@@ -83,7 +84,7 @@ public final class Zusammenfuehren {
                 String free = name;
                 int dot = name.lastIndexOf('.');
                 for (int n = 2; dir.containsKey(free); n++) {
-                    free = name.substring(0, dot) + " (" + n + ")" + name.substring(dot);
+                    free = dot < 0 ? name + " (" + n + ")" : name.substring(0, dot) + " (" + n + ")" + name.substring(dot);
                 }
                 if (!free.equals(name)) plan.renamed++;
                 dir.put(free, e.file);
@@ -94,6 +95,25 @@ public final class Zusammenfuehren {
         }
         plan.staying = Math.max(0, count(one) + count(two) - plan.jobs.size());
         return stop.getAsBoolean() ? null : plan;
+    }
+
+    /**
+     * Alle Dateien samt Unterordnern, auch aus "_Duplikate". Versteckte bleiben, wo sie sind: eine
+     * mitgenommene ".nomedia" würde sonst den ganzen neuen Ordner vor der Galerie verstecken.
+     */
+    private static List<Bild> all(File dir, String path, List<Bild> out) {
+        File[] files = dir.listFiles();
+        if (files == null) return out;
+        Arrays.sort(files);
+        for (File f : files) {
+            String name = f.getName();
+            if (name.startsWith(".")) continue;
+            if (f.isFile()) out.add(new Bild(f, path));
+            else if (f.isDirectory() && !Files.isSymbolicLink(f.toPath())) {
+                all(f, path.isEmpty() ? name : path + "/" + name, out);
+            }
+        }
+        return out;
     }
 
     private static int count(File dir) {

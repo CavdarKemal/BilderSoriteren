@@ -234,6 +234,39 @@ public class DateienTest {
     }
 
     @Test
+    public void zusammenfuehrenNimmtAlleDateienMit() throws IOException {
+        File one = new File(root, "q1");
+        File two = new File(root, "q2");
+        for (File f : new File[]{one, two, new File(one, "_Duplikate")}) assertTrue(f.mkdirs());
+        for (String n : new String[]{"q1/film.mp4", "q1/notiz", "q2/notiz", "q1/_Duplikate/film.mp4",
+                "q2/film.mp4", "q1/.nomedia"}) {
+            java.nio.file.Files.write(new File(root, n).toPath(),
+                    (n.equals("q2/notiz") ? "anders" : "gleich").getBytes("UTF-8"));
+        }
+        Zusammenfuehren.Plan plan = Zusammenfuehren.plan(one, two, null, () -> false, i -> {});
+        assertEquals(5, plan.jobs.size());
+        assertEquals(1, plan.renamed);
+        assertEquals(1, plan.identical);
+        assertEquals(1, plan.staying);
+        de.cavdar.bildersortierer.core.Journal journal =
+                new de.cavdar.bildersortierer.core.Journal(new File(root, "journal.txt"));
+        de.cavdar.bildersortierer.core.Verschieben.Ergebnis r = de.cavdar.bildersortierer.core.Verschieben.run(
+                journal, plan.target, plan.jobs, de.cavdar.bildersortierer.core.Dateien.RENAME, () -> false, i -> {});
+        assertTrue(r.errors.isEmpty());
+        for (String n : new String[]{"film.mp4", "notiz", "notiz (2)", "_Duplikate/film.mp4",
+                "_Duplikate/film (2).mp4"}) {
+            assertTrue(n, new File(plan.target, n).isFile());
+        }
+        assertTrue(new File(one, ".nomedia").isFile());
+        de.cavdar.bildersortierer.core.Verschieben.undo(
+                journal, de.cavdar.bildersortierer.core.Dateien.RENAME, () -> false, i -> {});
+        assertTrue(new File(one, "_Duplikate/film.mp4").isFile());
+        assertTrue(new File(two, "film.mp4").isFile());
+        assertTrue(!plan.target.exists());
+    }
+
+
+    @Test
     public void zusammenfuehren() throws IOException {
         File one = new File(root, "eins");
         File two = new File(root, "zwei");

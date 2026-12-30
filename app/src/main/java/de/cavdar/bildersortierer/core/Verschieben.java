@@ -55,7 +55,7 @@ public final class Verschieben {
         public final List<String> errors = new ArrayList<>();
         public boolean stopped;
         public int renamed;
-        /** beim Zusammenführen übersprungen, weil inhaltsgleich vorhanden */
+        /** beim Zusammenführen: inhaltsgleich vorhanden, deshalb nach "_Duplikate" */
         public int identical;
     }
 
@@ -73,11 +73,13 @@ public final class Verschieben {
                 File base = job.root == null ? root : job.root;
                 String key = base.getPath() + "/" + job.label;
                 File dir = job.into != null ? Zusammenfuehren.resolve(base, job.into) : dirs.get(key);
+                boolean duplicate = false;
                 if (job.into != null) {
                     // erst im Ausführen prüfen, das Ziel kann sich seit der Vorschau geändert haben
                     if (Zusammenfuehren.findSame(dir, from) != null) {
-                        result.identical++;
-                        continue;
+                        duplicate = true;
+                        dir = Zusammenfuehren.resolve(base,
+                                job.into.isEmpty() ? Ordner.TRASH : Ordner.TRASH + "/" + job.into);
                     }
                     create(journal, batch, dir);
                 } else if (dir == null) {
@@ -98,7 +100,8 @@ public final class Verschieben {
                     throw x;
                 }
                 result.moved.add(new Schritt(job.bild, from, to));
-                if (!to.getName().equals(from.getName())) result.renamed++;
+                if (duplicate) result.identical++;
+                else if (!to.getName().equals(from.getName())) result.renamed++;
             } catch (IOException | RuntimeException x) {
                 result.errors.add(from.getName() + ": " + x.getMessage());
             }

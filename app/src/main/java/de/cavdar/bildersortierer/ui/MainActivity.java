@@ -657,9 +657,11 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
         StringBuilder text = new StringBuilder("Ordner 1: " + shortPath(plan.one) + " (" + plan.fromOne + ")"
                 + "\nOrdner 2: " + shortPath(plan.two) + " (" + plan.fromTwo + ")"
                 + "\n\nNeuer Ordner: " + shortPath(plan.target)
-                + "\nDorthin werden verschoben: " + n
+                + "\nDorthin werden verschoben: " + (n - plan.identical)
                 + "\n  davon umbenannt (gleicher Name, anderer Inhalt): " + plan.renamed
-                + "\nDoppelt vorhanden, bleiben im alten Ordner: " + plan.identical
+                + "\nDoppelte, nach " + plan.target.getName() + "/" + Ordner.TRASH + ": " + plan.identical
+                + "\nBleiben in den alten Ordnern (keine Bilder, versteckte Dateien, frühere _Duplikate): "
+                + plan.staying
                 + "\n\nUnterordner werden mitgenommen. Nichts wird überschrieben oder gelöscht.");
         if (!plan.errors.isEmpty()) text.append("\n\nNicht lesbar:\n").append(String.join("\n", plan.errors));
         MaterialAlertDialogBuilder ask = new MaterialAlertDialogBuilder(this)

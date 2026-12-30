@@ -2,6 +2,7 @@ package de.cavdar.bildersortierer.core;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -25,8 +26,10 @@ public final class Zusammenfuehren {
         public int fromTwo;
         /** davon bekommen wegen gleichen Namens einen neuen */
         public int renamed;
-        /** gleicher Name und Inhalt wie ein schon eingeplantes Bild, bleiben liegen */
+        /** gleicher Name und Inhalt wie ein schon eingeplantes Bild, kommen nach "_Duplikate" */
         public int identical;
+        /** Dateien, die in den alten Ordnern bleiben: keine Bilder, versteckte, schon in "_Duplikate" */
+        public int staying;
         public final List<String> errors = new ArrayList<>();
     }
 
@@ -70,6 +73,7 @@ public final class Zusammenfuehren {
                     }
                     if (same) {
                         plan.identical++;
+                        plan.jobs.add(Verschieben.Auftrag.merge(e, plan.target, e.path));
                         continue;
                     }
                 } catch (IOException x) {
@@ -88,7 +92,20 @@ public final class Zusammenfuehren {
                 plan.jobs.add(Verschieben.Auftrag.merge(e, plan.target, e.path));
             }
         }
+        plan.staying = Math.max(0, count(one) + count(two) - plan.jobs.size());
         return stop.getAsBoolean() ? null : plan;
+    }
+
+    private static int count(File dir) {
+        File[] files = dir.listFiles();
+        int n = 0;
+        if (files != null) {
+            for (File f : files) {
+                if (f.isFile()) n++;
+                else if (f.isDirectory() && !Files.isSymbolicLink(f.toPath())) n += count(f);
+            }
+        }
+        return n;
     }
 
     /** Unterordner im Ziel; vorhandene werden auch bei anderer Schreibweise benutzt. */

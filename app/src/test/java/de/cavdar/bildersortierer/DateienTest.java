@@ -251,6 +251,8 @@ public class DateienTest {
         assertEquals(2, plan.fromTwo);
         assertEquals(1, plan.renamed);
         assertEquals(1, plan.identical);
+        assertEquals(4 + 1, plan.jobs.size());
+        assertEquals(0, plan.staying);
 
         Verschieben.Ergebnis r = Verschieben.run(new Journal(log), plan.target, plan.jobs, Dateien.RENAME,
                 () -> false, i -> {});
@@ -260,8 +262,12 @@ public class DateienTest {
         assertArrayEquals(Testbilder.png(4), bytes(new File(merged, "a (2).png")));
         assertTrue(new File(merged, "b.png").isFile());
         assertTrue(new File(merged, "x/y/t.png").isFile());
-        assertTrue(gleichB.isFile());
+        assertFalse(gleichB.exists()); // die Quellordner sind leer
+        assertArrayEquals(Testbilder.png(2), bytes(new File(merged, "_Duplikate/b.png")));
         assertFalse(new File(merged, "b (2).png").exists());
+        assertEquals(1, r.identical);
+        assertEquals(0, Ordner.scan(one, true, null, () -> false, i -> {}).size());
+        assertEquals(0, Ordner.scan(two, true, null, () -> false, i -> {}).size());
 
         // beim nächsten Mal entsteht ein weiterer Ordner, der alte bleibt unberührt
         Testbilder.write(one, "neu.png", 6);
@@ -272,6 +278,7 @@ public class DateienTest {
         assertArrayEquals(Testbilder.png(1), bytes(a));
         assertArrayEquals(Testbilder.png(4), bytes(andersA));
         assertTrue(b.isFile());
+        assertTrue(gleichB.isFile());
         assertTrue(tief.isFile());
         assertFalse(merged.exists());
     }

@@ -307,8 +307,10 @@ public final class Store {
                 edit.apply();
                 report(r, "nach „" + plan.target.getName() + "“ verschoben", "Nicht verschoben");
                 if (r.renamed > 0) message += "\nDavon umbenannt: " + r.renamed;
-                int same = plan.identical + r.identical;
-                if (same > 0) message += "\nDoppelt vorhanden, im alten Ordner geblieben: " + same;
+                if (r.identical > 0) {
+                    message += "\nDavon doppelt, liegen in „" + plan.target.getName() + "/" + Ordner.TRASH
+                            + "“: " + r.identical;
+                }
                 dups = null;
                 // zum neuen Ordner wechseln; gelesen wird er, sobald die App sichtbar ist
                 if (!r.moved.isEmpty()) {

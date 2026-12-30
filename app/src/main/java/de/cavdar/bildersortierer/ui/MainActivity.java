@@ -72,6 +72,13 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
                     if (path != null) store.setFolder(new File(path));
                 }
             });
+    private final ActivityResultLauncher<Intent> secondPicker = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    String path = result.getData().getStringExtra(FolderActivity.PATH);
+                    if (path != null) store.compare(new File(path));
+                }
+            });
     private final ActivityResultLauncher<String> notifications =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {});
 
@@ -283,9 +290,7 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
             return;
         }
 
-        String storage = Environment.getExternalStorageDirectory().getPath();
-        String path = store.root.getPath();
-        text(R.id.folder, path.startsWith(storage) ? "Interner Speicher" + path.substring(storage.length()) : path);
+        text(R.id.folder, shortPath(store.root));
         // in Gruppe und Duplikaten den Platz für die Bilder frei machen
         boolean inGroup = !store.showDups && store.current != null;
         show(R.id.options, !inGroup && !store.showDups);
@@ -417,6 +422,26 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
         }
     }
 
+    private static String shortPath(File f) {
+        String storage = Environment.getExternalStorageDirectory().getPath();
+        String path = f.getPath();
+        return path.startsWith(storage) ? "Interner Speicher" + path.substring(storage.length()) : path;
+    }
+
+    private void chooseSecond() {
+        File start = store.other != null ? store.other : store.root;
+        secondPicker.launch(new Intent(this, FolderActivity.class)
+                .putExtra(FolderActivity.PATH, start.getPath()));
+    }
+
+    /** Ordner und Unterordner einer Datei beim Vergleich, z. B. "Ordner 2 · Urlaub". */
+    private String side(Bild e) {
+        File base = e.second ? store.compared : store.root;
+        String dir = e.file.getParent();
+        String rest = dir.startsWith(base.getPath() + "/") ? " · " + dir.substring(base.getPath().length() + 1) : "";
+        return (e.second ? "Ordner 2" : "Ordner 1") + rest;
+    }
+
     private static String where(Bild e) {
         return e.path.isEmpty() ? "Hauptordner" : e.path;
     }
@@ -428,14 +453,25 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
 
     private void renderDups(ViewGroup actions) {
         show(R.id.title, true);
-        action(actions, store.dups == null ? "Duplikate suchen" : "Neu suchen", store.dups == null, store::findDups);
-        if (store.dups == null) {
+        File second = store.compared;
+        boolean searched = store.dups != null;
+        action(actions, searched && second == null ? "Neu suchen" : "In diesem Ordner suchen",
+                !searched, store::findDups);
+        if (searched && second != null) action(actions, "Neu vergleichen", false, () -> store.compare(second));
+        action(actions, second != null ? "Anderer zweiter Ordner" : "Mit zweitem Ordner vergleichen",
+                false, this::chooseSecond);
+        if (!searched) {
             text(R.id.title, "Duplikate");
-            header("Vergleicht " + store.live().size() + " Bilder Byte für Byte. Nur vollständig identische "
-                    + "Dateien gelten als Duplikat, der Dateiname spielt keine Rolle.");
+            header("Vergleicht Bilder Byte für Byte. Nur vollständig identische Dateien gelten als Duplikat, "
+                    + "der Dateiname spielt keine Rolle.\n\nOrdner 1: " + shortPath(store.root) + " ("
+                    + store.live().size() + " Bilder)\nUnterordner: "
+                    + (store.sub ? "werden einbezogen" : "werden nicht einbezogen")
+                    + " (Haken im Reiter „Gruppen“, gilt für beide Ordner)");
             return;
         }
+        if (second != null) header("Ordner 1: " + shortPath(store.root) + "\nOrdner 2: " + shortPath(second));
         List<Verschieben.Auftrag> extra = new ArrayList<>();
+        int fromSecond = 0;
         int sets = 0;
         for (Duplikate.Satz set : store.dups) {
             List<Bild> files = new ArrayList<>();
@@ -444,19 +480,41 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
             sets++;
             header(files.size() + " identische Dateien, je " + size(set.size));
             for (Bild e : files) {
-                tile(e, files, where(e)).set = set;
-                if (e != set.keep) extra.add(new Verschieben.Auftrag(e, Ordner.TRASH));
+                tile(e, files, second == null ? where(e) : side(e)).set = set;
+                if (e != set.keep) {
+                    extra.add(new Verschieben.Auftrag(e, Ordner.TRASH, e.second ? second : store.root));
+                    if (e.second) fromSecond++;
+                }
             }
         }
-        text(R.id.title, sets == 0 ? "Keine Duplikate" : sets + (sets == 1 ? " Bild" : " Bilder") + " mehrfach vorhanden");
-        if (sets == 0) header("Alle Dateien unterscheiden sich im Inhalt.");
+        String found = sets + (sets == 1 ? " Bild" : " Bilder")
+                + (second == null ? " mehrfach vorhanden" : " in beiden Ordnern");
+        text(R.id.title, sets == 0 ? "Keine Duplikate" : found);
+        if (sets == 0) {
+            header(second == null ? "Alle Dateien unterscheiden sich im Inhalt."
+                    : "Kein Bild aus Ordner 1 kommt in Ordner 2 vor.");
+        }
+        if (sets > 0 && second != null) {
+            action(actions, "Überall Ordner 1 behalten", false, () -> keepSide(false));
+            action(actions, "Überall Ordner 2 behalten", false, () -> keepSide(true));
+        }
         if (!extra.isEmpty()) {
             String n = extra.size() + (extra.size() == 1 ? " überzählige Datei" : " überzählige Dateien");
+            String targets = second == null
+                    ? "Ziel: " + shortPath(new File(store.root, Ordner.TRASH))
+                    : "Aus Ordner 1: " + (extra.size() - fromSecond) + " nach "
+                            + shortPath(new File(store.root, Ordner.TRASH))
+                            + "\nAus Ordner 2: " + fromSecond + " nach "
+                            + shortPath(new File(second, Ordner.TRASH));
             action(actions, n + " verschieben", true, () -> confirm(n + " verschieben?",
-                    "Ziel: " + new File(store.root, Ordner.TRASH).getPath()
-                            + "\nVon jedem Bild bleibt die markierte Datei liegen. Gelöscht wird nichts.",
+                    targets + "\n\nVon jedem Bild bleibt die markierte Datei liegen. Gelöscht wird nichts.",
                     "Verschieben", () -> store.move(extra, true)));
         }
+    }
+
+    private void keepSide(boolean second) {
+        for (Duplikate.Satz set : store.dups) set.keepSide(second);
+        render();
     }
 
     // ---------- Aktionen ----------

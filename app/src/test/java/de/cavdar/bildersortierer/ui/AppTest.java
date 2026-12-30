@@ -144,6 +144,31 @@ public class AppTest {
         assertNull(store.lastBatch());
         store.message = null;
 
+        File second = new File(Environment.getExternalStorageDirectory(), "Zweit");
+        Testbilder.write(second, "egal.png", 3); // gleich wie berta.png
+        store.compare(root);
+        assertTrue(store.message, store.message.contains("nicht vergleichen"));
+        store.message = null;
+        store.compare(second);
+        runJob(store);
+        assertEquals(1, store.dups.size());
+        // Ordnerangabe, Überschrift, zwei Kacheln
+        assertEquals(4, laidOut(a).getAdapter().getItemCount());
+        assertTrue(buttons(a).toString(), buttons(a).contains("1 überzählige Datei verschieben"));
+        ((ViewGroup) a.findViewById(R.id.actions)).getChildAt(buttons(a).size() - 1).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        ((androidx.appcompat.app.AlertDialog) ShadowDialog.getLatestDialog())
+                .getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        runJob(store);
+        assertTrue(new File(second, "_Duplikate/egal.png").isFile());
+        assertTrue(new File(root, "berta.png").isFile());
+        store.message = null;
+        store.undo();
+        runJob(store);
+        assertTrue(new File(second, "egal.png").isFile());
+        store.message = null;
+
         store.viewerList = store.live();
         ActivityController<ViewerActivity> viewer = Robolectric.buildActivity(ViewerActivity.class).setup();
         shadowOf(Looper.getMainLooper()).idle();

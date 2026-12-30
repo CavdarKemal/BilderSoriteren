@@ -12,6 +12,8 @@ public final class Bild {
     public boolean manual;
     public boolean selected;
     public boolean trashed;
+    /** aus dem zweiten Ordner eines Vergleichs */
+    public boolean second;
 
     public Bild(File file, String path) {
         this.file = file;

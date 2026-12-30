@@ -24,10 +24,46 @@ public final class Duplikate {
             keep = files.get(0);
             for (Bild e : files) if (rank(e) < rank(keep)) keep = e;
         }
+
+        /** Markiert die beste Datei aus Ordner 1 oder Ordner 2 zum Behalten. */
+        public void keepSide(boolean second) {
+            Bild best = null;
+            for (Bild e : files) {
+                if (e.second == second && !e.trashed && (best == null || rank(e) < rank(best))) best = e;
+            }
+            if (best != null) keep = best;
+        }
     }
 
     private static int rank(Bild e) {
         return (Ordner.isDone(e) ? 0 : 1000) + (COPY.matcher(e.name()).find() ? 500 : 0) + e.name().length();
+    }
+
+    /**
+     * Nur Bilder, die in beiden Ordnern vorkommen. Behalten wird zunächst die Datei aus Ordner 1.
+     * Liefert null, wenn abgebrochen wurde.
+     */
+    public static List<Satz> across(List<Bild> one, List<Bild> two, BooleanSupplier stop, IntConsumer progress,
+                                    List<String> errors) {
+        List<Bild> all = new ArrayList<>(one);
+        all.addAll(two);
+        for (Bild e : two) e.second = true;
+        List<Satz> sets = find(all, stop, progress, errors);
+        if (sets == null) return null;
+        List<Satz> both = new ArrayList<>();
+        for (Satz s : sets) {
+            boolean first = false;
+            boolean other = false;
+            for (Bild e : s.files) {
+                if (e.second) other = true;
+                else first = true;
+            }
+            if (first && other) {
+                s.keepSide(false);
+                both.add(s);
+            }
+        }
+        return both;
     }
 
     /** Liefert null, wenn abgebrochen wurde. */

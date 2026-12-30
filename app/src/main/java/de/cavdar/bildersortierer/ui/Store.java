@@ -52,6 +52,9 @@ public final class Store {
     public String names;
     public List<Bild> entries = new ArrayList<>();
     public List<Duplikate.Satz> dups;
+    /** zweiter Ordner, wenn {@link #dups} aus einem Vergleich stammt, sonst null */
+    public File compared;
+    public File other;
     public boolean scanned;
 
     /** Ansicht: Reiter Duplikate; geöffnete Gruppe (null = Liste, "*" = alle, "" = ohne Zuordnung). */
@@ -75,6 +78,8 @@ public final class Store {
         byHand = app.getSharedPreferences("hand", Context.MODE_PRIVATE);
         String folder = prefs.getString("folder", null);
         root = folder == null ? null : new File(folder);
+        String second = prefs.getString("other", null);
+        other = second == null ? null : new File(second);
         sub = prefs.getBoolean("sub", false);
         mode = prefs.getInt("mode", Namen.AUTO);
         names = prefs.getString("names", "");
@@ -211,6 +216,7 @@ public final class Store {
         if (busy) return;
         List<Bild> list = live();
         dups = null;
+        compared = null;
         start(() -> {
             List<String> errors = new ArrayList<>();
             List<Duplikate.Satz> sets = Duplikate.find(list, stop::get,
@@ -218,6 +224,44 @@ public final class Store {
             return () -> {
                 dups = sets;
                 if (sets == null) message = "Suche abgebrochen.";
+                else if (!errors.isEmpty()) message = "Nicht verglichen:\n" + String.join("\n", errors);
+            };
+        });
+    }
+
+    /** Vergleicht den gewählten Ordner mit einem zweiten. */
+    public void compare(File folder) {
+        if (busy || root == null) return;
+        try {
+            if (Ordner.overlap(root, folder)) {
+                message = "Diese beiden Ordner lassen sich nicht vergleichen: Sie sind derselbe Ordner, oder "
+                        + "einer liegt im anderen.";
+                changed();
+                return;
+            }
+        } catch (IOException x) {
+            message = "Ordner ist nicht lesbar: " + x.getMessage();
+            changed();
+            return;
+        }
+        other = folder;
+        prefs.edit().putString("other", folder.getPath()).apply();
+        List<Bild> list = live();
+        boolean withSub = sub;
+        dups = null;
+        compared = null;
+        start(() -> {
+            progress(0, 0, "Zweiter Ordner wird gelesen");
+            List<Bild> two = Ordner.scan(folder, withSub, Environment.getExternalStorageDirectory(), stop::get,
+                    n -> progress(0, 0, n + " Bilder gefunden"));
+            int total = list.size() + two.size();
+            List<String> errors = new ArrayList<>();
+            List<Duplikate.Satz> sets = stop.get() ? null : Duplikate.across(list, two, stop::get,
+                    i -> progress(i, total, "Vergleichen: " + i + " von " + total), errors);
+            return () -> {
+                dups = sets;
+                compared = sets == null ? null : folder;
+                if (sets == null) message = "Vergleich abgebrochen.";
                 else if (!errors.isEmpty()) message = "Nicht verglichen:\n" + String.join("\n", errors);
             };
         });

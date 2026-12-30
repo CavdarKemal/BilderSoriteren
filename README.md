@@ -1,7 +1,7 @@
 # Bilder-Sortierer
 
 Native Android-App (Java, Material 3), die Bilder anhand der Namen im Dateinamen gruppiert und in Ordner
-verschiebt, Duplikate Byte für Byte findet und jede Verschiebung rückgängig machen kann.
+verschiebt, Duplikate Byte für Byte findet (in einem Ordner oder im Vergleich zweier Ordner) und jede Verschiebung rückgängig machen kann.
 Keine Internet-Berechtigung. Vorlage: `Bilder-Sortierer.html`, Auftrag: `Prompt-Android-App.txt`.
 
 ## Bauen

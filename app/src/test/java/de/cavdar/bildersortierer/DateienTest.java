@@ -193,6 +193,46 @@ public class DateienTest {
     }
 
     @Test
+    public void vergleichZweierOrdner() throws IOException {
+        File one = new File(root, "eins");
+        File two = new File(root, "zwei");
+        Testbilder.write(one, "a.png", 1);
+        Testbilder.write(one, "nur1.png", 0x445566);
+        Testbilder.write(one, "nur1 Kopie.png", 0x445566); // doppelt, aber nur in Ordner 1
+        Testbilder.write(two, "x.png", 1);
+        Testbilder.write(two, "nur2.png", 0x778899);
+        List<Duplikate.Satz> sets = Duplikate.across(
+                Ordner.scan(one, false, null, () -> false, i -> {}),
+                Ordner.scan(two, false, null, () -> false, i -> {}), () -> false, i -> {}, new ArrayList<>());
+        assertEquals(1, sets.size());
+        Duplikate.Satz set = sets.get(0);
+        assertEquals("a.png", set.keep.name());
+        set.keepSide(true);
+        assertEquals("x.png", set.keep.name());
+
+        // Überzählige landen im _Duplikate des jeweils eigenen Ordners
+        Journal j = new Journal(log);
+        List<Verschieben.Auftrag> jobs = new ArrayList<>();
+        jobs.add(new Verschieben.Auftrag(set.files.get(0), Ordner.TRASH, one));
+        jobs.add(new Verschieben.Auftrag(set.files.get(1), Ordner.TRASH, two));
+        Verschieben.run(j, one, jobs, Dateien.RENAME, () -> false, i -> {});
+        assertTrue(new File(one, "_Duplikate/a.png").isFile());
+        assertTrue(new File(two, "_Duplikate/x.png").isFile());
+        undo(new Journal(log));
+        assertTrue(new File(one, "a.png").isFile());
+        assertTrue(new File(two, "x.png").isFile());
+        assertFalse(new File(two, "_Duplikate").exists());
+    }
+
+    @Test
+    public void ineinanderLiegendeOrdnerWerdenErkannt() throws IOException {
+        assertTrue(Ordner.overlap(root, root));
+        assertTrue(Ordner.overlap(root, new File(root, "u")));
+        assertTrue(Ordner.overlap(new File(root, "u"), root));
+        assertFalse(Ordner.overlap(new File(root, "u"), new File(root, "u2")));
+    }
+
+    @Test
     public void einlesen() throws IOException {
         Testbilder.write(root, "a.png", 1);
         Testbilder.write(new File(root, "u"), "b.PNG", 1);

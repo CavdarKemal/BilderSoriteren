@@ -68,6 +68,13 @@ public final class Ordner {
         }
     }
 
+    /** Gleicher Ordner oder einer liegt im anderen? Dann würde eine Datei mit sich selbst verglichen. */
+    public static boolean overlap(File a, File b) throws IOException {
+        String x = a.getCanonicalPath() + "/";
+        String y = b.getCanonicalPath() + "/";
+        return x.startsWith(y) || y.startsWith(x);
+    }
+
     /** Vorhandener passender Unterordner (auch andere Schreibweise), sonst der neue, noch nicht angelegte. */
     public static File targetDir(File root, String label) {
         String want = folderName(label);

@@ -15,9 +15,17 @@ public final class Verschieben {
         final Bild bild;
         final String label;
 
+        /** Ordner, in dem der Zielordner liegt; null = der gewählte Ordner */
+        final File root;
+
         public Auftrag(Bild bild, String label) {
+            this(bild, label, null);
+        }
+
+        public Auftrag(Bild bild, String label, File root) {
             this.bild = bild;
             this.label = label;
+            this.root = root;
         }
     }
 
@@ -51,14 +59,16 @@ public final class Verschieben {
             progress.accept(++i);
             File from = job.bild.file;
             try {
-                File dir = dirs.get(job.label);
+                File base = job.root == null ? root : job.root;
+                String key = base.getPath() + "/" + job.label;
+                File dir = dirs.get(key);
                 if (dir == null) {
-                    dir = Ordner.targetDir(root, job.label);
+                    dir = Ordner.targetDir(base, job.label);
                     if (!dir.isDirectory()) {
                         journal.madeDir(batch, dir);
                         if (!dir.mkdir()) throw new IOException("Ordner lässt sich nicht anlegen: " + dir.getName());
                     }
-                    dirs.put(job.label, dir);
+                    dirs.put(key, dir);
                 }
                 if (dir.equals(from.getParentFile())) continue;
                 File to = new File(dir, Dateien.freeName(dir, from.getName()));

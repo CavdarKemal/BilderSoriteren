@@ -1,0 +1,36 @@
+Erstelle eine native Android-App in Java (kein Kotlin, kein WebView) namens "Bilder-Sortierer". Sie ist nur für mich, läuft auf einem Samsung Galaxy S25 Ultra und wird als APK installiert, nicht über den Play Store. Oberfläche und Meldungen auf Deutsch.
+
+VORLAGE
+Im Projektordner liegt Bilder-Sortierer.html, eine fertige Web-App mit derselben Funktion. Lies sie zuerst. Übernimm daraus die Logik für Namenserkennung (Funktionen tokens, fold, regroup und die Listen NOISE und FIRST), Duplikatsuche und Verschieben.
+
+TECHNIK
+- Java, XML-Layouts, Material 3, heller und dunkler Modus
+- minSdk 30, aktuelles stabiles targetSdk, Gradle Wrapper
+- Dateizugriff über MANAGE_EXTERNAL_STORAGE und java.io.File. Beim ersten Start erklären, wozu die Berechtigung nötig ist, und die passende Einstellungsseite öffnen.
+- Keine INTERNET-Berechtigung. Alles bleibt auf dem Gerät.
+- Vorschaubilder mit Glide in einem RecyclerView. Es sind hunderte Bilder, das Scrollen muss flüssig bleiben.
+- Lange Arbeiten im Hintergrund mit Fortschritt und Abbrechen. Sie dürfen durch Drehen des Bildschirms oder kurzes Verlassen der App nicht verloren gehen.
+
+FUNKTIONEN
+1. Ordner wählen: eigener Ordner-Browser ab dem internen Speicher, Option "Unterordner einbeziehen", letzten Ordner merken.
+2. Vorschau: Raster mit Dateiname und Gruppe. Antippen zeigt das Bild groß, mit Wischen und Zoomen. Formate: JPG, PNG, WebP, GIF, BMP, HEIC, AVIF. Nicht lesbare Bilder als Platzhalter zeigen.
+3. Automatische Gruppierung: Die Dateinamen enthalten meistens den Namen einer Frau. "anna_schmidt_02.jpg", "AnnaSchmidt3.jpg" und "IMG_2024_Anna-Schmidt (1).jpg" gehören in die Gruppe "Anna Schmidt". Umlaute und türkische Buchstaben beachten ("Çiğdem" = "CIGDEM"). Einstellung: automatisch, 1, 2 oder 3 Wörter. Dazu eine eigene, gespeicherte Namensliste mit Vorrang. Ohne erkennbaren Namen: "Ohne Zuordnung".
+4. Korrigieren: Gruppen umbenennen, zusammenlegen, auflösen. Bilder durch langes Drücken mehrfach auswählen und einer Gruppe zuordnen.
+5. Verschieben: eine oder alle Gruppen in einen Unterordner mit dem Namen der Gruppe. Vorhandene passende Ordner nutzen, auch bei anderer Schreibweise. Vorher Anzahl und Ziel anzeigen und bestätigen lassen.
+6. Duplikate: zuerst nach Dateigröße vorsortieren, dann den Inhalt Byte für Byte vergleichen, nicht nur per Hash. Identische Bilder nebeneinander zeigen, ich wähle, welches bleibt. Die übrigen in den Ordner "_Duplikate" verschieben.
+7. Rückgängig: die letzten Aktionen zurücknehmen, auch nach einem Neustart der App.
+
+SICHERHEIT DER BILDER
+- Niemals überschreiben. Bei gleichem Namen " (2)", " (3)" usw. anhängen.
+- Niemals endgültig löschen.
+- Mit rename verschieben, damit Änderungsdatum und EXIF-Daten erhalten bleiben. Falls das nicht geht: kopieren, Byte für Byte prüfen, Datum setzen und erst dann das Original entfernen.
+- Nach dem Verschieben den MediaScanner für alten und neuen Pfad aufrufen, damit die Samsung Galerie stimmt.
+- Fehler bei einzelnen Dateien sammeln und am Ende anzeigen, nicht abbrechen.
+
+VORGEHEN
+1. Prüfe, ob JDK und Android SDK vorhanden sind. Fehlt etwas, sage mir, was du installieren willst, und warte auf mein OK.
+2. Zeige mir einen kurzen Plan und setze ihn nach meinem OK um.
+3. Schreibe Unit-Tests für Namenserkennung, Byte-Vergleich, Namenskonflikte und Rückgängig. Teste nur mit selbst erzeugten Testbildern, nie mit meinen echten Bildern.
+4. Baue die APK, behebe alle Fehler und nenne mir den genauen Pfad der Datei.
+5. Erkläre mir Schritt für Schritt, wie ich sie auf dem S25 Ultra installiere, einschließlich Samsungs "Automatischer Blocker".
+6. Sage ehrlich, was du nicht auf einem echten Gerät testen konntest.

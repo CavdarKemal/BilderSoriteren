@@ -1,0 +1,48 @@
+# Schickt eine kurze Mail, nur an die Adresse im Secret MAIL_TO. Starten kann sie nur, wer Schreibrecht hat:
+#   gh workflow run mail.yml -f betreff="..." -f text="..."
+# Das Repo ist öffentlich: nichts Privates in Betreff oder Text schreiben.
+name: Mail
+
+on:
+  workflow_dispatch:
+    inputs:
+      betreff:
+        description: Betreff
+        required: true
+      text:
+        description: Text der Mail
+        required: true
+
+permissions: {}
+
+jobs:
+  mail:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verschicken
+        env:
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        # Betreff und Text kommen aus der Ereignisdatei, so stehen sie nicht im Protokoll
+        run: |
+          python3 -I - <<'PY'
+          import json, os, smtplib, ssl, sys
+          from email.message import EmailMessage
+
+          missing = [n for n in ("MAIL_USERNAME", "MAIL_PASSWORD", "MAIL_TO") if not os.environ.get(n)]
+          if missing:
+              sys.exit("Secrets fehlen: " + ", ".join(missing))
+          with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
+              inputs = json.load(f)["inputs"]
+          mail = EmailMessage()
+          mail["From"] = "Bilder-Sortierer <%s>" % os.environ["MAIL_USERNAME"]
+          mail["To"] = os.environ["MAIL_TO"]
+          mail["Subject"] = " ".join(inputs["betreff"].split())
+          # im Eingabefeld der Webseite gibt es keinen Zeilenumbruch, dort hilft \n
+          mail.set_content(inputs["text"].replace("\\n", "\n"))
+          with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context(), timeout=60) as smtp:
+              smtp.login(os.environ["MAIL_USERNAME"], os.environ["MAIL_PASSWORD"])
+              smtp.send_message(mail)
+          print("Verschickt.")
+          PY

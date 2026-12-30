@@ -40,3 +40,8 @@ Installation von nicht verifizierten Entwicklern freischalten (mit Wartezeit).
 Nur mit selbst erzeugten Testbildern. `VorlageTest` vergleicht die Gruppierung mit Ergebnissen des
 JavaScripts der Vorlage (`app/src/test/resources/referenz.tsv`, erfundene Namen). `AppTest` läuft mit
 Robolectric im simulierten Android, nicht auf einem Gerät.
+
+## Mail bei fertiger Version
+
+`.github/workflows/mail.yml` schickt eine Mail über Gmail. Nötig sind die Repo-Secrets `MAIL_USERNAME`,
+`MAIL_PASSWORD` (Gmail-App-Passwort) und `MAIL_TO`. Starten: `gh workflow run mail.yml -f betreff=... -f text=...`

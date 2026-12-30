@@ -5,7 +5,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -31,7 +30,9 @@ public final class Dateien {
             while (true) {
                 int n = fill(in, x);
                 int m = fill(other, y);
-                if (n != m || !Arrays.equals(x, 0, n, y, 0, m)) return false;
+                if (n != m) return false;
+                // Arrays.equals mit Bereich gibt es erst ab Android 13
+                for (int i = 0; i < n; i++) if (x[i] != y[i]) return false;
                 if (n < x.length) return true;
             }
         }

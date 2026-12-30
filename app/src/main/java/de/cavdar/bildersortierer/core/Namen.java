@@ -19,7 +19,8 @@ public final class Namen {
     public static final int AUTO = 0;
 
     private static final Pattern MARKS = Pattern.compile("\\p{M}");
-    private static final Pattern SPACES = Pattern.compile("(?U)\\s+");
+    private static final Pattern SPACES = // Android nutzt die ICU-Regex: Flags wie (?U) gibt es dort nicht
+            Pattern.compile("[\\s\\p{Z}]+");
     private static final Pattern EXTENSION = Pattern.compile("\\.[^.]+$");
     private static final Pattern SPLIT = Pattern.compile("[^\\p{L}\\p{N}\\p{M}'’]+");
     private static final Pattern HASH = Pattern.compile("\\p{L}\\d+\\p{L}+\\d");

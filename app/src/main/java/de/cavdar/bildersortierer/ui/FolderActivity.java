@@ -1,6 +1,7 @@
 package de.cavdar.bildersortierer.ui;
 
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.os.Environment;
 import android.widget.ArrayAdapter;
@@ -9,6 +10,7 @@ import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.WindowCompat;
 
 import de.cavdar.bildersortierer.R;
 
@@ -32,6 +34,10 @@ public class FolderActivity extends AppCompatActivity {
         super.onCreate(state);
         setContentView(R.layout.activity_folder);
         Ui.insets(findViewById(R.id.root));
+        // sonst sind Uhr und Akku im hellen Modus weiß auf hellem Grund
+        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        WindowCompat.getInsetsController(getWindow(), findViewById(R.id.root)).setAppearanceLightStatusBars(!night);
         String path = state != null ? state.getString(PATH) : getIntent().getStringExtra(PATH);
         dir = path == null ? storage : new File(path);
         if (!dir.isDirectory() || !(dir.equals(storage) || dir.getPath().startsWith(storage.getPath() + "/"))) {

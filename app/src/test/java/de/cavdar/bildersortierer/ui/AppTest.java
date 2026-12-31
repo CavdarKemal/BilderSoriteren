@@ -67,6 +67,14 @@ public class AppTest {
         assertTrue("Arbeit nicht fertig", !store.busy);
     }
 
+    private static void waitFor(WunschPost post) throws InterruptedException {
+        for (int i = 0; i < 500 && post.sending; i++) {
+            Thread.sleep(10);
+            shadowOf(Looper.getMainLooper()).idle();
+        }
+        assertTrue(!post.sending);
+    }
+
     private static RecyclerView laidOut(MainActivity a) {
         shadowOf(Looper.getMainLooper()).idle();
         View root = a.findViewById(R.id.root);
@@ -192,7 +200,7 @@ public class AppTest {
         // Menü, Startkarten, Über und Anleitung
         a.findViewById(R.id.navStart).performClick();
         laidOut(a);
-        assertEquals(5, ((ViewGroup) a.findViewById(R.id.cards)).getChildCount());
+        assertEquals(6, ((ViewGroup) a.findViewById(R.id.cards)).getChildCount());
         a.findViewById(R.id.about).performClick();
         Intent about = shadowOf(app).getNextStartedActivity();
         ActivityController<InfoActivity> info = Robolectric.buildActivity(InfoActivity.class, about).setup();
@@ -202,21 +210,70 @@ public class AppTest {
         info = Robolectric.buildActivity(InfoActivity.class, help).setup();
         assertEquals(View.VISIBLE, info.get().findViewById(R.id.helpPage).getVisibility());
 
-        // Wunschliste: speichern, Senden öffnet nur den Browser, nach neuem Start noch da
+        // Wunschliste: ein Tipp sendet, ohne Netz bleibt der Wunsch vorgemerkt
+        WunschPost.url = "http://127.0.0.1:1/"; // nichts hört dort: wie ohne Netz
+        app.getSharedPreferences("wunsch", 0).edit().putString("kennwort", "test").apply();
         a.findViewById(R.id.navWishes).performClick();
         Intent wish = shadowOf(app).getNextStartedActivity();
         ActivityController<WunschActivity> w = Robolectric.buildActivity(WunschActivity.class, wish).setup();
         ((android.widget.EditText) w.get().findViewById(R.id.wishText)).setText("Bitte Videos & Töne\nzweite Zeile");
         w.get().findViewById(R.id.wishSave).performClick();
         assertEquals("Offen (1)", ((android.widget.TextView) w.get().findViewById(R.id.filterOpen)).getText().toString());
+        WunschPost post = WunschPost.get(app);
+        waitFor(post);
+        assertEquals("Keine Verbindung", post.problem);
+        assertTrue(post.wishes.list.get(0).queued);
+
+        // mit Server: derselbe Wunsch geht beim nächsten Versuch raus
+        List<String> received = new ArrayList<>();
+        java.net.ServerSocket server = new java.net.ServerSocket(0);
+        Thread answer = new Thread(() -> {
+            try (java.net.Socket socket = server.accept()) {
+                java.io.InputStream in = socket.getInputStream();
+                StringBuilder request = new StringBuilder();
+                byte[] part = new byte[4096];
+                for (int n; request.indexOf("\"platform\"") < 0 && (n = in.read(part)) > 0; ) {
+                    request.append(new String(part, 0, n, "UTF-8"));
+                }
+                received.add(request.toString());
+                socket.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Length: 22\r\nConnection: close\r\n\r\n"
+                        + "{\"ok\":true,\"number\":4}").getBytes());
+            } catch (java.io.IOException x) {
+                received.add(x.toString());
+            }
+        });
+        answer.start();
+        WunschPost.url = "http://127.0.0.1:" + server.getLocalPort() + "/";
+        post.flush();
+        waitFor(post);
+        server.close();
+        assertEquals(1, received.size());
+        assertTrue(received.get(0), received.get(0).contains("Bearer test"));
         w.pause().stop().destroy();
         de.cavdar.bildersortierer.core.Wuensche saved =
                 new de.cavdar.bildersortierer.core.Wuensche(new File(app.getFilesDir(), "wuensche.json"));
         assertEquals(1, saved.list.size());
-        android.net.Uri issue = WunschActivity.issue(saved.list.get(0));
-        assertEquals("github.com", issue.getHost());
-        assertEquals("Wunsch: Bitte Videos & Töne", issue.getQueryParameter("title"));
-        assertEquals(0, saved.list.get(0).sent);
+        assertEquals(4, saved.list.get(0).number);
+        assertTrue(!saved.list.get(0).queued && saved.list.get(0).delivered > 0);
+
+        // jedes Aussehen lässt sich aufbauen
+        for (int look = 0; look < Ui.LOOKS.length; look++) {
+            app.getSharedPreferences("einstellungen", 0).edit().putInt("look", look).apply();
+            ActivityController<MainActivity> l = Robolectric.buildActivity(MainActivity.class).setup();
+            laidOut(l.get());
+            l.pause().stop().destroy();
+        }
+
+        // ähnliche Bilder: nichts ist vorab markiert
+        File like = new File(Environment.getExternalStorageDirectory(), "Aehnlich");
+        Testbilder.write(like, "gross.png", 1);
+        Testbilder.write(like, "gleich.png", 1);
+        store.setFolder(like);
+        runJob(store);
+        store.setThreshold(90);
+        store.findDups();
+        runJob(store);
+        assertEquals(1, store.dups.size());
 
         store.viewerList = store.live();
         ActivityController<ViewerActivity> viewer = Robolectric.buildActivity(ViewerActivity.class).setup();

@@ -67,9 +67,44 @@ const WEB = __dirname;
   await page.click('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
   assert.deepStrictEqual(await tree(), before); console.log('Kopierweg ok');
 
-  // Wünsche
+  // Ähnliche Bilder: verkleinerte Fassung wird gefunden, nichts ist vorab markiert
+  await page.evaluate(async () => {
+    const top = await navigator.storage.getDirectory(), d = await top.getDirectoryHandle('foto', { create: true });
+    for (const [name, size, hue] of [['gross.png', 600, 0], ['klein.png', 200, 0], ['anders.png', 600, 1]]) {
+      const c = new OffscreenCanvas(size, size), g = c.getContext('2d');
+      g.fillStyle = hue ? '#123a8a' : '#d8c090'; g.fillRect(0, 0, size, size);
+      for (let i = 0; i < 9; i++) { g.fillStyle = `hsl(${(i * 47 + hue * 180) % 360} 70% ${30 + i * 6}%)`;
+        g.beginPath(); g.arc(size * ((i * (hue ? .23 : .37)) % 1), size * ((i * (hue ? .61 : .53)) % 1), size * .14, 0, 7); g.fill(); }
+      const w = await (await d.getFileHandle(name, { create: true })).createWritable(); await w.write(await c.convertToBlob()); await w.close();
+    }
+    pickQueue.push('foto');
+  });
+  await page.click('#open2'); await idle(); await page.click('#navDups');
+  await page.fill('#likeness', '90'); await page.dispatchEvent('#likeness', 'change');
+  await page.click('text=In diesem Ordner suchen'); await page.waitForSelector('text=2 ähnliche Bilder'); await idle();
+  assert.strictEqual(await page.locator('text=überzählige verschieben').count(), 0, 'nichts vorab markiert');
+  await page.locator('.keep').nth(1).click(); await page.waitForSelector('text=1 überzählige verschieben');
+  await page.locator('.keep').nth(0).click(); assert.match(await page.textContent('#msg'), /Ein Bild muss bleiben/);
+  console.log('Ähnlich ok');
+
+  // Aussehen bleibt nach Neuladen
+  await page.click('#navSettings'); await page.click('#looks >> text=Blau'); await page.screenshot({ path: path.join(require('os').tmpdir(), 'blau.png') });
+  await page.click('#settings [data-close]'); await page.reload(); await mockAgain();
+  assert.strictEqual(await page.getAttribute('html', 'data-look'), '2');
+
+  // Wünsche: ein Klick sendet (Server hier nachgestellt), ohne Netz bleibt er vorgemerkt
+  const sent = [];
+  await context.route('https://bildersortierer-wunsch.kemal-a67.workers.dev/**', r => r.abort());
+  await page.evaluate(() => localStorage.setItem('bs-kennwort', 'test'));
   await page.click('#navWishes'); await page.fill('#wishText', 'Bitte <b>Videos</b> & Töne'); await page.click('#wishSave');
+  await page.waitForSelector('text=Der Wunsch bleibt vorgemerkt'); 
   assert.match(await page.textContent('#wishFilter'), /Offen \(1\)/); assert.match(await page.textContent('#wishList'), /<b>Videos<\/b> & Töne/);
+  await context.unroute('https://bildersortierer-wunsch.kemal-a67.workers.dev/**');
+  await context.route('https://bildersortierer-wunsch.kemal-a67.workers.dev/**', r => { if (r.request().method() === 'POST') sent.push(r.request().postDataJSON());
+    r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: '{"ok":true,"number":5}' }); });
+  await page.click('text=✉️ Senden >> nth=-1'); await page.waitForSelector('text=gesendet');
+  assert.strictEqual(sent.length, 1); assert.strictEqual(sent[0].platform, 'Web');
+  errors.splice(0, errors.length, ...errors.filter(e => !/ERR_FAILED/.test(e)));
   await page.screenshot({ path: path.join(require('os').tmpdir(), 'wishes.png') }); await page.click('#wishes [data-close]');
   await page.click('#navStart'); await page.screenshot({ path: path.join(require('os').tmpdir(), 'start.png') });
   assert.deepStrictEqual(errors, []); console.log('Alles ok');

@@ -29,6 +29,7 @@ public class ViewerActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle state) {
+        Ui.look(this);
         super.onCreate(state);
         List<Bild> list = Store.get(this).viewerList;
         if (list.isEmpty()) { // Prozess wurde neu gestartet

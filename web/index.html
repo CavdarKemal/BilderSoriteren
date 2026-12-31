@@ -14,6 +14,22 @@
   --bg:#1b1510; --panel:#261e17; --tile:#342a20; --line:#47392b; --ink:#f1e8dc; --soft:#b6a48e;
   --mark:#e0a060; --on-mark:#251405; --ok:#7fca97; --head:#3d2410; --head-ink:#f1ddc2;
 }}
+/* Die wählbaren Aussehen; "klassisch" sind die Farben oben und folgt dem System */
+:root[data-look="1"]{color-scheme:dark;
+  --bg:#1b1510; --panel:#261e17; --tile:#342a20; --line:#47392b; --ink:#f1e8dc; --soft:#b6a48e;
+  --mark:#e0a060; --on-mark:#251405; --ok:#7fca97; --head:#3d2410; --head-ink:#f1ddc2}
+:root[data-look="2"]{
+  --bg:#f2f6fb; --panel:#fff; --tile:#e3ecf7; --line:#c9d8ea; --ink:#1b2430; --soft:#53657c;
+  --mark:#1557a0; --on-mark:#fff; --ok:#157a5b; --head:#0f457f; --head-ink:#e3ecf7}
+:root[data-look="3"]{
+  --bg:#fff; --panel:#fff; --tile:#eee; --line:#000; --ink:#000; --soft:#222;
+  --mark:#000; --on-mark:#fff; --ok:#005a2b; --head:#000; --head-ink:#fff}
+@media (prefers-color-scheme:dark){
+  :root[data-look="2"]{--bg:#10151c; --panel:#182029; --tile:#222d3a; --line:#35465a; --ink:#e5ecf5; --soft:#9fb1c7;
+    --mark:#86b8f0; --on-mark:#06233f; --ok:#7fca97; --head:#163a5f; --head-ink:#e5ecf5}
+  :root[data-look="3"]{--bg:#000; --panel:#000; --tile:#1a1a1a; --line:#fff; --ink:#fff; --soft:#f0f0f0;
+    --mark:#ffd600; --on-mark:#000; --ok:#6cff9e; --head:#000; --head-ink:#fff}
+}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
@@ -122,7 +138,7 @@ dialog .row{justify-content:flex-end}
 </head>
 <body>
 <header>
-  <h1>Bilder-Sortierer <small>Web 1.0</small></h1>
+  <h1>Bilder-Sortierer <small>Web 1.1</small></h1>
   <nav>
     <button id="navStart">Start</button>
     <button id="navGroups">🖼 Gruppen</button>
@@ -130,6 +146,7 @@ dialog .row{justify-content:flex-end}
     <button id="undo" disabled>↩ Rückgängig</button>
     <button id="navHelp">📖 Anleitung</button>
     <button id="navWishes">💬 Wünsche</button>
+    <button id="navSettings">⚙️ Einstellungen</button>
     <button id="navAbout">Über</button>
   </nav>
   <div id="folder"></div>
@@ -204,7 +221,7 @@ dialog .row{justify-content:flex-end}
   <p><b>1. Ordner wählen.</b> Mit „Unterordner einbeziehen“ werden auch die Unterordner gelesen. Der Browser fragt, ob die Seite den Ordner ändern darf.</p>
   <p><b>2. Gruppen prüfen und korrigieren.</b> Umbenennen, auflösen, Bilder ankreuzen und „Zuordnen“. Eigene Namen haben Vorrang.</p>
   <p><b>3. Verschieben.</b> Vorher siehst du Anzahl und Ziel.</p>
-  <p><b>4. Duplikate.</b> In diesem Ordner oder im Vergleich mit einem zweiten. Die überzähligen kommen nach „_Duplikate“.</p>
+  <p><b>4. Duplikate.</b> In diesem Ordner oder im Vergleich mit einem zweiten. Die überzähligen kommen nach „_Duplikate“. Mit dem Regler „Ähnlichkeit“ findest du auch ähnlich aussehende Bilder; dort markierst du selbst, was weg soll.</p>
   <p><b>5. Zusammenführen.</b> Gleicher Name, anderer Inhalt: umbenannt. Gleicher Name, gleicher Inhalt: eine Datei bleibt, die zweite wird gelöscht. Versteckte Dateien bleiben liegen.</p>
   <p><b>6. Rückgängig.</b> Geht auch noch, nachdem du den Browser geschlossen hast. Browserdaten nicht löschen, dort liegt das Protokoll.</p>
   <p>Muss der Browser eine Datei kopieren statt umzubenennen, trägt sie danach das heutige Datum. Die Angaben im Bild selbst (EXIF) bleiben.</p>
@@ -217,11 +234,20 @@ dialog .row{justify-content:flex-end}
   <p style="clear:both">Auch von Kemal: <a href="https://baglamaturkuler.kemal-a67.workers.dev/" target="_blank" rel="noopener">🎵 Bağlama</a> · <a href="https://namaz-tutor.kemal-a67.workers.dev/" target="_blank" rel="noopener">🕌 Namaz Tutor</a></p>
   <div class="row"><button data-close class="main">Schließen</button></div>
 </dialog>
+<dialog id="settings" class="page">
+  <h2>⚙️ Einstellungen</h2>
+  <p><b>Aussehen</b></p>
+  <div class="row" id="looks"></div>
+  <p style="margin-top:14px"><b>Wunsch-Kennwort</b></p>
+  <div class="row"><button id="password">Kennwort eingeben</button></div>
+  <div class="row" style="margin-top:14px"><button data-close class="main">Schließen</button></div>
+</dialog>
 <dialog id="wishes" class="page">
   <h2>💬 Wünsche</h2>
-  <p>Die Liste bleibt in diesem Browser, bis du einen Wunsch selbst an GitHub sendest. Das Projekt dort ist öffentlich.</p>
+  <p>Ein Klick auf „Senden“ genügt. Übertragen werden nur Text und Version, nie Bilder oder Dateinamen. Schreib nichts Privates hinein: Wünsche können öffentlich auf GitHub erscheinen.</p>
+  <p id="wishProblem" hidden></p>
   <textarea id="wishText" maxlength="1500" placeholder="Dein Änderungswunsch …" aria-label="Wunsch"></textarea>
-  <div class="row"><button class="main" id="wishSave">Wunsch speichern</button><button id="wishCancel" hidden>Abbrechen</button></div>
+  <div class="row"><button class="main" id="wishSave">✉️ Senden</button><button id="wishCancel" hidden>Abbrechen</button></div>
   <div class="row" id="wishFilter" style="margin-top:14px"></div>
   <div id="wishList"></div>
   <div class="row" style="margin-top:14px"><button data-close>Schließen</button></div>
@@ -675,6 +701,44 @@ $("#mergeGo").onclick=async()=>{
   if(r&&r.moved){const text=$("#msg span").textContent; root=r.merged; view="groups"; await scan(); say(text+`\n„${plan.target}“ ist jetzt der gewählte Ordner.`)}
 };
 
+/* ---------- Ähnliche Bilder: Helligkeitsverlauf (256 Bit) und grobe Farben ---------- */
+let threshold=Math.min(100,Math.max(70,+localStorage.getItem("bs-aehnlich")||100));
+function printOf(px,w,h){
+  const avg=(x,y,cols,rows)=>{
+    const l=Math.min(w-1,Math.floor(x*w/cols)), r=Math.max(l+1,Math.floor((x+1)*w/cols)), t=Math.min(h-1,Math.floor(y*h/rows)), b=Math.max(t+1,Math.floor((y+1)*h/rows));
+    const c=[0,0,0]; for(let j=t;j<b;j++) for(let i=l;i<r;i++) for(let k=0;k<3;k++) c[k]+=px[(j*w+i)*4+k];
+    return c.map(v=>Math.floor(v/((r-l)*(b-t))));
+  };
+  const bits=[], colors=[];
+  for(let y=0;y<16;y++){const line=[]; for(let x=0;x<17;x++){const [r,g,b]=avg(x,y,17,16); line.push(Math.floor((r*299+g*587+b*114)/1000))} for(let x=0;x<16;x++) bits.push(line[x+1]-line[x]>2)}
+  for(let y=0;y<8;y++) for(let x=0;x<8;x++) colors.push(...avg(x,y,8,8));
+  return {bits,colors};
+}
+function percent(a,b){
+  let diff=0, off=0; for(let i=0;i<256;i++) if(a.bits[i]!==b.bits[i]) diff++; for(let i=0;i<192;i++) off+=Math.abs(a.colors[i]-b.colors[i]);
+  return Math.min(100-Math.round(diff*100/256),100-Math.round(off*100/(192*255)));
+}
+async function readPrint(f){
+  const bmp=await createImageBitmap(f), k=Math.min(1,256/Math.max(bmp.width,bmp.height)), w=Math.max(1,Math.round(bmp.width*k)), h=Math.max(1,Math.round(bmp.height*k));
+  const g=new OffscreenCanvas(w,h).getContext("2d",{willReadFrequently:true}); g.imageSmoothingQuality="high"; g.drawImage(bmp,0,0,w,h);
+  const out={...printOf(g.getImageData(0,0,w,h).data,w,h),pixels:bmp.width*bmp.height}; bmp.close(); return out;
+}
+/* Jedes Bild wird mit dem größten seiner Gruppe verglichen, so entstehen keine Ketten. */
+async function similarSets(list,two,step,errs){
+  const all=[]; let i=0;
+  for(const e of list){ if(stopFlag) return []; step(0,`Vergleichen: ${++i} von ${list.length}`); try{const f=await e.handle.getFile(); all.push({e,f,p:await readPrint(f)})}catch{errs.push(e.name)} }
+  all.sort((a,b)=>b.p.pixels-a.p.pixels||b.f.size-a.f.size);
+  const groups=[], sets=[];
+  for(const x of all){const g=groups.find(g=>percent(g[0].p,x.p)>=threshold); g?g.push(x):groups.push([x])}
+  for(const g of groups){
+    const es=g.map(x=>x.e); if(es.length<2||(two&&!(es.some(e=>e.second)&&es.some(e=>!e.second)))) continue;
+    let same=true; for(const x of g.slice(1)) same=same&&x.f.size===g[0].f.size&&await sameBytes(g[0].f,x.f);
+    sets.push(same?{es,size:g[0].f.size,keep:es.find(e=>!e.second)||es[0]}:{es,similar:true,remove:new Set(),sizes:new Map(g.map(x=>[x.e,x.f.size]))});
+  }
+  return sets;
+}
+const removes=(s,e)=>s.similar?s.remove.has(e):e!==s.keep;
+
 /* ---------- Duplikate ---------- */
 const kb=n=>n<1048576?Math.max(1,Math.round(n/1024))+" KB":(n/1048576).toLocaleString("de",{maximumFractionDigits:1})+" MB";
 async function findDups(other){
@@ -684,7 +748,8 @@ async function findDups(other){
     entries=entries.filter(e=>!e.second); compared=!!two; root2=two;
     if(two){const extra=await walkImages(two,step,true); entries=entries.concat(extra); list=list.concat(extra)}
     const sizes=new Map(), sets=[], errs=[]; let i=0;
-    for(const e of list){ if(stopFlag) break; try{const f=await e.handle.getFile(); if(!sizes.has(f.size)) sizes.set(f.size,[]); sizes.get(f.size).push({e,f})}catch{errs.push(e.name)} }
+    if(threshold<100) sets.push(...await similarSets(list,two,step,errs));
+    else for(const e of list){ if(stopFlag) break; try{const f=await e.handle.getFile(); if(!sizes.has(f.size)) sizes.set(f.size,[]); sizes.get(f.size).push({e,f})}catch{errs.push(e.name)} }
     for(const [size,b] of sizes){
       const classes=[];
       for(const x of b){
@@ -710,19 +775,27 @@ $("#cardCompare").onclick=async()=>{await pick(); if(root){view="dups";render()}
 function renderDups(){
   const head=el("div",{className:"row head"}), main=$("#main"), top=main.scrollTop;
   const sets=(dupSets||[]).map(s=>({s,es:s.es.filter(e=>!e.trashed)})).filter(x=>x.es.length>1);
-  const extra=sets.flatMap(x=>x.es.filter(e=>e!==x.s.keep));
+  const extra=sets.flatMap(x=>x.es.filter(e=>removes(x.s,e))), similar=sets.some(x=>x.s.similar);
   const act=el("div",{className:"row"},el("button",{className:"act"+(dupSets?"":" main"),textContent:dupSets?"In diesem Ordner neu suchen":"In diesem Ordner suchen",onclick:()=>findDups()}),el("button",{className:"act",textContent:"Mit zweitem Ordner vergleichen",onclick:compareWith}));
   if(extra.length) act.append(el("button",{className:"main act",textContent:`${extra.length} überzählige verschieben`,onclick:async()=>{
-    if(await ask(`${extra.length} überzählige ${extra.length===1?"Datei":"Dateien"} verschieben?`,`Ziel: der Ordner „${TRASH}“ im jeweiligen Ordner\nVon jedem Bild bleibt die markierte Datei liegen. Den Ordner löschst du selbst, wenn alles passt.`,"Verschieben")) await runMoves(extra.map(e=>({e,label:TRASH})),"Verschieben",true)}}));
-  head.append(el("h2",{textContent:dupSets?(sets.length?`${sets.length} ${sets.length===1?"Bild":"Bilder"} mehrfach vorhanden`:"Keine Duplikate"):"Duplikate"}),act);
-  main.replaceChildren(head);
-  if(!dupSets) main.append(el("p",{className:"soft",textContent:`Vergleicht ${live().length} Bilder Byte für Byte. Nur vollständig identische Dateien gelten als Duplikat, der Dateiname spielt keine Rolle.`}));
+    if(await ask(`${extra.length} überzählige ${extra.length===1?"Datei":"Dateien"} verschieben?`,`Ziel: der Ordner „${TRASH}“ im jeweiligen Ordner\nBei identischen Dateien bleibt die markierte liegen, bei ähnlichen Bildern geht nur, was du selbst markiert hast. Den Ordner löschst du selbst, wenn alles passt.`,"Verschieben")) await runMoves(extra.map(e=>({e,label:TRASH})),"Verschieben",true)}}));
+  head.append(el("h2",{textContent:!dupSets?"Duplikate":!sets.length?"Keine Duplikate":similar?`${sets.length} ${sets.length===1?"Gruppe":"Gruppen"} gleicher oder ähnlicher Bilder`:`${sets.length} ${sets.length===1?"Bild":"Bilder"} mehrfach vorhanden`}),act);
+  const value=el("span"), label=v=>value.textContent=v>=100?"100 %: nur exakt gleiche Dateien":v+" %: auch ähnlich aussehende Bilder";
+  const slider=el("input",{type:"range",id:"likeness",min:70,max:100,value:threshold,ariaLabel:"Ähnlichkeit",oninput:()=>label(+slider.value),
+    onchange:()=>{threshold=+slider.value;localStorage.setItem("bs-aehnlich",threshold);dupSets=null;compared=false;entries=entries.filter(e=>!e.second);render()}});
+  label(threshold);
+  main.replaceChildren(head,el("label",{className:"row"},"Ähnlichkeit",slider,value));
+  if(!dupSets) main.append(el("p",{className:"soft",textContent:threshold>=100?`Vergleicht ${live().length} Bilder Byte für Byte. Nur vollständig identische Dateien gelten als Duplikat, der Dateiname spielt keine Rolle.`:`Sucht unter ${live().length} Bildern auch solche, die sich zu mindestens ${threshold} % ähnlich sehen. Bei ähnlichen Bildern ist nichts vorab markiert.`}));
   else if(!sets.length) main.append(el("p",{className:"soft",textContent:"Alle Dateien unterscheiden sich im Inhalt."}));
   for(const {s,es} of sets){
     const grid=el("div",{className:"grid"});
-    for(const e of es){const k=e===s.keep, b=el("button",{className:"keep act",textContent:k?"✓ Bleibt":"Diese behalten",onclick:()=>{s.keep=e;render()}}); b.setAttribute("aria-pressed",k);
-      grid.append(el("div",{className:"tile"},picture(e,es),el("div",{className:"cap",textContent:e.name}),el("div",{className:"cap soft",textContent:where(e)}),b))}
-    main.append(el("section",{className:"set"},el("p",{className:"soft",textContent:`${es.length} identische Dateien, je ${kb(s.size)}`}),grid));
+    for(const e of es){
+      const marked=s.similar?s.remove.has(e):e===s.keep;
+      const b=el("button",{className:"keep act",textContent:s.similar?(marked?"✓ Entfernen":"Entfernen"):(marked?"✓ Bleibt":"Diese behalten"),onclick:()=>{
+        if(!s.similar) s.keep=e; else if(!s.remove.delete(e)){ if(es.filter(o=>!s.remove.has(o)).length>1) s.remove.add(e); else say("Ein Bild muss bleiben.") }
+        render()}}); b.setAttribute("aria-pressed",marked);
+      grid.append(el("div",{className:"tile"},picture(e,es),el("div",{className:"cap",textContent:e.name}),el("div",{className:"cap soft",textContent:where(e)+(s.similar?" · "+kb(s.sizes.get(e)):"")}),b))}
+    main.append(el("section",{className:"set"},el("p",{className:"soft",textContent:s.similar?`${es.length} ähnliche Bilder`:`${es.length} identische Dateien, je ${kb(s.size)}`}),grid));
   }
   main.scrollTop=top;
 }
@@ -733,29 +806,54 @@ $("#navHelp").onclick=()=>$("#help").showModal(); $("#navAbout").onclick=()=>$("
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
 
 /* ---------- Wünsche ---------- */
-const ISSUES="https://github.com/CavdarKemal/BilderSoriteren/issues/new";
 let wishes=[], wishFilter="offen", editing=0;
 try{wishes=JSON.parse(localStorage.getItem("bs-wuensche")||"[]")}catch{}
 const saveWishes=()=>localStorage.setItem("bs-wuensche",JSON.stringify(wishes));
 const day=ms=>new Date(ms).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"});
-function issueUrl(w){
-  const first=w.text.split("\n")[0];
-  return ISSUES+"?"+new URLSearchParams({title:"Wunsch: "+(first.length>60?first.slice(0,60)+"…":first),body:w.text+"\n\nBilder-Sortierer "+w.version+" · Browser"});
+/* Ein Klick: vormerken und abschicken. Was nicht rausgeht, wird später erneut versucht. */
+const WISH_URL="https://bildersortierer-wunsch.kemal-a67.workers.dev";
+let sending=false, problem="";
+const password=()=>localStorage.getItem("bs-kennwort")||"";
+function askPassword(){
+  const p=(prompt("Wunsch-Kennwort (einmalig):")||"").trim().toLowerCase();
+  if(p) localStorage.setItem("bs-kennwort",p);
+  return p;
+}
+async function flush(){
+  if(sending||!password()) return;
+  sending=true;
+  try{
+    for(let w;(w=[...wishes].reverse().find(w=>w.queued));){
+      const text=w.text;
+      const r=await fetch(WISH_URL,{method:"POST",headers:{Authorization:"Bearer "+password(),"Content-Type":"application/json"},body:JSON.stringify({id:String(w.id),text,version:w.version,platform:"Web"})});
+      if(r.status===401){localStorage.removeItem("bs-kennwort");problem="Das Kennwort ist falsch.";break}
+      const a=r.ok&&await r.json(); if(!a||!a.ok){problem="Server meldet Fehler "+r.status;break}
+      problem="";
+      if(w.text===text){w.queued=false;w.delivered=Date.now();w.number=a.number||0;saveWishes()}
+    }
+  }catch{problem="Keine Verbindung"}
+  sending=false; renderWishes();
+}
+function send(w){
+  w.queued=true; problem=""; saveWishes();
+  if(password()||askPassword()) flush();
+  renderWishes();
 }
 function endEdit(){editing=0;$("#wishText").value="";renderWishes()}
 function renderWishes(){
   const names={offen:"Offen",erledigt:"Erledigt",alle:"Alle"}, fits=(w,f)=>f==="alle"||(f==="erledigt")===!!w.done;
   $("#wishFilter").replaceChildren(...Object.keys(names).map(f=>el("button",{className:f===wishFilter?"main":"",textContent:`${names[f]} (${wishes.filter(w=>fits(w,f)).length})`,onclick:()=>{wishFilter=f;renderWishes()}})));
-  $("#wishSave").textContent=editing?"Änderung speichern":"Wunsch speichern"; $("#wishCancel").hidden=!editing;
+  $("#wishSave").textContent=editing?"Änderung speichern":"✉️ Senden";
+  $("#wishProblem").textContent=problem&&problem+" Der Wunsch bleibt vorgemerkt."; $("#wishProblem").hidden=!problem; $("#wishCancel").hidden=!editing;
   const act=(label,fn)=>el("button",{textContent:label,onclick:fn});
   const cards=wishes.filter(w=>fits(w,wishFilter)).map(w=>el("div",{className:"wish"},
-    el("div",{className:"soft",textContent:`${day(w.created)} · ${w.version}${w.sent?" · an GitHub geöffnet "+day(w.sent):""}`}),
+    el("div",{className:"soft",textContent:`${day(w.created)} · ${w.version}${w.delivered?" · gesendet "+day(w.delivered)+(w.number?" (#"+w.number+")":""):w.queued?" · noch nicht gesendet":""}`}),
     el("p",{textContent:w.text}),
     el("div",{className:"row"},el("strong",{textContent:w.done?`✓ erledigt${w.doneVersion?" in "+w.doneVersion:""}`:"offen"}),
       ...(w.done?[act("↺ Wieder offen",()=>{w.done=0;saveWishes();renderWishes()})]:[
         act("✓ Erledigt",()=>{const v=prompt("Erledigt in Version",w.version);if(v===null)return;w.done=Date.now();w.doneVersion=v.trim();saveWishes();if(editing===w.id)endEdit();else renderWishes()}),
         act("✏️ Ändern",()=>{editing=w.id;$("#wishText").value=w.text;renderWishes();$("#wishText").focus()}),
-        act("✉️ Senden",()=>{if(!confirm("Als GitHub-Issue öffnen? Das Projekt ist öffentlich, jeder kann den Text lesen.\n\n"+w.text))return;open(issueUrl(w),"_blank","noopener");w.sent=Date.now();saveWishes();renderWishes()})]),
+        ...(w.delivered?[]:[act("✉️ Senden",()=>send(w))])]),
       act("🗑 Entfernen",()=>{if(!confirm("Diesen Wunsch entfernen? Das lässt sich nicht rückgängig machen.\n\n"+w.text))return;wishes=wishes.filter(x=>x!==w);saveWishes();if(editing===w.id)endEdit();else renderWishes()}))));
   $("#wishList").replaceChildren(...(cards.length?cards:[el("p",{className:"soft",textContent:wishFilter==="offen"?"Keine offenen Wünsche. 🎉":"Keine Einträge."})]));
 }
@@ -764,9 +862,21 @@ $("#wishCancel").onclick=endEdit;
 $("#wishSave").onclick=()=>{
   const text=$("#wishText").value.trim(); if(text.length<3){$("#wishText").focus();return}
   const old=wishes.find(w=>w.id===editing);
-  if(old) old.text=text; else {wishes.unshift({id:Date.now(),created:Date.now(),version:"Web 1.0",text}); wishFilter="offen"}
-  saveWishes(); endEdit();
+  if(old){ if(old.text!==text){old.text=text; old.delivered=0; old.number=0} saveWishes(); endEdit(); return }
+  const w={id:Date.now(),created:Date.now(),version:"Web 1.1",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
 };
+addEventListener("online",flush); flush();
+
+/* ---------- Einstellungen ---------- */
+const LOOKS=["Klassisch","Dunkel","Blau","Kontrast"];
+const look=()=>+localStorage.getItem("bs-look")||0;
+function applyLook(){
+  document.documentElement.dataset.look=look();
+  $("#looks").replaceChildren(...LOOKS.map((name,i)=>el("button",{className:i===look()?"main":"",textContent:name,onclick:()=>{localStorage.setItem("bs-look",i);applyLook()}})));
+}
+applyLook();
+$("#navSettings").onclick=()=>$("#settings").showModal();
+$("#password").onclick=()=>{if(askPassword()) flush()};
 
 addEventListener("beforeunload",e=>{if(busy) e.preventDefault()});
 </script>

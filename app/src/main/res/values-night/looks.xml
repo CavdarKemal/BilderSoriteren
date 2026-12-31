@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="blau_bg">#10151C</color>
+    <color name="blau_panel">#182029</color>
+    <color name="blau_tile">#222D3A</color>
+    <color name="blau_line">#35465A</color>
+    <color name="blau_ink">#E5ECF5</color>
+    <color name="blau_soft">#9FB1C7</color>
+    <color name="blau_mark">#86B8F0</color>
+    <color name="blau_on_mark">#06233F</color>
+    <color name="blau_title">#A9CCF4</color>
+    <color name="blau_ok">#7FCA97</color>
+    <color name="blau_head_top">#163A5F</color>
+    <color name="blau_head_bottom">#0F2942</color>
+    <color name="kontrast_bg">#000000</color>
+    <color name="kontrast_panel">#000000</color>
+    <color name="kontrast_tile">#1A1A1A</color>
+    <color name="kontrast_line">#FFFFFF</color>
+    <color name="kontrast_ink">#FFFFFF</color>
+    <color name="kontrast_soft">#F0F0F0</color>
+    <color name="kontrast_mark">#FFD600</color>
+    <color name="kontrast_on_mark">#000000</color>
+    <color name="kontrast_title">#FFD600</color>
+    <color name="kontrast_ok">#6CFF9E</color>
+    <color name="kontrast_head_top">#000000</color>
+    <color name="kontrast_head_bottom">#000000</color>
+</resources>

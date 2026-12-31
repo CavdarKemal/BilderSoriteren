@@ -1,0 +1,11 @@
+# Deploy:  npx wrangler deploy          (aus diesem Ordner)
+# Secrets: npx wrangler secret put WUNSCH_KENNWORT   (Kennwort, das man einmal in der App eingibt)
+#          npx wrangler secret put GITHUB_TOKEN      (optional: fine-grained PAT nur für dieses Repo, Issues: Read/Write)
+name = "bildersortierer-wunsch"
+main = "src/index.js"
+compatibility_date = "2026-12-08"
+preview_urls = false
+
+[[kv_namespaces]]
+binding = "WUENSCHE"
+id = "5bfa56ef866949219577d85d69de3b40"

@@ -18,6 +18,7 @@ public class InfoActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle state) {
+        Ui.look(this);
         super.onCreate(state);
         setContentView(R.layout.activity_info);
         Ui.header(this);

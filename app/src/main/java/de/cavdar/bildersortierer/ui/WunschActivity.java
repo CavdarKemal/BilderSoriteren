@@ -1,9 +1,7 @@
 package de.cavdar.bildersortierer.ui;
 
-import android.content.ActivityNotFoundException;
-import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
+import android.text.InputType;
 import android.text.format.DateFormat;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,23 +15,20 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-import java.io.File;
 import java.io.IOException;
 import java.util.Date;
+import java.util.Locale;
 
 import de.cavdar.bildersortierer.R;
 import de.cavdar.bildersortierer.core.Wuensche;
 
-/**
- * Wunschliste wie bei Baglama, aber ohne Internet: die Wünsche liegen auf dem Gerät. "Senden" öffnet im
- * Browser ein ausgefülltes GitHub-Issue, abgeschickt wird es dort von Hand.
- */
+/** Wunschliste wie bei Baglama: schreiben, einmal "Senden" tippen, fertig. */
 public class WunschActivity extends AppCompatActivity {
-    static final String ISSUES = "https://github.com/CavdarKemal/BilderSoriteren/issues/new";
     private static final int OPEN = 0, DONE = 1, ALL = 2;
     private static final int[] FILTERS = {R.id.filterOpen, R.id.filterDone, R.id.filterAll};
     private static final String[] NAMES = {"Offen", "Erledigt", "Alle"};
 
+    private WunschPost post;
     private Wuensche wishes;
     private int filter = OPEN;
     /** Wunsch, dessen Text gerade im Eingabefeld geändert wird, 0 = neuer Wunsch */
@@ -42,6 +37,7 @@ public class WunschActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle state) {
+        Ui.look(this);
         super.onCreate(state);
         setContentView(R.layout.activity_wunsch);
         Ui.header(this);
@@ -49,7 +45,8 @@ public class WunschActivity extends AppCompatActivity {
         findViewById(R.id.about).setVisibility(View.GONE);
         findViewById(R.id.close).setOnClickListener(v -> finish());
         try {
-            wishes = new Wuensche(new File(getFilesDir(), "wuensche.json"));
+            post = WunschPost.get(this);
+            wishes = post.wishes;
         } catch (IOException x) {
             toast("Wunschliste nicht lesbar: " + x.getMessage());
             finish();
@@ -72,6 +69,21 @@ public class WunschActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (post == null) return;
+        post.listener = this::render;
+        post.flush();
+        render();
+    }
+
+    @Override
+    protected void onPause() {
+        if (post != null) post.listener = null;
+        super.onPause();
+    }
+
+    @Override
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         state.putInt("filter", filter);
@@ -87,10 +99,16 @@ public class WunschActivity extends AppCompatActivity {
         Wuensche.Wunsch old = wishes.find(editing);
         try {
             if (old == null) {
-                wishes.add(text, Ui.version(this), System.currentTimeMillis());
+                Wuensche.Wunsch added = wishes.add(text, Ui.version(this), System.currentTimeMillis());
                 filter = OPEN;
-            } else {
+                endEdit();
+                send(added);
+                return;
+            }
+            if (!old.text.equals(text)) {
                 old.text = text;
+                old.delivered = 0; // die neue Fassung ist noch nicht beim Server
+                old.number = 0;
                 wishes.save();
             }
         } catch (IOException x) {
@@ -108,7 +126,7 @@ public class WunschActivity extends AppCompatActivity {
 
     private void render() {
         boolean edit = wishes.find(editing) != null;
-        ((TextView) findViewById(R.id.wishSave)).setText(edit ? "Änderung speichern" : "Wunsch speichern");
+        ((TextView) findViewById(R.id.wishSave)).setText(edit ? "Änderung speichern" : "✉️ Senden");
         findViewById(R.id.wishCancel).setVisibility(edit ? View.VISIBLE : View.GONE);
 
         int[] count = new int[3];
@@ -122,6 +140,9 @@ public class WunschActivity extends AppCompatActivity {
             b.setSelected(i == filter);
             b.setTypeface(null, i == filter ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         }
+        TextView problem = findViewById(R.id.wishProblem);
+        problem.setText(post.problem == null ? "" : post.problem + ". Der Wunsch bleibt vorgemerkt.");
+        problem.setVisibility(post.problem == null ? View.GONE : View.VISIBLE);
         LinearLayout list = findViewById(R.id.wishList);
         list.removeAllViews();
         for (Wuensche.Wunsch w : wishes.list) {
@@ -130,7 +151,7 @@ public class WunschActivity extends AppCompatActivity {
         if (list.getChildCount() == 0) {
             TextView none = new TextView(this);
             none.setText(filter == OPEN ? "Keine offenen Wünsche. 🎉" : "Keine Einträge.");
-            none.setTextColor(getColor(R.color.soft));
+            none.setTextColor(Ui.color(this, R.attr.cSoft));
             list.addView(none);
         }
     }
@@ -138,7 +159,8 @@ public class WunschActivity extends AppCompatActivity {
     private View card(ViewGroup parent, Wuensche.Wunsch w) {
         View v = getLayoutInflater().inflate(R.layout.row_wunsch, parent, false);
         ((TextView) v.findViewById(R.id.wishHead)).setText(date(w.created) + " · App " + w.version
-                + (w.sent > 0 ? " · an GitHub geöffnet " + date(w.sent) : ""));
+                + (w.delivered > 0 ? " · gesendet " + date(w.delivered) + (w.number > 0 ? " (#" + w.number + ")" : "")
+                : w.queued ? " · noch nicht gesendet" : ""));
         ((TextView) v.findViewById(R.id.wishBody)).setText(w.text);
         ((TextView) v.findViewById(R.id.wishState)).setText(w.done
                 ? "✓ erledigt" + (w.doneVersion.isEmpty() ? "" : " in " + w.doneVersion) + " · " + date(w.doneAt)
@@ -158,7 +180,7 @@ public class WunschActivity extends AppCompatActivity {
                 input.setSelection(input.length());
                 render();
             });
-            action(actions, "✉️ Senden", () -> askSend(w));
+            if (w.delivered == 0) action(actions, "✉️ Senden", () -> send(w));
         }
         action(actions, "🗑 Entfernen", () -> askRemove(w));
         return v;
@@ -206,34 +228,32 @@ public class WunschActivity extends AppCompatActivity {
                 .show();
     }
 
-    private void askSend(Wuensche.Wunsch w) {
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("An GitHub senden?")
-                .setMessage("Der Browser öffnet ein ausgefülltes Issue, du schickst es dort mit „Create“ ab."
-                        + "\n\nDas Projekt ist öffentlich: jeder kann den Text lesen.\n\n„" + w.text + "“")
-                .setNegativeButton("Abbrechen", null)
-                .setPositiveButton("Im Browser öffnen", (d, i) -> send(w))
-                .show();
-    }
-
-    static Uri issue(Wuensche.Wunsch w) {
-        String first = w.text.split("\n", 2)[0];
-        if (first.length() > 60) first = first.substring(0, 60) + "…";
-        return Uri.parse(ISSUES).buildUpon()
-                .appendQueryParameter("title", "Wunsch: " + first)
-                .appendQueryParameter("body", w.text + "\n\nBilder-Sortierer " + w.version + " · Android")
-                .build();
-    }
-
+    /** Ein Tipp: vormerken und abschicken. Nur beim ersten Mal wird nach dem Kennwort gefragt. */
     private void send(Wuensche.Wunsch w) {
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, issue(w)));
-        } catch (ActivityNotFoundException x) {
-            toast("Kein Browser gefunden");
-            return;
-        }
-        w.sent = System.currentTimeMillis();
+        w.queued = true;
+        post.problem = null;
         store();
+        if (post.password().isEmpty()) askPassword(this, post, this::render);
+        else post.flush();
+        render();
+    }
+
+    static void askPassword(AppCompatActivity a, WunschPost post, Runnable then) {
+        EditText input = new EditText(a);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        input.setHint("xxxx-xxxx-xxxx");
+        new MaterialAlertDialogBuilder(a)
+                .setTitle("Wunsch-Kennwort")
+                .setMessage("Einmalig eingeben. Ohne Kennwort nimmt der Wunsch-Server nichts an.")
+                .setView(input)
+                .setNegativeButton("Später", null)
+                .setPositiveButton("Speichern", (d, i) -> {
+                    post.setPassword(input.getText().toString().toLowerCase(Locale.ROOT));
+                    post.flush();
+                    then.run();
+                })
+                .show();
     }
 
     private void store() {

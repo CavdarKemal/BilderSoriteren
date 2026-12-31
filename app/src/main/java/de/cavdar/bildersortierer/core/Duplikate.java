@@ -2,10 +2,13 @@ package de.cavdar.bildersortierer.core;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.regex.Pattern;
 
@@ -17,12 +20,25 @@ public final class Duplikate {
         public final List<Bild> files;
         public final long size;
         public Bild keep;
+        /** nur ähnlich, nicht identisch: entfernt wird dann ausschließlich, was von Hand markiert ist */
+        public final boolean similar;
+        public final Set<Bild> remove = new HashSet<>();
 
         Satz(List<Bild> files) {
+            this(files, false);
+        }
+
+        Satz(List<Bild> files, boolean similar) {
+            this.similar = similar;
             this.files = files;
             this.size = files.get(0).size;
             keep = files.get(0);
             for (Bild e : files) if (rank(e) < rank(keep)) keep = e;
+        }
+
+        /** Soll diese Datei beim Verschieben der überzähligen weg? */
+        public boolean removes(Bild e) {
+            return similar ? remove.contains(e) : e != keep;
         }
 
         /** Markiert die beste Datei aus Ordner 1 oder Ordner 2 zum Behalten. */
@@ -50,6 +66,21 @@ public final class Duplikate {
         for (Bild e : two) e.second = true;
         List<Satz> sets = find(all, stop, progress, errors);
         if (sets == null) return null;
+        return inBoth(sets);
+    }
+
+    /** Wie {@link #across}, aber für ähnliche Bilder. */
+    public static List<Satz> similarAcross(List<Bild> one, List<Bild> two, int threshold,
+                                           Function<Bild, Aehnlich.Abdruck> read, BooleanSupplier stop,
+                                           IntConsumer progress, List<String> errors) {
+        List<Bild> all = new ArrayList<>(one);
+        all.addAll(two);
+        for (Bild e : two) e.second = true;
+        List<Satz> sets = similar(all, threshold, read, stop, progress, errors);
+        return sets == null ? null : inBoth(sets);
+    }
+
+    private static List<Satz> inBoth(List<Satz> sets) {
         List<Satz> both = new ArrayList<>();
         for (Satz s : sets) {
             boolean first = false;
@@ -59,11 +90,61 @@ public final class Duplikate {
                 else first = true;
             }
             if (first && other) {
-                s.keepSide(false);
+                if (!s.similar) s.keepSide(false);
                 both.add(s);
             }
         }
         return both;
+    }
+
+    /**
+     * Fasst Bilder zusammen, die sich zu mindestens {@code threshold} Prozent gleichen. Jedes Bild wird mit dem
+     * größten seiner Gruppe verglichen, so entstehen keine Ketten. Sind alle einer Gruppe Byte für Byte gleich,
+     * gilt sie als gewöhnlicher Duplikatsatz. {@code read} liefert null, wenn ein Bild nicht lesbar ist.
+     * Liefert null, wenn abgebrochen wurde.
+     */
+    public static List<Satz> similar(List<Bild> entries, int threshold, Function<Bild, Aehnlich.Abdruck> read,
+                                     BooleanSupplier stop, IntConsumer progress, List<String> errors) {
+        Map<Bild, Aehnlich.Abdruck> prints = new LinkedHashMap<>();
+        int i = 0;
+        for (Bild e : entries) {
+            if (stop.getAsBoolean()) return null;
+            progress.accept(++i);
+            Aehnlich.Abdruck print = read.apply(e);
+            if (print == null) errors.add(e.name() + ": nicht lesbar");
+            else prints.put(e, print);
+        }
+        List<Bild> order = new ArrayList<>(prints.keySet());
+        order.sort((a, b) -> {
+            int c = Long.compare(prints.get(b).pixels, prints.get(a).pixels);
+            return c != 0 ? c : Long.compare(b.size, a.size);
+        });
+        List<List<Bild>> groups = new ArrayList<>();
+        for (Bild e : order) {
+            if (stop.getAsBoolean()) return null;
+            List<Bild> found = null;
+            for (List<Bild> g : groups) {
+                if (Aehnlich.percent(prints.get(g.get(0)), prints.get(e)) >= threshold) {
+                    found = g;
+                    break;
+                }
+            }
+            if (found == null) groups.add(found = new ArrayList<>());
+            found.add(e);
+        }
+        List<Satz> sets = new ArrayList<>();
+        for (List<Bild> g : groups) {
+            if (g.size() < 2) continue;
+            boolean identical = true;
+            try {
+                for (Bild e : g) identical &= e == g.get(0) || Dateien.sameBytes(g.get(0).file, e.file);
+            } catch (IOException x) {
+                errors.add(g.get(0).name() + ": " + x.getMessage());
+                identical = false;
+            }
+            sets.add(new Satz(g, !identical));
+        }
+        return sets;
     }
 
     /** Liefert null, wenn abgebrochen wurde. */

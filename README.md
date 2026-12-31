@@ -1,9 +1,11 @@
 # Bilder-Sortierer
 
 Native Android-App (Java, Material 3), die Bilder anhand der Namen im Dateinamen gruppiert und in Ordner
-verschiebt, Duplikate Byte für Byte findet (in einem Ordner oder im Vergleich zweier Ordner) zwei Ordner zusammenführt und jede Verschiebung rückgängig machen kann.
-Dazu eine Wunschliste: auf dem Gerät gespeichert, „Senden“ öffnet im Browser ein GitHub-Issue.
-Keine Internet-Berechtigung. Vorlage: `Bilder-Sortierer.html`, Auftrag: `Prompt-Android-App.txt`.
+verschiebt, Duplikate findet (exakt gleich oder ab einer einstellbaren Ähnlichkeit, in einem Ordner oder im
+Vergleich zweier Ordner), zwei Ordner zusammenführt und jede Verschiebung rückgängig machen kann. Auch auf
+USB-Sticks, mit vier Designs (Klassisch, Dunkel, Blau, Kontrast) und einer Wunschliste mit „Senden“ per Tipp.
+Die Internet-Berechtigung dient nur diesem Versand: übertragen werden Text und Version eines Wunsches, keine
+Bilder und keine Dateinamen. Vorlage: `Bilder-Sortierer.html`, Auftrag: `Prompt-Android-App.txt`.
 
 ## Bauen
 
@@ -45,6 +47,16 @@ Robolectric im simulierten Android, nicht auf einem Gerät.
 
 `.github/workflows/mail.yml` schickt eine Mail über Gmail. Nötig sind die Repo-Secrets `MAIL_USERNAME`,
 `MAIL_PASSWORD` (Gmail-App-Passwort) und `MAIL_TO`. Starten: `gh workflow run mail.yml -f betreff=... -f text=...`
+
+## Wunsch-Server
+
+`wunsch-worker/` ist ein Cloudflare-Worker (`bildersortierer-wunsch`). Er speichert jeden Wunsch in KV und legt
+zusätzlich ein GitHub-Issue an, wenn das Secret `GITHUB_TOKEN` gesetzt ist. Er nimmt nur Anfragen mit dem Secret
+`WUNSCH_KENNWORT` an; das Kennwort steht auf diesem Rechner in `~/.android-keys/bildersortierer-wunsch.txt`.
+
+    node wunsch-worker/test.mjs
+    cd wunsch-worker && npx wrangler deploy
+    npx wrangler kv key list --binding WUENSCHE --remote    # eingegangene Wünsche
 
 ## Web-Version
 

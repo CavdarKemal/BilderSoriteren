@@ -53,6 +53,11 @@
                 android:id="@+id/navWishes"
                 style="@style/Menue"
                 android:text="💬 Wünsche" />
+
+            <TextView
+                android:id="@+id/navSettings"
+                style="@style/Menue"
+                android:text="⚙️ Einstellungen" />
         </com.google.android.material.chip.ChipGroup>
     </LinearLayout>
 
@@ -79,7 +84,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:textColor="@color/soft" />
+                android:textColor="?attr/cSoft" />
 
             <Button
                 android:id="@+id/startButton"
@@ -100,7 +105,7 @@
                 android:layout_marginTop="20dp"
                 android:gravity="center"
                 android:text="Bilder-Sortierer · von Dipl.-Ing. Kemal ÇAVDAR"
-                android:textColor="@color/soft"
+                android:textColor="?attr/cSoft"
                 android:textSize="12sp" />
         </LinearLayout>
     </ScrollView>
@@ -168,7 +173,7 @@
             android:layout_height="wrap_content"
             android:paddingHorizontal="12dp"
             android:paddingTop="8dp"
-            android:textColor="@color/title"
+            android:textColor="?attr/cTitle"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -193,7 +198,7 @@
             android:id="@+id/selbar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/panel"
+            android:background="?attr/cPanel"
             android:gravity="center_vertical"
             android:paddingHorizontal="12dp">
 
@@ -229,7 +234,7 @@
         android:id="@+id/busy"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/panel"
+        android:background="?attr/cPanel"
         android:gravity="center_vertical"
         android:padding="12dp">
 

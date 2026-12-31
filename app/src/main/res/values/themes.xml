@@ -1,20 +1,78 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Thema" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/mark</item>
-        <item name="colorOnPrimary">@color/on_mark</item>
-        <item name="colorPrimaryContainer">@color/tile</item>
-        <item name="colorOnPrimaryContainer">@color/ink</item>
-        <item name="colorSecondaryContainer">@color/tile</item>
-        <item name="colorOnSecondaryContainer">@color/ink</item>
-        <item name="android:colorBackground">@color/bg</item>
-        <item name="colorSurface">@color/bg</item>
-        <item name="colorOnSurface">@color/ink</item>
-        <item name="colorOnSurfaceVariant">@color/soft</item>
-        <item name="colorSurfaceContainer">@color/panel</item>
-        <item name="colorSurfaceContainerHigh">@color/panel</item>
-        <item name="colorSurfaceContainerHighest">@color/tile</item>
-        <item name="colorOutline">@color/line</item>
+        <item name="cBg">@color/bg</item>
+        <item name="cPanel">@color/panel</item>
+        <item name="cTile">@color/tile</item>
+        <item name="cLine">@color/line</item>
+        <item name="cInk">@color/ink</item>
+        <item name="cSoft">@color/soft</item>
+        <item name="cMark">@color/mark</item>
+        <item name="cOnMark">@color/on_mark</item>
+        <item name="cTitle">@color/title</item>
+        <item name="cOk">@color/ok</item>
+        <item name="cHeadTop">@color/head_top</item>
+        <item name="cHeadBottom">@color/head_bottom</item>
+        <item name="colorPrimary">?attr/cMark</item>
+        <item name="colorOnPrimary">?attr/cOnMark</item>
+        <item name="colorPrimaryContainer">?attr/cTile</item>
+        <item name="colorOnPrimaryContainer">?attr/cInk</item>
+        <item name="colorSecondaryContainer">?attr/cTile</item>
+        <item name="colorOnSecondaryContainer">?attr/cInk</item>
+        <item name="android:colorBackground">?attr/cBg</item>
+        <item name="colorSurface">?attr/cBg</item>
+        <item name="colorOnSurface">?attr/cInk</item>
+        <item name="colorOnSurfaceVariant">?attr/cSoft</item>
+        <item name="colorSurfaceContainer">?attr/cPanel</item>
+        <item name="colorSurfaceContainerHigh">?attr/cPanel</item>
+        <item name="colorSurfaceContainerHighest">?attr/cTile</item>
+        <item name="colorOutline">?attr/cLine</item>
+    </style>
+
+    <!-- Die wählbaren Aussehen. "Dunkel" sind die klassischen Farben im Nachtmodus. -->
+    <style name="Look.Klassisch" parent="">
+        <item name="cBg">@color/bg</item>
+        <item name="cPanel">@color/panel</item>
+        <item name="cTile">@color/tile</item>
+        <item name="cLine">@color/line</item>
+        <item name="cInk">@color/ink</item>
+        <item name="cSoft">@color/soft</item>
+        <item name="cMark">@color/mark</item>
+        <item name="cOnMark">@color/on_mark</item>
+        <item name="cTitle">@color/title</item>
+        <item name="cOk">@color/ok</item>
+        <item name="cHeadTop">@color/head_top</item>
+        <item name="cHeadBottom">@color/head_bottom</item>
+    </style>
+
+    <style name="Look.Blau" parent="">
+        <item name="cBg">@color/blau_bg</item>
+        <item name="cPanel">@color/blau_panel</item>
+        <item name="cTile">@color/blau_tile</item>
+        <item name="cLine">@color/blau_line</item>
+        <item name="cInk">@color/blau_ink</item>
+        <item name="cSoft">@color/blau_soft</item>
+        <item name="cMark">@color/blau_mark</item>
+        <item name="cOnMark">@color/blau_on_mark</item>
+        <item name="cTitle">@color/blau_title</item>
+        <item name="cOk">@color/blau_ok</item>
+        <item name="cHeadTop">@color/blau_head_top</item>
+        <item name="cHeadBottom">@color/blau_head_bottom</item>
+    </style>
+
+    <style name="Look.Kontrast" parent="">
+        <item name="cBg">@color/kontrast_bg</item>
+        <item name="cPanel">@color/kontrast_panel</item>
+        <item name="cTile">@color/kontrast_tile</item>
+        <item name="cLine">@color/kontrast_line</item>
+        <item name="cInk">@color/kontrast_ink</item>
+        <item name="cSoft">@color/kontrast_soft</item>
+        <item name="cMark">@color/kontrast_mark</item>
+        <item name="cOnMark">@color/kontrast_on_mark</item>
+        <item name="cTitle">@color/kontrast_title</item>
+        <item name="cOk">@color/kontrast_ok</item>
+        <item name="cHeadTop">@color/kontrast_head_top</item>
+        <item name="cHeadBottom">@color/kontrast_head_bottom</item>
     </style>
 
     <style name="Rund">
@@ -22,13 +80,13 @@
     </style>
 
     <style name="Titel">
-        <item name="android:textColor">@color/title</item>
+        <item name="android:textColor">?attr/cTitle</item>
         <item name="android:textSize">22sp</item>
         <item name="android:textStyle">bold</item>
     </style>
 
     <style name="Abschnitt">
-        <item name="android:textColor">@color/title</item>
+        <item name="android:textColor">?attr/cTitle</item>
         <item name="android:textSize">17sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:layout_width">match_parent</item>
@@ -38,7 +96,7 @@
     </style>
 
     <style name="Absatz">
-        <item name="android:textColor">@color/ink</item>
+        <item name="android:textColor">?attr/cInk</item>
         <item name="android:textSize">15sp</item>
         <item name="android:lineSpacingMultiplier">1.25</item>
         <item name="android:layout_width">match_parent</item>

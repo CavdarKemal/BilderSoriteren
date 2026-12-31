@@ -74,7 +74,7 @@
         <TextView style="@style/Abschnitt" android:text="Deine Bilder sind sicher" />
         <TextView style="@style/Absatz" android:text="Es wird nichts überschrieben. Gelöscht wird nur beim Zusammenführen, und dort nur die zweite identische Kopie. Jede Aktion lässt sich rückgängig machen, auch nach einem Neustart." />
         <TextView style="@style/Abschnitt" android:text="Alles bleibt auf dem Gerät" />
-        <TextView style="@style/Absatz" android:text="Die App hat keine Internet-Berechtigung. Kein Bild verlässt dein Handy. Nur einen Wunsch kannst du selbst über den Browser senden." />
+        <TextView style="@style/Absatz" android:text="Kein Bild und kein Dateiname verlässt dein Handy. Die Internet-Berechtigung nutzt die App nur, wenn du einen Wunsch sendest; dabei werden Text und Versionsnummer übertragen." />
         <TextView style="@style/Abschnitt" android:text="Auch von Kemal ÇAVDAR" />
         <TextView style="@style/Absatz" android:text="Bağlama: Stücke üben, Noten erkennen und die Saz stimmen." />
         <Button android:id="@+id/baglama" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🎵 Bağlama öffnen" />
@@ -83,7 +83,7 @@
         <TextView style="@style/Abschnitt" android:text="Technik" />
         <TextView style="@style/Absatz" android:text="Native Android-App in Java mit Material 3. Die Vorschaubilder lädt Glide. Entwickelt von Dipl.-Ing. Kemal ÇAVDAR." />
         <TextView style="@style/Absatz" android:layout_marginTop="18dp" android:textStyle="italic" android:text="Iyi eğlenceler — viel Freude beim Sortieren!&#10;— Dipl.-Ing. Kemal ÇAVDAR" />
-        <TextView android:id="@+id/build" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:textColor="@color/soft" android:textSize="12sp" />
+        <TextView android:id="@+id/build" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:textColor="?attr/cSoft" android:textSize="12sp" />
         </LinearLayout>
         <LinearLayout
             android:id="@+id/helpPage"
@@ -111,7 +111,7 @@
         <TextView style="@style/Abschnitt" android:text="7. Rückgängig" />
         <TextView style="@style/Absatz" android:text="„Rückgängig“ im Menü nimmt die letzte Aktion zurück, mehrmals nacheinander auch ältere." />
         <TextView style="@style/Abschnitt" android:text="8. Wünsche" />
-        <TextView style="@style/Absatz" android:text="Unter „Wünsche“ schreibst du Ideen und Fehler auf, änderst sie und hakst sie mit der Version ab. „Senden“ öffnet im Browser ein ausgefülltes GitHub-Issue, das du dort abschickst. Das Projekt ist öffentlich." />
+        <TextView style="@style/Absatz" android:text="Unter „Wünsche“ schreibst du Ideen und Fehler auf, änderst sie und hakst sie mit der Version ab. Ein Tipp auf „Senden“ genügt. Beim ersten Mal fragt die App nach dem Wunsch-Kennwort. Ohne Netz geht der Wunsch später raus, wenn du die App wieder öffnest. Wünsche können öffentlich auf GitHub erscheinen.\n\nÄhnliche Bilder: Unter „Duplikate“ stellst du die Ähnlichkeit ein. Bei 100 % zählt nur exakt gleicher Inhalt. Darunter markierst du selbst, was weg soll.\n\nUnter „Einstellungen“ wählst du das Aussehen. Eingesteckte USB-Sticks findest du bei der Ordnerwahl unter „Speicher wählen“." />
         </LinearLayout>
         </FrameLayout>
     </ScrollView>

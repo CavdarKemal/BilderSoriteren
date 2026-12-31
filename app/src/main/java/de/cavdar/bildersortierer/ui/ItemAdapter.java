@@ -7,7 +7,6 @@ import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
@@ -91,7 +90,7 @@ class ItemAdapter extends RecyclerView.Adapter<ItemAdapter.Holder> {
             ((TextView) v.findViewById(R.id.name)).setText(item.title);
             TextView count = v.findViewById(R.id.count);
             count.setText(item.info);
-            count.setTextColor(ContextCompat.getColor(v.getContext(), item.done ? R.color.ok : R.color.soft));
+            count.setTextColor(Ui.color(v.getContext(), item.done ? R.attr.cOk : R.attr.cSoft));
             v.setOnClickListener(x -> clicks.group(item.key));
         } else {
             bindTile(v, item);
@@ -107,7 +106,7 @@ class ItemAdapter extends RecyclerView.Adapter<ItemAdapter.Holder> {
         ((TextView) v.findViewById(R.id.name)).setText(name);
         ((TextView) v.findViewById(R.id.group)).setText(item.info);
         v.findViewById(R.id.check).setVisibility(e.selected && item.set == null ? View.VISIBLE : View.GONE);
-        box.setBackgroundResource(e.selected && item.set == null ? R.color.mark : R.color.tile);
+        box.setBackgroundColor(Ui.color(v.getContext(), e.selected && item.set == null ? R.attr.cMark : R.attr.cTile));
         box.setContentDescription(name + (e.selected ? ", ausgewählt" : ""));
         box.setOnClickListener(x -> clicks.tile(item));
         box.setOnLongClickListener(x -> {
@@ -117,9 +116,15 @@ class ItemAdapter extends RecyclerView.Adapter<ItemAdapter.Holder> {
         Button keep = v.findViewById(R.id.keep);
         keep.setVisibility(item.set == null ? View.GONE : View.VISIBLE);
         if (item.set != null) {
-            boolean kept = item.set.keep == e;
-            keep.setText(kept ? "✓ Bleibt" : "Behalten");
-            keep.setTextColor(ContextCompat.getColor(v.getContext(), kept ? R.color.ok : R.color.ink));
+            boolean marked;
+            if (item.set.similar) { // ähnliche Bilder: nichts ist vorab markiert
+                marked = item.set.remove.contains(e);
+                keep.setText(marked ? "✓ Entfernen" : "Entfernen");
+            } else {
+                marked = item.set.keep == e;
+                keep.setText(marked ? "✓ Bleibt" : "Behalten");
+            }
+            keep.setTextColor(Ui.color(v.getContext(), marked ? R.attr.cOk : R.attr.cInk));
             keep.setOnClickListener(x -> clicks.keep(item));
         }
         // nicht lesbare Bilder: das Dateikürzel dahinter bleibt als Platzhalter stehen

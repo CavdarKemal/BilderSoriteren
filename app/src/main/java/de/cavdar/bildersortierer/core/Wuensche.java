@@ -16,7 +16,7 @@ import java.util.List;
 /** Die Wunschliste, gespeichert auf dem Gerät. Neueste Wünsche stehen vorn. */
 public final class Wuensche {
     public static final int MIN = 3;
-    /** mehr passt nicht zuverlässig in die Adresse, mit der der Browser GitHub öffnet */
+    /** Höchstlänge eines Wunsches */
     public static final int MAX = 1500;
 
     public static final class Wunsch {
@@ -28,8 +28,14 @@ public final class Wuensche {
         public boolean done;
         public long doneAt;
         public String doneVersion = "";
-        /** wann zuletzt zum Senden an GitHub geöffnet, 0 = nie */
+        /** bis 1.7: wann zum Senden im Browser geöffnet, 0 = nie */
         public long sent;
+        /** soll an den Server, ist aber noch nicht angekommen */
+        public boolean queued;
+        /** wann beim Server angekommen, 0 = noch nicht */
+        public long delivered;
+        /** Nummer des GitHub-Issues, 0 = keine */
+        public int number;
     }
 
     private final File file;
@@ -51,6 +57,9 @@ public final class Wuensche {
                 w.doneAt = o.optLong("doneAt");
                 w.doneVersion = o.optString("doneVersion");
                 w.sent = o.optLong("sent");
+                w.queued = o.optBoolean("queued");
+                w.delivered = o.optLong("delivered");
+                w.number = o.optInt("number");
                 list.add(w);
             }
         } catch (JSONException x) {
@@ -89,7 +98,8 @@ public final class Wuensche {
             for (Wunsch w : list) {
                 all.put(new JSONObject().put("id", w.id).put("created", w.created).put("version", w.version)
                         .put("text", w.text).put("done", w.done).put("doneAt", w.doneAt)
-                        .put("doneVersion", w.doneVersion).put("sent", w.sent));
+                        .put("doneVersion", w.doneVersion).put("sent", w.sent)
+                        .put("queued", w.queued).put("delivered", w.delivered).put("number", w.number));
             }
         } catch (JSONException x) {
             throw new IOException(x);

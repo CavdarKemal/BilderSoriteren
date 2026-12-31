@@ -9,7 +9,7 @@
         android:id="@+id/box"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/tile"
+        android:background="?attr/cTile"
         android:padding="3dp">
 
         <TextView
@@ -18,7 +18,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:textAllCaps="true"
-            android:textColor="@color/soft" />
+            android:textColor="?attr/cSoft" />
 
         <ImageView
             android:id="@+id/image"
@@ -31,10 +31,10 @@
             android:id="@+id/check"
             android:layout_width="26dp"
             android:layout_height="26dp"
-            android:background="@color/mark"
+            android:background="?attr/cMark"
             android:gravity="center"
             android:text="✓"
-            android:textColor="@color/on_mark" />
+            android:textColor="?attr/cOnMark" />
     </de.cavdar.bildersortierer.ui.SquareLayout>
 
     <TextView
@@ -51,7 +51,7 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:singleLine="true"
-        android:textColor="@color/soft"
+        android:textColor="?attr/cSoft"
         android:textSize="12sp" />
 
     <Button

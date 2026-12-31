@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.IntConsumer;
 
 /**
  * Zustand der App. Lebt so lange wie der Prozess, übersteht also Drehen und kurzes Verlassen.
@@ -50,6 +51,8 @@ public final class Store {
     public File root;
     public boolean sub;
     public int mode;
+    /** Ähnlichkeit in Prozent, ab der Bilder als Duplikat gelten; 100 = nur identisch */
+    public int threshold;
     public String names;
     public List<Bild> entries = new ArrayList<>();
     public List<Duplikate.Satz> dups;
@@ -89,6 +92,7 @@ public final class Store {
         sub = prefs.getBoolean("sub", false);
         mode = prefs.getInt("mode", Namen.AUTO);
         names = prefs.getString("names", "");
+        threshold = prefs.getInt("threshold", 100);
         try {
             journal = new Journal(new File(app.getFilesDir(), "journal.txt"));
         } catch (IOException x) {
@@ -124,6 +128,14 @@ public final class Store {
         mode = value;
         prefs.edit().putInt("mode", value).apply();
         regroup();
+    }
+
+    public void setThreshold(int value) {
+        threshold = value;
+        prefs.edit().putInt("threshold", value).apply();
+        dups = null;
+        compared = null;
+        changed();
     }
 
     public void setNames(String value) {
@@ -201,9 +213,10 @@ public final class Store {
         entries = new ArrayList<>();
         dups = null;
         scanned = true;
+        File volume = Speicher.rootOf(app, folder);
         start(() -> {
             progress(0, 0, "Ordner wird gelesen");
-            List<Bild> found = Ordner.scan(folder, withSub, Environment.getExternalStorageDirectory(), stop::get,
+            List<Bild> found = Ordner.scan(folder, withSub, volume, stop::get,
                     n -> progress(0, 0, n + " Bilder gefunden"));
             return () -> {
                 for (Bild e : found) restoreByHand(e);
@@ -225,10 +238,12 @@ public final class Store {
         List<Bild> list = live();
         dups = null;
         compared = null;
+        int min = threshold;
         start(() -> {
             List<String> errors = new ArrayList<>();
-            List<Duplikate.Satz> sets = Duplikate.find(list, stop::get,
-                    i -> progress(i, list.size(), "Vergleichen: " + i + " von " + list.size()), errors);
+            IntConsumer step = i -> progress(i, list.size(), "Vergleichen: " + i + " von " + list.size());
+            List<Duplikate.Satz> sets = min >= 100 ? Duplikate.find(list, stop::get, step, errors)
+                    : Duplikate.similar(list, min, Fotos::print, stop::get, step, errors);
             return () -> {
                 dups = sets;
                 if (sets == null) message = "Suche abgebrochen.";
@@ -258,14 +273,18 @@ public final class Store {
         boolean withSub = sub;
         dups = null;
         compared = null;
+        int min = threshold;
+        File volume = Speicher.rootOf(app, folder);
         start(() -> {
             progress(0, 0, "Zweiter Ordner wird gelesen");
-            List<Bild> two = Ordner.scan(folder, withSub, Environment.getExternalStorageDirectory(), stop::get,
+            List<Bild> two = Ordner.scan(folder, withSub, volume, stop::get,
                     n -> progress(0, 0, n + " Bilder gefunden"));
             int total = list.size() + two.size();
             List<String> errors = new ArrayList<>();
-            List<Duplikate.Satz> sets = stop.get() ? null : Duplikate.across(list, two, stop::get,
-                    i -> progress(i, total, "Vergleichen: " + i + " von " + total), errors);
+            IntConsumer step = i -> progress(i, total, "Vergleichen: " + i + " von " + total);
+            List<Duplikate.Satz> sets = stop.get() ? null
+                    : min >= 100 ? Duplikate.across(list, two, stop::get, step, errors)
+                    : Duplikate.similarAcross(list, two, min, Fotos::print, stop::get, step, errors);
             return () -> {
                 dups = sets;
                 compared = sets == null ? null : folder;
@@ -278,6 +297,13 @@ public final class Store {
     public void planMerge(File one, File two) {
         if (busy || journal == null) return;
         merge = null;
+        for (File folder : new File[]{one, two}) {
+            if (Speicher.all(app).containsKey(folder)) {
+                message = "Ein ganzer Speicher lässt sich nicht zusammenführen. Wähle bitte einen Ordner darauf.";
+                changed();
+                return;
+            }
+        }
         start(() -> {
             progress(0, 0, "Ordner werden verglichen");
             Zusammenfuehren.Plan plan = Zusammenfuehren.plan(one, two,

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="cBg" format="color" />
+    <attr name="cPanel" format="color" />
+    <attr name="cTile" format="color" />
+    <attr name="cLine" format="color" />
+    <attr name="cInk" format="color" />
+    <attr name="cSoft" format="color" />
+    <attr name="cMark" format="color" />
+    <attr name="cOnMark" format="color" />
+    <attr name="cTitle" format="color" />
+    <attr name="cOk" format="color" />
+    <attr name="cHeadTop" format="color" />
+    <attr name="cHeadBottom" format="color" />
+</resources>

@@ -41,7 +41,7 @@
 
             <TextView
                 style="@style/Absatz"
-                android:text="Du hast einen Wunsch, eine Idee oder einen Fehler gefunden? Schreib es hier auf. Die Liste bleibt auf dem Handy, bis du einen Wunsch selbst an GitHub sendest." />
+                android:text="Du hast einen Wunsch, eine Idee oder einen Fehler gefunden? Schreib es hier auf. Ein Tipp auf „Senden“ genügt. Übertragen werden nur der Text und die Versionsnummer, nie Bilder oder Dateinamen. Schreib nichts Privates hinein: Wünsche können öffentlich auf GitHub erscheinen." />
 
             <EditText
                 android:id="@+id/wishText"
@@ -70,6 +70,11 @@
                     android:layout_height="wrap_content"
                     android:text="Abbrechen" />
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/wishProblem"
+                style="@style/Absatz"
+                android:textStyle="bold" />
 
             <TextView
                 style="@style/Abschnitt"

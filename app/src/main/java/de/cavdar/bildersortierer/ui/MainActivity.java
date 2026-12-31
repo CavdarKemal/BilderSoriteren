@@ -23,6 +23,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
@@ -35,6 +36,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
+import com.google.android.material.slider.Slider;
 
 import de.cavdar.bildersortierer.R;
 import de.cavdar.bildersortierer.core.Bild;
@@ -96,6 +98,7 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
 
     @Override
     protected void onCreate(Bundle state) {
+        Ui.look(this);
         super.onCreate(state);
         store = Store.get(this);
         setContentView(R.layout.activity_main);
@@ -124,6 +127,7 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
         click(R.id.about, () -> startActivity(new Intent(this, InfoActivity.class)));
         click(R.id.navWishes, () -> startActivity(new Intent(this, WunschActivity.class)));
         click(R.id.choose, this::chooseFolder);
+        click(R.id.navSettings, this::settings);
         if (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
             // quer: Ordner und Optionen nebeneinander, damit Platz für die Bilder bleibt
             LinearLayout options = findViewById(R.id.options);
@@ -186,6 +190,11 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
         store.listener = this::refresh;
         store.progressListener = this::renderProgress;
         refresh();
+        try {
+            WunschPost.get(this).flush(); // Wünsche nachsenden, die ohne Netz liegen blieben
+        } catch (java.io.IOException x) {
+            // die Wunschliste meldet das selbst, wenn man sie öffnet
+        }
     }
 
     /** Nur solange die App sichtbar ist: liest den Ordner bei Bedarf ein und zeichnet neu. */
@@ -370,6 +379,7 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
             store.scan();
         }));
         list.add(card("✏️", "Eigene Namen", "Namen, die beim Erkennen Vorrang haben.", !store.busy, this::editNames));
+        list.add(card("⚙️", "Einstellungen", "Aussehen: " + Ui.LOOKS[Ui.chosenLook(this)], true, this::settings));
         list.add(card("💬", "Wünsche", "Ideen und Fehler aufschreiben.", true,
                 () -> findViewById(R.id.navWishes).performClick()));
         list.add(card("📖", "Anleitung", "Schritt für Schritt erklärt.", true,
@@ -494,10 +504,49 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
         }
     }
 
-    private static String shortPath(File f) {
-        String storage = Environment.getExternalStorageDirectory().getPath();
-        String path = f.getPath();
-        return path.startsWith(storage) ? "Interner Speicher" + path.substring(storage.length()) : path;
+    private String shortPath(File f) {
+        return Speicher.path(this, f);
+    }
+
+    private void settings() {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Aussehen")
+                .setSingleChoiceItems(Ui.LOOKS, Ui.chosenLook(this), (d, i) -> {
+                    d.dismiss();
+                    if (i == Ui.chosenLook(this)) return;
+                    getSharedPreferences("einstellungen", MODE_PRIVATE).edit().putInt("look", i).apply();
+                    recreate();
+                })
+                .setNeutralButton("Wunsch-Kennwort", (d, i) -> {
+                    try {
+                        WunschActivity.askPassword(this, WunschPost.get(this), () -> {});
+                    } catch (java.io.IOException x) {
+                        store.message = "Wunschliste nicht lesbar: " + x.getMessage();
+                        render();
+                    }
+                })
+                .setNegativeButton("Schließen", null)
+                .show();
+    }
+
+    private void askThreshold() {
+        View box = getLayoutInflater().inflate(R.layout.dialog_threshold, null);
+        Slider slider = box.findViewById(R.id.slider);
+        TextView value = box.findViewById(R.id.value);
+        slider.setValue(Math.max(70, Math.min(100, store.threshold)));
+        value.setText(likeness((int) slider.getValue()));
+        slider.addOnChangeListener((s, v, user) -> value.setText(likeness((int) v)));
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Ab wann ist es ein Duplikat?")
+                .setView(box)
+                .setNegativeButton("Abbrechen", null)
+                .setPositiveButton("Übernehmen", (d, i) -> store.setThreshold((int) slider.getValue()))
+                .show();
+    }
+
+    private static String likeness(int percent) {
+        return percent >= 100 ? "100 %: nur exakt gleiche Dateien"
+                : percent + " %: auch ähnlich aussehende Bilder";
     }
 
     private void chooseSecond() {
@@ -532,10 +581,15 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
         if (searched && second != null) action(actions, "Neu vergleichen", false, () -> store.compare(second));
         action(actions, second != null ? "Anderer zweiter Ordner" : "Mit zweitem Ordner vergleichen",
                 false, this::chooseSecond);
+        action(actions, "Ähnlichkeit: " + store.threshold + " %", false, this::askThreshold);
         if (!searched) {
             text(R.id.title, "Duplikate");
-            header("Vergleicht Bilder Byte für Byte. Nur vollständig identische Dateien gelten als Duplikat, "
-                    + "der Dateiname spielt keine Rolle.\n\nOrdner 1: " + shortPath(store.root) + " ("
+            header((store.threshold >= 100
+                    ? "Vergleicht Bilder Byte für Byte. Nur vollständig identische Dateien gelten als Duplikat, "
+                    + "der Dateiname spielt keine Rolle."
+                    : "Sucht auch Bilder, die sich zu mindestens " + store.threshold + " % ähnlich sehen. Bei "
+                    + "ähnlichen Bildern ist nichts vorab markiert, du entscheidest selbst.")
+                    + "\n\nOrdner 1: " + shortPath(store.root) + " ("
                     + store.live().size() + " Bilder)\nUnterordner: "
                     + (store.sub ? "werden einbezogen" : "werden nicht einbezogen")
                     + " (Haken unter „Gruppen“, gilt für beide Ordner)");
@@ -545,28 +599,35 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
         List<Verschieben.Auftrag> extra = new ArrayList<>();
         int fromSecond = 0;
         int sets = 0;
+        boolean exact = false;
+        boolean similar = false;
         for (Duplikate.Satz set : store.dups) {
             List<Bild> files = new ArrayList<>();
             for (Bild e : set.files) if (!e.trashed) files.add(e);
             if (files.size() < 2) continue;
             sets++;
-            header(files.size() + " identische Dateien, je " + size(set.size));
+            exact |= !set.similar;
+            similar |= set.similar;
+            header(set.similar ? files.size() + " ähnliche Bilder"
+                    : files.size() + " identische Dateien, je " + size(set.size));
             for (Bild e : files) {
-                tile(e, files, second == null ? where(e) : side(e)).set = set;
-                if (e != set.keep) {
+                String at = second == null ? where(e) : side(e);
+                tile(e, files, set.similar ? at + " · " + size(e.size) : at).set = set;
+                if (set.removes(e)) {
                     extra.add(new Verschieben.Auftrag(e, Ordner.TRASH, e.second ? second : store.root));
                     if (e.second) fromSecond++;
                 }
             }
         }
-        String found = sets + (sets == 1 ? " Bild" : " Bilder")
+        String found = similar ? sets + (sets == 1 ? " Gruppe" : " Gruppen") + " gleicher oder ähnlicher Bilder"
+                : sets + (sets == 1 ? " Bild" : " Bilder")
                 + (second == null ? " mehrfach vorhanden" : " in beiden Ordnern");
         text(R.id.title, sets == 0 ? "Keine Duplikate" : found);
         if (sets == 0) {
             header(second == null ? "Alle Dateien unterscheiden sich im Inhalt."
                     : "Kein Bild aus Ordner 1 kommt in Ordner 2 vor.");
         }
-        if (sets > 0 && second != null) {
+        if (exact && second != null) {
             action(actions, "Überall Ordner 1 behalten", false, () -> keepSide(false));
             action(actions, "Überall Ordner 2 behalten", false, () -> keepSide(true));
         }
@@ -579,13 +640,14 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
                             + "\nAus Ordner 2: " + fromSecond + " nach "
                             + shortPath(new File(second, Ordner.TRASH));
             action(actions, n + " verschieben", true, () -> confirm(n + " verschieben?",
-                    targets + "\n\nVon jedem Bild bleibt die markierte Datei liegen. Gelöscht wird nichts.",
+                    targets + "\n\nBei identischen Dateien bleibt die markierte liegen, bei ähnlichen Bildern geht "
+                            + "nur, was du selbst markiert hast. Gelöscht wird nichts.",
                     "Verschieben", () -> store.move(extra, true)));
         }
     }
 
     private void keepSide(boolean second) {
-        for (Duplikate.Satz set : store.dups) set.keepSide(second);
+        for (Duplikate.Satz set : store.dups) if (!set.similar) set.keepSide(second);
         render();
     }
 
@@ -635,7 +697,16 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
     @Override
     public void keep(ItemAdapter.Item item) {
         if (store.busy) return;
-        item.set.keep = item.bild;
+        if (item.set.similar) {
+            if (!item.set.remove.remove(item.bild)) {
+                int left = 0;
+                for (Bild e : item.set.files) if (!e.trashed && !item.set.remove.contains(e)) left++;
+                if (left > 1) item.set.remove.add(item.bild); // eines bleibt immer
+                else Toast.makeText(this, "Ein Bild muss bleiben.", Toast.LENGTH_SHORT).show();
+            }
+        } else {
+            item.set.keep = item.bild;
+        }
         render();
     }
 

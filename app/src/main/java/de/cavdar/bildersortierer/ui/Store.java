@@ -126,6 +126,16 @@ public final class Store {
         scan();
     }
 
+    String history() {
+        return prefs.getString("verlauf", "");
+    }
+
+    /** Die jetzige Suche merken. */
+    void remember() {
+        String next = view.remember(history());
+        if (!next.equals(history())) prefs.edit().putString("verlauf", next).apply();
+    }
+
     void setOrder(int value) {
         view.order = value;
         prefs.edit().putInt("order", value).apply();
@@ -391,14 +401,82 @@ public final class Store {
         move(java.util.Collections.singletonList(new Verschieben.Auftrag(e, Ordner.PAPIERKORB, base)), true);
     }
 
-    /** Aus der Bildansicht: in einen beliebigen Ordner. */
+    /** In einen beliebigen Ordner, aus der Bildansicht oder mit der Auswahl. */
+    void moveTo(Collection<Bild> files, File dir) {
+        List<Verschieben.Auftrag> jobs = new ArrayList<>();
+        boolean leaves = false;
+        for (Bild e : files) {
+            if (dir.equals(e.file.getParentFile())) continue;
+            // was den eingelesenen Ordner verlässt, gehört nicht mehr in die Liste
+            leaves = !stays(e.second && compared != null ? compared : root, dir);
+            jobs.add(Verschieben.Auftrag.direct(e, dir));
+        }
+        if (!jobs.isEmpty()) move(jobs, leaves);
+    }
+
     void moveTo(Bild e, File dir) {
-        if (dir.equals(e.file.getParentFile())) return;
-        // was den eingelesenen Ordner verlässt, gehört nicht mehr in die Liste
-        File base = e.second && compared != null ? compared : root;
-        boolean stays = dir.equals(base) || (sub && Speicher.inside(base, dir)
+        moveTo(java.util.Collections.singletonList(e), dir);
+    }
+
+    /** Liegt der Ordner in dem, was beim Einlesen erfasst wird? */
+    private boolean stays(File base, File dir) {
+        return dir.equals(base) || (sub && Speicher.inside(base, dir)
                 && (hidden || !dir.getPath().substring(base.getPath().length()).contains("/.")));
-        move(java.util.Collections.singletonList(Verschieben.Auftrag.direct(e, dir)), !stays);
+    }
+
+    /** Kopiert in einen Ordner. Nichts wird überschrieben, die Originale bleiben. */
+    void copyTo(List<Bild> files, File dir) {
+        if (busy) return;
+        start(() -> {
+            List<Bild> from = new ArrayList<>();
+            List<File> made = new ArrayList<>();
+            List<String> errors = new ArrayList<>();
+            int here = 0;
+            int i = 0;
+            for (Bild e : files) {
+                if (stop.get()) break;
+                progress(++i, files.size(), "Kopieren: " + i + " von " + files.size());
+                if (dir.equals(e.file.getParentFile())) {
+                    here++;
+                    continue;
+                }
+                try {
+                    File to = new File(dir, Dateien.freeName(dir, e.name()));
+                    Dateien.copy(e.file, to, e.file.lastModified());
+                    from.add(e);
+                    made.add(to);
+                } catch (IOException | RuntimeException x) {
+                    errors.add(e.name() + ": " + x.getMessage());
+                }
+            }
+            if (!made.isEmpty()) {
+                String[] paths = new String[made.size()];
+                for (int k = 0; k < paths.length; k++) paths[k] = made.get(k).getPath();
+                MediaScannerConnection.scanFile(app, paths, null, null);
+            }
+            int skipped = here;
+            boolean stopped = stop.get();
+            return () -> {
+                SharedPreferences.Editor edit = byHand.edit();
+                for (int k = 0; k < made.size(); k++) {
+                    Bild source = from.get(k);
+                    source.selected = false;
+                    if (source.manual) edit.putString(made.get(k).getPath(), source.group);
+                    if (root == null || !stays(root, dir)) continue;
+                    Bild copy = new Bild(made.get(k), relative(dir));
+                    copy.group = source.group;
+                    copy.manual = source.manual;
+                    entries.add(copy);
+                }
+                edit.apply();
+                StringBuilder s = new StringBuilder(made.size() + (made.size() == 1 ? " Bild" : " Bilder") + " kopiert.");
+                if (skipped > 0) s.append("\nSchon in diesem Ordner: ").append(skipped);
+                if (stopped) s.append("\nAbgebrochen, der Rest wurde nicht kopiert.");
+                if (!errors.isEmpty()) s.append("\nNicht kopiert:\n").append(String.join("\n", errors));
+                if (!made.isEmpty()) s.append("\nDie Originale sind unverändert. „Rückgängig“ betrifft Kopien nicht.");
+                message = s.toString();
+            };
+        });
     }
 
     /** Eine neu gespeicherte Kopie neben {@code source} in die Liste aufnehmen. */

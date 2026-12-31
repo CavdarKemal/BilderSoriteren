@@ -38,7 +38,7 @@ Lange Arbeiten laufen über `work(label, total, fn)`: setzt `busy`, zeigt den Fo
 | Ort | Inhalt |
 |---|---|
 | IndexedDB `bildersortierer`, Speicher `log` | Rückgängig-Protokoll mit Ordner-Zugriffen (`batch`, `kind`: `dir`, `move`, `gone`) |
-| `localStorage` | `bs-namen`, `bs-versteckt`, `bs-sortierung`, `bs-aehnlich`, `bs-look`, `bs-groesse`, `bs-wuensche`, `bs-kennwort` |
+| `localStorage` | `bs-namen`, `bs-versteckt`, `bs-sortierung`, `bs-verlauf`, `bs-aehnlich`, `bs-look`, `bs-groesse`, `bs-wuensche`, `bs-kennwort` |
 
 Browserdaten löschen entfernt auch das Protokoll.
 

@@ -23,6 +23,7 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -93,6 +94,18 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
             new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK && result.getData() != null && store.mergeOne != null) {
                     store.planMerge(store.mergeOne, new File(result.getData().getStringExtra(FolderActivity.PATH)));
+                }
+            });
+    private final ActivityResultLauncher<Intent> movePicker = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    confirmSelected(new File(result.getData().getStringExtra(FolderActivity.PATH)), false);
+                }
+            });
+    private final ActivityResultLauncher<Intent> copyPicker = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    confirmSelected(new File(result.getData().getStringExtra(FolderActivity.PATH)), true);
                 }
             });
     private AlertDialog mergeDialog;
@@ -168,10 +181,27 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         });
         click(R.id.assign, this::assignSelected);
         click(R.id.moveAll, () -> confirmMove(null));
+        click(R.id.moveSel, () -> movePicker.launch(folderIntent(store.root, "Hierhin verschieben")));
+        click(R.id.copySel, () -> copyPicker.launch(folderIntent(store.root, "Hierhin kopieren")));
+        click(R.id.deleteSel, this::confirmDelete);
+        click(R.id.recent, this::showRecent);
         click(R.id.filter, this::askFilter);
         click(R.id.showAll, () -> {
+            store.remember();
             store.view.showAll();
             render();
+        });
+        // gemerkt wird, wenn man mit dem Suchen fertig ist, nicht bei jedem Buchstaben
+        ((EditText) findViewById(R.id.search)).setOnEditorActionListener((v, action, event) -> {
+            store.remember();
+            renderFinder();
+            return false;
+        });
+        findViewById(R.id.search).setOnFocusChangeListener((v, focus) -> {
+            if (!focus) {
+                store.remember();
+                renderFinder();
+            }
         });
         ((EditText) findViewById(R.id.search)).addTextChangedListener(new TextWatcher() {
             @Override
@@ -197,6 +227,10 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
                     render();
                 } else if (!store.showDups && store.current != null) {
                     openGroup(null);
+                } else if (!store.showDups && store.view.narrowed()) {
+                    store.remember();
+                    store.view.showAll();
+                    render();
                 } else {
                     navigate(true, false);
                 }
@@ -235,6 +269,7 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
 
     @Override
     protected void onPause() {
+        store.remember();
         store.listener = null;
         store.progressListener = null;
         super.onPause();
@@ -323,8 +358,10 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         }
 
         text(R.id.folder, shortPath(store.root));
-        show(R.id.options, !inGroup && !store.showDups);
-        for (int id : new int[]{R.id.choose, R.id.sub, R.id.hidden, R.id.mode, R.id.assign}) {
+        // beim Suchen gehört der Platz den gefundenen Bildern
+        show(R.id.options, !inGroup && !store.showDups && !store.view.narrowed());
+        for (int id : new int[]{R.id.choose, R.id.sub, R.id.hidden, R.id.mode, R.id.assign, R.id.moveSel,
+                R.id.copySel, R.id.deleteSel}) {
             findViewById(id).setEnabled(!store.busy);
         }
 
@@ -342,17 +379,19 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         ViewGroup actions = findViewById(R.id.actions);
         actions.removeAllViews();
         if (store.showDups) renderDups(actions);
+        else if (store.current == null && store.view.narrowed()) renderFound(actions);
         else if (store.current == null) renderGroups(groups);
         else renderImages(groups, actions);
 
         int selected = selected().size();
         adapter.show(items, selected > 0);
-        String key = store.showDups + "|" + store.current;
+        String key = store.showDups + "|" + store.current + "|" + store.view.narrowed();
         if (!key.equals(shownKey)) {
             list.scrollToPosition(0);
             shownKey = key;
         }
         show(R.id.selbar, selected > 0 && !store.showDups);
+        show(R.id.selacts, selected > 0 && !store.showDups);
         text(R.id.selcount, selected + " ausgewählt");
         boolean movable = false;
         int found = 0;
@@ -362,8 +401,8 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
                 found++;
             }
         }
-        text(R.id.moveAll, store.view.narrowed() ? found + " gefundene verschieben" : "Alle Gruppen verschieben");
-        show(R.id.moveAll, !store.showDups && store.current == null && movable);
+        text(R.id.moveAll, store.view.narrowed() ? found + " gefundene in Gruppenordner verschieben" : "Alle Gruppen verschieben");
+        show(R.id.moveAll, !store.showDups && store.current == null && movable && selected == 0);
         findViewById(R.id.moveAll).setEnabled(!store.busy);
         back.setEnabled(true);
     }
@@ -390,6 +429,21 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         int n = store.view.filters();
         text(R.id.filter, n == 0 ? "Filter" : "Filter (" + n + ")");
         text(R.id.foundText, seen.size() + " von " + store.live().size() + " Bildern");
+        enable(R.id.recent, !store.history().isEmpty()); // immer da, damit beim Tippen nichts springt
+    }
+
+    private void showRecent() {
+        List<String> lines = new ArrayList<>();
+        for (String line : store.history().split("\n")) if (!line.isEmpty()) lines.add(line);
+        PopupMenu menu = new PopupMenu(this, findViewById(R.id.recent));
+        for (int i = 0; i < lines.size(); i++) menu.getMenu().add(0, i, i, Sicht.label(lines.get(i)));
+        menu.setOnMenuItemClickListener(item -> {
+            store.view.restore(lines.get(item.getItemId()));
+            store.remember();
+            render();
+            return true;
+        });
+        menu.show();
     }
 
     private Spinner choice(LinearLayout box, String label, String[] values, int chosen) {
@@ -424,6 +478,7 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
                     store.view.type = type.getSelectedItemPosition();
                     store.view.period = period.getSelectedItemPosition();
                     store.view.unassigned = unassigned.isChecked();
+                    store.remember();
                     render();
                 })
                 .show();
@@ -582,10 +637,6 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
     private void renderGroups(Map<String, List<Bild>> groups) {
         List<Bild> all = seen;
         show(R.id.title, false);
-        if (all.isEmpty() && store.view.narrowed() && !store.live().isEmpty()) {
-            header("Nichts gefunden. „Alles zeigen“ hebt Suche und Filter auf.");
-            return;
-        }
         if (all.isEmpty()) {
             if (!store.busy) {
                 header("Hier liegen keine Bilder. Falls sie in Unterordnern stecken, setze den Haken bei "
@@ -598,6 +649,22 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         for (String g : store.view.groups(groups)) {
             if (!g.isEmpty()) items.add(groupItem(g, g, groups.get(g)));
         }
+    }
+
+    /** Ergebnis von Suche und Filter: die passenden Bilder selbst. */
+    private void renderFound(ViewGroup actions) {
+        show(R.id.title, false);
+        if (seen.isEmpty()) {
+            header("Nichts gefunden. „Alles zeigen“ hebt Suche und Filter auf.");
+            return;
+        }
+        List<Bild> files = new ArrayList<>(seen);
+        files.sort(store.view.images());
+        action(actions, "Alle auswählen", false, () -> {
+            for (Bild e : files) e.selected = true;
+            render();
+        });
+        for (Bild e : files) tile(e, files, e.group.isEmpty() ? "ohne Zuordnung" : e.group);
     }
 
     private void renderImages(Map<String, List<Bild>> groups, ViewGroup actions) {
@@ -784,6 +851,35 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
     @Override
     public void group(String key) {
         openGroup(key);
+    }
+
+    /** Verschieben oder Kopieren der Auswahl in den gewählten Ordner, nach Rückfrage. */
+    private void confirmSelected(File dir, boolean copy) {
+        List<Bild> files = selected();
+        if (files.isEmpty() || store.busy) return;
+        String n = files.size() + (files.size() == 1 ? " Bild" : " Bilder");
+        confirm(n + (copy ? " kopieren?" : " verschieben?"),
+                "Ziel: " + shortPath(dir) + "\n\nVorhandene Dateien werden nicht überschrieben."
+                        + (copy ? " Die Originale bleiben." : ""),
+                copy ? "Kopieren" : "Verschieben", () -> {
+                    store.remember();
+                    if (copy) store.copyTo(files, dir);
+                    else store.moveTo(files, dir);
+                });
+    }
+
+    private void confirmDelete() {
+        List<Bild> files = selected();
+        if (files.isEmpty() || store.busy) return;
+        confirm(files.size() + (files.size() == 1 ? " Bild löschen?" : " Bilder löschen?"),
+                "Ziel: " + shortPath(new File(store.root, Ordner.PAPIERKORB))
+                        + "\n\nMit „↩ Rückgängig“ kommen sie zurück. Den Papierkorb leerst du selbst.",
+                "Löschen", () -> {
+                    store.remember();
+                    List<Verschieben.Auftrag> jobs = new ArrayList<>();
+                    for (Bild e : files) jobs.add(new Verschieben.Auftrag(e, Ordner.PAPIERKORB, store.root));
+                    store.move(jobs, true);
+                });
     }
 
     @Override

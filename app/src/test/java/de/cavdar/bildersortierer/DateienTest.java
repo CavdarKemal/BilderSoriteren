@@ -408,4 +408,26 @@ public class DateienTest {
         assertEquals("Zoe.png", all.get(0).name());
     }
 
+    @Test
+    public void sucheWirdGemerkt() {
+        de.cavdar.bildersortierer.core.Sicht view = new de.cavdar.bildersortierer.core.Sicht();
+        assertEquals("", view.remember(""));
+        String history = "";
+        for (int i = 0; i < 12; i++) {
+            view.query = "s" + i;
+            history = view.remember(history);
+        }
+        assertEquals(10, history.split("\n").length);
+        view.query = "s5";
+        history = view.remember(history);
+        assertEquals(10, history.split("\n").length);
+        view.showAll();
+        view.restore(history.split("\n")[0]);
+        assertEquals("s5", view.query);
+        view.type = 2;
+        view.unassigned = true;
+        assertEquals("„s5“ · PNG · ohne Zuordnung",
+                de.cavdar.bildersortierer.core.Sicht.label(view.snapshot()));
+    }
+
 }

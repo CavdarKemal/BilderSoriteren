@@ -195,6 +195,17 @@
                 android:minHeight="48dp" />
 
             <Button
+                android:id="@+id/recent"
+                style="?attr/borderlessButtonStyle"
+                android:layout_width="48dp"
+                android:layout_height="wrap_content"
+                android:contentDescription="Letzte Suchen"
+                android:minWidth="48dp"
+                android:padding="0dp"
+                android:text="▾"
+                android:textSize="24sp" />
+
+            <Button
                 android:id="@+id/filter"
                 style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="wrap_content"
@@ -278,6 +289,44 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Zuordnen" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/selacts"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/cPanel"
+            android:paddingHorizontal="8dp">
+
+            <Button
+                android:id="@+id/moveSel"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="4dp"
+                android:layout_weight="1.3"
+                android:paddingHorizontal="4dp"
+                android:text="Verschieben" />
+
+            <Button
+                android:id="@+id/copySel"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="4dp"
+                android:layout_weight="1"
+                android:paddingHorizontal="4dp"
+                android:text="Kopieren" />
+
+            <Button
+                android:id="@+id/deleteSel"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="4dp"
+                android:layout_weight="1"
+                android:paddingHorizontal="4dp"
+                android:text="Löschen" />
         </LinearLayout>
 
         <Button

@@ -129,7 +129,7 @@ const WEB = __dirname;
   const tiles = () => page.$$eval('#main .tile .pic', l => l.map(x => x.title).join());
   await page.click('#groups button >> nth=0');
   await page.fill('#search', 'BERTA'); assert.strictEqual(await tiles(), 'berta_1.jpg,berta_2.jpg');
-  assert.strictEqual(await page.textContent('#moveAll'), '2 gefundene verschieben');
+  assert.strictEqual(await page.textContent('#moveAll'), '2 gefundene in Gruppenordner verschieben');
   assert.match(await page.textContent('#foundText'), /2 von 4/);
   await page.click('#showAll'); assert.strictEqual(await page.inputValue('#search'), '');
   await page.selectOption('#type', '2'); assert.strictEqual(await tiles(), 'anna_1.png,anna_2.png'); await page.selectOption('#type', '0');
@@ -144,6 +144,23 @@ const WEB = __dirname;
   await page.selectOption('#period', '1'); await page.waitForFunction(() => entries.every(e => e.mod !== undefined));
   assert.strictEqual(await page.evaluate(() => live().filter(e => e.sel).length), 1); await page.selectOption('#period', '0'); await page.click('#unsel');
   await page.click('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle(); console.log('Suchen ok');
+
+  // Gefundenes kopieren und löschen; die letzten Suchen werden gemerkt
+  const files = dir => page.evaluate(async dir => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(dir), out = []; for await (const [n, h] of d.entries()) if (h.kind === 'file') out.push(n); return out.sort().join(); }, dir);
+  await page.fill('#search', 'berta'); await page.press('#search', 'Enter');
+  assert.strictEqual(await tiles(), 'berta_1.jpg,berta_2.jpg');
+  await page.getByRole('button', { name: 'Alle auswählen' }).click();
+  await page.evaluate(async () => { await (await navigator.storage.getDirectory()).getDirectoryHandle('kopie', { create: true }); pickQueue.push('kopie'); });
+  await page.click('#copySel'); await ok(); await page.waitForFunction(() => /2 Bilder kopiert/.test(document.querySelector('#msg').textContent)); await idle();
+  assert.strictEqual(await files('kopie'), 'berta_1.jpg,berta_2.jpg'); assert.strictEqual(await files('such'), 'anna_1.png,anna_2.png,berta_1.jpg,berta_2.jpg');
+  await page.getByRole('button', { name: 'Alle auswählen' }).click();
+  await page.click('#deleteSel'); await ok(); await page.waitForFunction(() => /verschoben\./.test(document.querySelector('#msg').textContent)); await idle();
+  assert.strictEqual(await files('such'), 'anna_1.png,anna_2.png');
+  await page.click('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
+  assert.strictEqual(await files('such'), 'anna_1.png,anna_2.png,berta_1.jpg,berta_2.jpg');
+  await page.click('#showAll'); await page.selectOption('#recent', { label: '„berta“' });
+  assert.strictEqual(await page.inputValue('#search'), 'berta'); assert.strictEqual(await tiles(), 'berta_1.jpg,berta_2.jpg');
+  await page.click('#showAll'); console.log('Kopieren, Löschen, Verlauf ok');
 
   // Aussehen bleibt nach Neuladen
   await page.click('#navSettings'); await page.click('#looks >> text=Blau'); await page.click('#sizes >> text=Sehr groß'); await page.screenshot({ path: path.join(require('os').tmpdir(), 'blau.png') });

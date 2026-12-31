@@ -196,7 +196,7 @@ dialog .row{justify-content:flex-end}
 <body>
 <svg id="welt" preserveAspectRatio="xMidYMax slice" viewBox="0 0 400 800" aria-hidden="true"></svg>
 <header>
-  <h1>Bilder-Sortierer <small>Web 1.11</small></h1>
+  <h1>Bilder-Sortierer <small>Web 1.12</small></h1>
   <nav>
     <button id="navStart">Start</button>
     <button id="navGroups">🖼 Gruppen</button>
@@ -233,6 +233,7 @@ dialog .row{justify-content:flex-end}
     </div>
     <div id="finder">
       <input type="text" id="search" placeholder="🔍 Suchen" aria-label="Suchen nach Datei, Gruppe oder Unterordner">
+      <select id="recent" aria-label="Letzte Suchen"></select>
       <select id="order" aria-label="Sortierung"></select>
       <select id="type" aria-label="Dateiart"></select>
       <select id="period" aria-label="Zeitraum (letzte Änderung)"></select>
@@ -266,6 +267,9 @@ dialog .row{justify-content:flex-end}
   <input type="text" id="assignTo" list="glist" placeholder="Name der Gruppe" aria-label="Name der Gruppe">
   <datalist id="glist"></datalist>
   <button class="main" id="assign">Zuordnen</button>
+  <button id="moveSel">Verschieben …</button>
+  <button id="copySel">Kopieren …</button>
+  <button id="deleteSel">Löschen</button>
   <button id="unsel">Auswahl aufheben</button>
 </div>
 <div id="busy" class="row" hidden><span id="busytext" role="status"></span><progress id="prog"></progress><button id="stop">Abbrechen</button></div>
@@ -286,7 +290,7 @@ dialog .row{justify-content:flex-end}
 <dialog id="help" class="page">
   <h2>Anleitung</h2>
   <p><b>1. Ordner wählen.</b> Mit „Unterordner einbeziehen“ werden auch die Unterordner gelesen, mit „Versteckte Ordner einbeziehen“ auch die, deren Name mit einem Punkt beginnt. Der Browser fragt, ob die Seite den Ordner ändern darf.</p>
-  <p><b>Suchen und filtern.</b> Über den Gruppen suchst du nach Datei, Gruppe oder Unterordner, sortierst und grenzt nach Dateiart und Zeitraum ein. Ist etwas ausgeblendet, wird nur das Gefundene verschoben.</p>
+  <p><b>Suchen und filtern.</b> Über den Gruppen suchst du nach Datei, Gruppe oder Unterordner, sortierst und grenzt nach Dateiart und Zeitraum ein. Ist etwas ausgeblendet, wird nur das Gefundene verschoben. Gesucht oder gefiltert siehst du gleich die passenden Bilder; die markierten kannst du verschieben, kopieren oder löschen. „Letzte Suchen“ merkt sich die zehn jüngsten.</p>
   <p><b>2. Gruppen prüfen und korrigieren.</b> Umbenennen, auflösen, Bilder ankreuzen und „Zuordnen“. Eigene Namen haben Vorrang.</p>
   <p><b>3. Verschieben.</b> Vorher siehst du Anzahl und Ziel.</p>
   <p><b>4. Duplikate.</b> In diesem Ordner oder im Vergleich mit einem zweiten. Die überzähligen kommen nach „_Duplikate“. Mit dem Regler „Ähnlichkeit“ findest du auch ähnlich aussehende Bilder; dort markierst du selbst, was weg soll.</p>
@@ -435,12 +439,34 @@ async function readStats(){
 function showAll(){Object.assign(find,{query:"",type:0,period:0,unassigned:false});$("#search").value="";$("#type").selectedIndex=$("#period").selectedIndex=0;$("#unassigned").checked=false}
 for(const [id,list] of [["#order",ORDERS],["#type",TYPES],["#period",PERIODS]]) $(id).replaceChildren(...list.map((t,i)=>el("option",{value:i,textContent:t})));
 $("#order").value=order;
-$("#search").oninput=()=>{find.query=$("#search").value;render()};
+/* die letzten zehn Suchen samt Filtern; gemerkt wird, wenn man fertig ist, nicht bei jedem Buchstaben */
+let history_=[]; try{history_=JSON.parse(localStorage.getItem("bs-verlauf")||"[]")}catch{}
+const findLabel=f=>[f.query&&`„${f.query}“`,f.type&&TYPES[f.type],f.period&&PERIODS[f.period],f.unassigned&&"ohne Zuordnung"].filter(Boolean).join(" · ");
+function showRecent(){
+  $("#recent").disabled=busy||!history_.length;
+  $("#recent").replaceChildren(el("option",{value:"",textContent:"Letzte Suchen …"}),...history_.map((f,i)=>el("option",{value:i,textContent:findLabel(f)})));
+}
+function remember(){
+  if(!narrowed()) return;
+  const now={...find,query:find.query.trim()}, key=JSON.stringify(now);
+  history_=[now,...history_.filter(f=>JSON.stringify(f)!==key)].slice(0,10);
+  localStorage.setItem("bs-verlauf",JSON.stringify(history_)); showRecent();
+}
+/* gesucht oder gefiltert: rechts stehen gleich die passenden Bilder */
+const changed=()=>{if(narrowed()) cur="*"; render()};
+$("#recent").onchange=()=>{
+  const f=history_[$("#recent").value]; if(!f) return;
+  Object.assign(find,f); $("#search").value=find.query; $("#type").value=find.type; $("#period").value=find.period; $("#unassigned").checked=find.unassigned;
+  remember(); changed();
+};
+$("#search").oninput=()=>{find.query=$("#search").value;changed()};
+$("#search").onchange=remember;
+showRecent();
 $("#order").onchange=()=>{order=+$("#order").value;localStorage.setItem("bs-sortierung",order);render()};
-$("#type").onchange=()=>{find.type=+$("#type").value;render()};
-$("#period").onchange=()=>{find.period=+$("#period").value;render()};
-$("#unassigned").onchange=()=>{find.unassigned=$("#unassigned").checked;render()};
-$("#showAll").onclick=()=>{showAll();render()};
+$("#type").onchange=()=>{find.type=+$("#type").value;remember();changed()};
+$("#period").onchange=()=>{find.period=+$("#period").value;remember();changed()};
+$("#unassigned").onchange=()=>{find.unassigned=$("#unassigned").checked;remember();changed()};
+$("#showAll").onclick=()=>{remember();showAll();render()};
 
 /* ---------- Oberfläche ---------- */
 function say(t){$("#msg span").textContent=t;$("#msg").hidden=false}
@@ -460,10 +486,11 @@ async function work(label,total,fn){
 $("#stop").onclick=()=>stopFlag=true;
 function controls(){
   $("#undo").disabled=busy||!lastBatch;
+  $("#recent").disabled=busy||$("#recent").length<2;
   const open=visible().filter(e=>e.group&&!isDone(e)).length;
   $("#moveAll").disabled=busy||!open;
-  $("#moveAll").textContent=narrowed()?`${open} gefundene verschieben`:"Alle Gruppen verschieben";
-  for(const s of ["#rescan","#open1","#open2","#cardMerge","#cardCompare","#sub","#mode","#applyNames","#assign","#search","#order","#type","#period","#unassigned","#showAll"]) $(s).disabled=busy;
+  $("#moveAll").textContent=narrowed()?`${open} gefundene in Gruppenordner verschieben`:"Alle Gruppen verschieben";
+  for(const s of ["#rescan","#open1","#open2","#cardMerge","#cardCompare","#sub","#mode","#applyNames","#assign","#moveSel","#copySel","#deleteSel","#search","#order","#type","#period","#unassigned","#showAll"]) $(s).disabled=busy;
   document.querySelectorAll("main .act").forEach(b=>b.disabled=busy);
 }
 
@@ -530,6 +557,41 @@ function mark(e,on){e.sel=on;e.box.checked=on;e.tile.classList.toggle("on",on)}
 function clearSel(){entries.forEach(e=>e.sel=false);lastSel=-1}
 function selbar(){const n=live().filter(e=>e.sel).length;$("#selbar").hidden=!n||view!=="groups";$("#selcount").textContent=n+" ausgewählt"}
 $("#unsel").onclick=()=>{clearSel();render()};
+const selected=()=>live().filter(e=>e.sel);
+const pictures=n=>`${n} ${n===1?"Bild":"Bilder"}`;
+$("#moveSel").onclick=async()=>{
+  if(busy||!selected().length) return; const dir=await pickDir(); if(!dir) return;
+  const list=selected();
+  if(!await ask(`${pictures(list.length)} verschieben?`,`Ziel: ${dir.name}\nVorhandene Dateien werden nicht überschrieben.`,"Verschieben")) return;
+  remember(); await runMoves(list.map(e=>({e,dir})),"Verschieben",false);
+};
+$("#deleteSel").onclick=async()=>{
+  const list=selected(); if(busy||!list.length) return;
+  if(!await ask(`${pictures(list.length)} löschen?`,`Ziel: der Ordner „${PAPER}“\nMit „Rückgängig“ kommen sie zurück. Den Papierkorb leerst du selbst.`,"Löschen")) return;
+  remember(); await runMoves(list.map(e=>({e,label:PAPER})),"Löschen",true);
+};
+/* Kopieren: nichts wird überschrieben, die Originale bleiben; nicht Teil von „Rückgängig“ */
+$("#copySel").onclick=async()=>{
+  if(busy||!selected().length) return; const dir=await pickDir(); if(!dir) return;
+  const list=selected();
+  if(!await ask(`${pictures(list.length)} kopieren?`,`Ziel: ${dir.name}\nVorhandene Dateien werden nicht überschrieben. Die Originale bleiben.`,"Kopieren")) return;
+  remember();
+  await work("Kopieren",list.length,async step=>{
+    const errs=[]; let i=0, done=0, here=0;
+    for(const e of list){
+      if(stopFlag) break; step(++i);
+      try{
+        if(await dir.isSameEntry(e.dir)){here++;continue}
+        const name=await freeName(dir,e.name), handle=await copyFile(await e.handle.getFile(),dir,name);
+        e.sel=false; done++;
+        const rel=await e.root.resolve(dir);
+        if(rel&&(!rel.length||($("#sub").checked&&($("#dots").checked||!rel.some(x=>x.startsWith("."))))))
+          entries.push({handle,dir,path:rel.join("/"),name,group:e.group,manual:e.manual,root:e.root,second:false});
+      }catch(x){errs.push(e.name+": "+(x.message||x))}
+    }
+    say(`${pictures(done)} kopiert.`+(here?`\nSchon in diesem Ordner: ${here}`:"")+(stopFlag?"\nAbgebrochen, der Rest wurde nicht kopiert.":"")+(errs.length?"\nNicht kopiert:\n"+errs.join("\n"):"")+(done?"\nDie Originale sind unverändert. „Rückgängig“ betrifft Kopien nicht.":""));
+  });
+};
 const existing=l=>[...groupMap().keys()].find(g=>g&&fold(g)===fold(l))||l;
 $("#assign").onclick=()=>{const v=$("#assignTo").value.trim(); if(!v){$("#assignTo").focus();return} const g=existing(v); live().filter(e=>e.sel).forEach(e=>{e.group=g;e.manual=true}); $("#assignTo").value="";clearSel();render()};
 $("#assignTo").onkeydown=e=>{if(e.key==="Enter") $("#assign").click()};
@@ -1117,7 +1179,7 @@ $("#wishSave").onclick=()=>{
   const text=$("#wishText").value.trim(); if(text.length<3){$("#wishText").focus();return}
   const old=wishes.find(w=>w.id===editing);
   if(old){ if(old.text!==text){old.text=text; old.delivered=0; old.number=0} saveWishes(); endEdit(); return }
-  const w={id:Date.now(),created:Date.now(),version:"Web 1.11",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
+  const w={id:Date.now(),created:Date.now(),version:"Web 1.12",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
 };
 addEventListener("online",flush); flush();
 

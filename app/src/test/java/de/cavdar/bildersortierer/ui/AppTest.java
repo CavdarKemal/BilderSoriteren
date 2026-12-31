@@ -116,15 +116,52 @@ public class AppTest {
         // Suchen und Filtern: nur das Gefundene wird gezeigt und verschoben
         android.widget.EditText search = a.findViewById(R.id.search);
         search.setText("BERTA");
-        assertEquals(2, laidOut(a).getAdapter().getItemCount()); // Alle Bilder, Ohne Zuordnung
+        assertEquals(1, laidOut(a).getAdapter().getItemCount()); // gleich das gefundene Bild
         assertEquals(View.GONE, a.findViewById(R.id.moveAll).getVisibility()); // Anna ist ausgeblendet
         search.setText("anna_2");
-        assertEquals("1 gefundene verschieben",
+        assertEquals("1 gefundene in Gruppenordner verschieben",
                 ((android.widget.TextView) a.findViewById(R.id.moveAll)).getText().toString());
         search.setText("gibtsnicht");
         assertEquals(1, laidOut(a).getAdapter().getItemCount()); // nur der Hinweis
         a.findViewById(R.id.showAll).performClick();
         assertEquals("", search.getText().toString());
+        assertEquals(3, laidOut(a).getAdapter().getItemCount());
+
+        // Gefundenes kopieren und löschen; die Suche wird gemerkt
+        search.setText("berta");
+        store.live().stream().filter(e -> e.name().equals("berta.png")).forEach(e -> e.selected = true);
+        search.setText("bert");
+        File other = new File(Environment.getExternalStorageDirectory(), "Ziel");
+        assertTrue(other.mkdirs());
+        List<Bild> picked = new ArrayList<>();
+        for (Bild e : store.live()) if (e.selected) picked.add(e);
+        assertEquals(1, picked.size());
+        store.copyTo(picked, other);
+        runJob(store);
+        assertTrue(new File(other, "berta.png").isFile() && new File(root, "berta.png").isFile());
+        assertEquals(3, store.live().size());
+        store.message = null;
+        search.setText("berta");
+        picked.get(0).selected = true;
+        a.findViewById(R.id.showAll).performClick(); // merkt „berta“
+        picked.get(0).selected = false;
+        assertTrue(store.history(), store.history().startsWith("berta\t0\t0\t0"));
+        search.setText("berta");
+        ((ViewGroup) a.findViewById(R.id.actions)).getChildAt(0).performClick();
+        a.findViewById(R.id.deleteSel).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        ((androidx.appcompat.app.AlertDialog) ShadowDialog.getLatestDialog())
+                .getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        runJob(store);
+        assertTrue(new File(root, "_Papierkorb/berta.png").isFile());
+        assertEquals(2, store.live().size());
+        store.message = null;
+        store.undo();
+        runJob(store);
+        assertTrue(new File(root, "berta.png").isFile());
+        store.message = null;
+        a.findViewById(R.id.showAll).performClick();
         assertEquals(3, laidOut(a).getAdapter().getItemCount());
 
         a.group("Anna");

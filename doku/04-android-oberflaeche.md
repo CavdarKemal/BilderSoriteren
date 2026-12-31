@@ -39,7 +39,7 @@ Die Oberfläche wird bei jeder Änderung **komplett neu aufgebaut**. Ablauf:
 
 1. Start- oder Arbeitsansicht wählen
 2. Auswahl aufheben, wo Suche oder Filter Bilder ausblenden
-3. `renderFinder`, dann `renderGroups`, `renderImages` oder `renderDups`
+3. `renderFinder`, dann `renderFound` (gesucht oder gefiltert), `renderGroups`, `renderImages` oder `renderDups`
 4. Auswahlleiste und Knopf „verschieben“ setzen
 
 Wo man gerade ist, steht im `Store`:
@@ -48,7 +48,7 @@ Wo man gerade ist, steht im `Store`:
 |---|---|---|---|
 | true | | | Startseite |
 | false | true | | Duplikate |
-| false | false | null | Gruppenliste |
+| false | false | null | Gruppenliste; gesucht oder gefiltert die passenden Bilder |
 | false | false | `"*"` | alle Bilder |
 | false | false | `""` | ohne Zuordnung |
 | false | false | Name | diese Gruppe |
@@ -63,7 +63,7 @@ Wo man gerade ist, steht im `Store`:
 
 | Ort | Inhalt |
 |---|---|
-| Prefs `einstellungen` | `folder`, `other`, `sub`, `hidden`, `mode`, `names`, `threshold`, `order`, `look`, `groesse`, `zeigen` (versteckte Ordner in der Ordnerwahl) |
+| Prefs `einstellungen` | `folder`, `other`, `sub`, `hidden`, `mode`, `names`, `threshold`, `order`, `verlauf`, `look`, `groesse`, `zeigen` (versteckte Ordner in der Ordnerwahl) |
 | Prefs `hand` | Dateipfad → von Hand gewählte Gruppe |
 | Prefs `wunsch` | `kennwort` |
 | `files/journal.txt` | Rückgängig-Protokoll |
@@ -78,6 +78,10 @@ Wo man gerade ist, steht im `Store`:
 - `png`/`gif` → PNG, `webp` → WEBP, alles andere → JPEG (Qualität 95)
 - wichtige EXIF-Angaben und das Änderungsdatum werden übernommen
 - reicht der Speicher nicht, wird in halber, dann in viertel Auflösung gerechnet; bei halber oder kleinerer meldet die App das
+
+## Auswahl
+
+Die Auswahlleiste (`selbar`, `selacts`) bietet Zuordnen, Verschieben, Kopieren und Löschen (nach `_Papierkorb`). Verschieben und Kopieren wählen den Ordner mit der `FolderActivity` und fragen dann nach.
 
 ## Berechtigungen
 

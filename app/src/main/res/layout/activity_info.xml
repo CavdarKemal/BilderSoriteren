@@ -115,7 +115,7 @@
         <TextView style="@style/Abschnitt" android:text="1. Ordner wählen" />
         <TextView style="@style/Absatz" android:text="Auf der Startseite „Ordner wählen“ antippen. Mit „Unterordner einbeziehen“ werden auch die Unterordner gelesen, mit „Versteckte Ordner einbeziehen“ auch die, deren Name mit einem Punkt beginnt. Bei der Ordnerwahl zeigt sie „Versteckte Ordner anzeigen“." />
         <TextView style="@style/Abschnitt" android:text="2. Gruppen prüfen" />
-        <TextView style="@style/Absatz" android:text="Unter „Gruppen“ steht je Name eine Zeile. Antippen zeigt die Bilder, ein Bild antippen zeigt es groß. Wischen blättert, zwei Finger oder Doppeltippen zoomen. Oben suchst du nach Datei, Gruppe oder Unterordner; „Filter“ sortiert und grenzt nach Dateiart und Zeitraum ein. Ist etwas ausgeblendet, wird nur das Gefundene verschoben." />
+        <TextView style="@style/Absatz" android:text="Unter „Gruppen“ steht je Name eine Zeile. Antippen zeigt die Bilder, ein Bild antippen zeigt es groß. Wischen blättert, zwei Finger oder Doppeltippen zoomen. Oben suchst du nach Datei, Gruppe oder Unterordner; „Filter“ sortiert und grenzt nach Dateiart und Zeitraum ein. Gesucht oder gefiltert siehst du gleich die passenden Bilder; die markierten kannst du verschieben, kopieren oder löschen. „▾“ zeigt die letzten Suchen." />
         <TextView style="@style/Abschnitt" android:text="3. Korrigieren" />
         <TextView style="@style/Absatz" android:text="In einer Gruppe: Umbenennen, Zusammenlegen, Auflösen. Bilder lange drücken, weitere antippen, dann „Zuordnen“. Unter „Eigene Namen“ trägst du Namen ein, die Vorrang haben." />
         <TextView style="@style/Abschnitt" android:text="4. Verschieben" />

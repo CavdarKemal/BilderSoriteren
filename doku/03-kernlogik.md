@@ -127,4 +127,10 @@ Behalten wird vorgeschlagen, was die kleinste Punktzahl hat: nicht im Gruppenord
 | `period` | Index in `PERIODS`, nach Änderungsdatum |
 | `unassigned` | nur ohne Zuordnung |
 
-`apply` filtert, `images()` und `groups()` sortieren. `narrowed()` sagt, ob etwas ausgeblendet ist. Gespeichert wird nur `order`.
+`apply` filtert, `images()` und `groups()` sortieren. `narrowed()` sagt, ob etwas ausgeblendet ist. Gespeichert wird von den Feldern nur `order`.
+
+Außerdem merkt sich die App die letzten zehn Suchen samt Filtern: `snapshot` macht aus der jetzigen Suche eine Zeile (Text, Dateiart, Zeitraum, ohne Zuordnung, mit Tab getrennt), `remember` setzt sie an den Anfang, `restore` und `label` lesen sie. Gemerkt wird, wenn man fertig ist (Eingabetaste, Feld verlassen, Filter übernehmen, Aktion), nicht bei jedem Buchstaben.
+
+## Kopieren
+
+`Store.copyTo` (Web: `#copySel`) kopiert die Auswahl mit `Dateien.copy` in einen Ordner, mit freiem Namen und geprüftem Inhalt. Kopieren ändert keine vorhandene Datei und steht deshalb **nicht im Protokoll**: „Rückgängig“ entfernt keine Kopien.

@@ -53,6 +53,54 @@ public final class Sicht {
         return period == 0 || e.modified >= since(period, now);
     }
 
+    /** Die letzten Suchen samt Filtern, eine je Zeile, neueste zuerst. */
+    public static final int REMEMBER = 10;
+
+    /** Die jetzige Suche mit ihren Filtern als eine Zeile, "" wenn nichts eingeschränkt ist. */
+    public String snapshot() {
+        if (!narrowed()) return "";
+        return query.replaceAll("[\\t\\n\\r]", " ").trim() + "\t" + type + "\t" + period + "\t" + (unassigned ? 1 : 0);
+    }
+
+    public void restore(String line) {
+        String[] f = line.split("\t", -1);
+        if (f.length != 4) return;
+        try {
+            int t = Integer.parseInt(f[1]);
+            int p = Integer.parseInt(f[2]);
+            query = f[0];
+            type = t >= 0 && t < TYPES.length ? t : 0;
+            period = p >= 0 && p < PERIODS.length ? p : 0;
+            unassigned = f[3].equals("1");
+        } catch (NumberFormatException ignored) {
+            // beschädigte Zeile
+        }
+    }
+
+    /** Wie die Zeile in der Liste heißt, z. B. „anna · PNG · Heute“. */
+    public static String label(String line) {
+        Sicht s = new Sicht();
+        s.restore(line);
+        List<String> parts = new ArrayList<>();
+        if (!s.query.isEmpty()) parts.add("„" + s.query + "“");
+        if (s.type != 0) parts.add(TYPES[s.type]);
+        if (s.period != 0) parts.add(PERIODS[s.period]);
+        if (s.unassigned) parts.add("ohne Zuordnung");
+        return String.join(" · ", parts);
+    }
+
+    /** Setzt die jetzige Suche an den Anfang des Verlaufs. */
+    public String remember(String history) {
+        String now = snapshot();
+        if (now.isEmpty()) return history;
+        List<String> out = new ArrayList<>();
+        out.add(now);
+        for (String line : history.split("\n")) {
+            if (!line.isEmpty() && !line.equals(now) && out.size() < REMEMBER) out.add(line);
+        }
+        return String.join("\n", out);
+    }
+
     public List<Bild> apply(List<Bild> in, long now) {
         if (!narrowed()) return new ArrayList<>(in);
         List<Bild> out = new ArrayList<>();

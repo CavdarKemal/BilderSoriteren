@@ -127,6 +127,9 @@ dialog .row{justify-content:flex-end}
 #big img{flex:1;min-height:0;object-fit:contain;width:100%}
 #big .row{padding:10px 14px;justify-content:center}
 #big button{background:#2a2a2a;border-color:#555}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:14px}
+#stage canvas{max-width:100%;max-height:100%;touch-action:none}
+#tools select{background:#2a2a2a;color:#eee;border:1px solid #555;border-radius:6px;padding:7px}
 #bigname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:720px){
   #work{grid-template-columns:1fr;grid-template-rows:minmax(0,42%) minmax(0,1fr)}
@@ -138,7 +141,7 @@ dialog .row{justify-content:flex-end}
 </head>
 <body>
 <header>
-  <h1>Bilder-Sortierer <small>Web 1.3</small></h1>
+  <h1>Bilder-Sortierer <small>Web 1.4</small></h1>
   <nav>
     <button id="navStart">Start</button>
     <button id="navGroups">🖼 Gruppen</button>
@@ -224,6 +227,7 @@ dialog .row{justify-content:flex-end}
   <p><b>4. Duplikate.</b> In diesem Ordner oder im Vergleich mit einem zweiten. Die überzähligen kommen nach „_Duplikate“. Mit dem Regler „Ähnlichkeit“ findest du auch ähnlich aussehende Bilder; dort markierst du selbst, was weg soll.</p>
   <p><b>5. Zusammenführen.</b> Gleicher Name, anderer Inhalt: umbenannt. Gleicher Name, gleicher Inhalt: eine Datei bleibt, die zweite wird gelöscht. Versteckte Dateien bleiben liegen.</p>
   <p><b>6. Rückgängig.</b> Geht auch noch, nachdem du den Browser geschlossen hast. Browserdaten nicht löschen, dort liegt das Protokoll.</p>
+  <p><b>Bild ansehen.</b> Unten kannst du drehen, ausschneiden, verkleinern, verschieben oder löschen. Drehen, Ausschneiden und Verkleinern speichern eine Kopie mit dem heutigen Datum, das Original bleibt. Gelöschtes liegt in „_Papierkorb“ und kommt mit „Rückgängig“ zurück.</p>
   <p>Muss der Browser eine Datei kopieren statt umzubenennen, trägt sie danach das heutige Datum. Die Angaben im Bild selbst (EXIF) bleiben.</p>
   <div class="row"><button data-close class="main">Schließen</button></div>
 </dialog>
@@ -255,14 +259,19 @@ dialog .row{justify-content:flex-end}
   <div id="wishList"></div>
   <div class="row" style="margin-top:14px"><button data-close>Schließen</button></div>
 </dialog>
-<dialog id="big"><img alt=""><div class="row"><span id="bigname"></span><button id="prev">Zurück</button><button id="next">Weiter</button><button id="bigx">Schließen</button></div></dialog>
+<dialog id="big"><img alt=""><div id="stage" hidden><canvas></canvas></div>
+  <div class="row"><span id="bigname"></span><button id="prev">Zurück</button><button id="next">Weiter</button><button id="bigx">Schließen</button></div>
+  <div class="row" id="tools"><button id="turnL">⟲ Links</button><button id="turnR">⟳ Rechts</button><button id="cut">✂ Ausschneiden</button>
+    <select id="size" aria-label="Größe der Kopie"><option value="100">⤢ Größe 100 %</option><option value="75">⤢ 75 %</option><option value="50">⤢ 50 %</option><option value="25">⤢ 25 %</option></select>
+    <button id="moveOne">📁 Verschieben</button><button id="delOne">🗑 Löschen</button><button id="saveCopy" hidden>💾 Als Kopie speichern</button><button id="discard" hidden>✕ Verwerfen</button>
+    <span id="bigmsg" role="status"></span></div></dialog>
 
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
 const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n};
 const EXT=/\.(jpe?g|jfif|png|gif|webp|avif|bmp|svg|heic|heif|tiff?)$/i;
-const TRASH="_Duplikate";
+const TRASH="_Duplikate", PAPER="_Papierkorb";
 const NOISE=new Set("img image images dsc dscn dscf dcim pic pics picture photo photos foto fotos bild bilder screenshot bildschirmfoto whatsapp wa signal telegram pxl mvimg vid video kopie copy von vom of the und and mit with at um am pm uhr edited bearbeitet edit final neu new scan unnamed download snapchat instagram insta facebook fb tiktok hd uhd px jpg jpeg png webp large small medium thumb original orig portrait burst cover selfie nr no".split(" "));
 const FIRST=new Set(`ada adele adriana agnes aisha alexa alexandra alice alicia alina aline aleyna amalia amanda amber amelia amelie amina amira amy ana anastasia andrea angela angelika angelina anika anita anja anke ann anna annabelle anne annett annette annika antonia ariana arzu asli astrid asuman audrey aurora ava aylin ayla ayse aysegul aysun azra bahar banu barbara beate beatrice begum belgin bella berna beril betul bianca birgit birgul britta brigitte buket burcu busra camila camilla canan cansu carina carla carmen carolin carolina caroline catherine cecilia celina ceren ceyda charlotte chiara chloe christa christiane christin christina christine cigdem claire clara claudia cora cordula corinna cornelia dagmar damla dana daniela daria defne deborah denise derya diana dilara dilek dina doris dorothea duygu ebru ece ecem eda edith ela elena eleonora elif elisa elisabeth elise elizabeth ella elke ellen elsa elvira emel emilia emily emine emma erika esin esma esra eva eveline eylul fadime fatma fatima feride figen filiz fiona franziska frida frieda funda gabi gabriela gabriele gamze gerda gina gisela gizem giulia gonul grace greta gudrun gul gulay gulcan gulsen gulsum hacer hale hande hanna hannah hanife hatice havva hazal heather heide heidi heike helen helena helene helga henriette hilal hildegard hulya ilayda ilka ilona ilse ina ines inga inge ingrid inka ipek irem irene irina iris irmgard isabel isabell isabella isabelle ivonne jacqueline jana jane janina janine jasmin jasmina jennifer jenny jessica jil joanna johanna josefine josephine judith julia juliana juliane julie juliette jutta kader karin karina karla karolina katarina katharina kathleen kathrin katja katrin kerstin kim klara kubra lale lara larissa laura lea leah lena leni leonie leyla lia lilli lilly lily lina linda lisa liv livia lola lotta lotte louisa louise lucia lucie lucy luisa luise luna lydia madeleine magda magdalena maike maja mandy manuela mara maren margarete margarita margit margot maria mariam marie marina marion marlene marta martha martina mary mathilda matilda maya megan melanie melek melike melina melis melisa melissa meral merve meryem mia michaela michelle mila milena mina mira miriam mona monica monika nadia nadine nadja nalan nancy naomi natalia natalie natascha nazan nazli nela nele nergis neslihan nesrin nicole nida nihal nilay nilgun nilufer nina nisa nora nour nur nuray nurcan nurten olga olivia ornella ozge ozlem patricia paula pauline petra pia pinar polina rabia rahel ramona rana rebecca regina renate rita romy rosa rosalie rose roxana ruth sabine sabrina samira sandra sara sarah saskia seda selda selen selin selina selma sema semra senem serap sevda sevgi sevil sevim sibel sibylle silke silvia simge simone sina sinem sofia sofie songul sonja sophia sophie stefanie stella stephanie sude sultan sumeyye susan susanne suzan svenja svetlana sylvia tamara tanja tatjana teresa thea theresa tina tugba tulay tulin ulla ulrike ursula ute valentina valeria vanessa vera verena veronika victoria viktoria viola vivien waltraud wiebke yagmur yasemin yasmin yeliz yesim yildiz yvonne zehra zeliha zeynep zoe zuhal zuleyha`.split(/\s+/));
 
@@ -416,11 +425,124 @@ try{$("#names").value=localStorage.getItem("bs-namen")||""}catch{}
 async function openBig(list,i){
   bigIdx=(i+list.length)%list.length; openBig.list=list; const e=list[bigIdx], img=$("#big img");
   if(!$("#big").open) $("#big").showModal();
+  stopEdit(); $("#bigmsg").textContent="";
   $("#bigname").textContent=`${e.name} (${bigIdx+1} von ${list.length})`;
   try{const f=await e.handle.getFile(); if(list[bigIdx]!==e) return; if(bigUrl) URL.revokeObjectURL(bigUrl); bigUrl=URL.createObjectURL(f); img.src=bigUrl; img.alt=e.name}catch{img.removeAttribute("src");img.alt="Bild ist nicht lesbar"}
 }
 $("#prev").onclick=()=>openBig(openBig.list,bigIdx-1); $("#next").onclick=()=>openBig(openBig.list,bigIdx+1); $("#bigx").onclick=()=>$("#big").close();
-$("#big").onkeydown=e=>{if(e.key==="ArrowLeft") $("#prev").click(); if(e.key==="ArrowRight") $("#next").click()};
+$("#big").onkeydown=e=>{if(e.target.id==="size") return; if(e.key==="ArrowLeft") $("#prev").click(); if(e.key==="ArrowRight") $("#next").click()};
+
+/* ---------- Bildwerkzeuge: gespeichert wird immer eine Kopie ---------- */
+let edit=null, source=null, frame=null, grab=null;
+const shownEntry=()=>openBig.list[bigIdx];
+function stopEdit(){
+  edit=null; source?.close(); source=null;
+  $("#stage").hidden=true; $("#big img").hidden=false; $("#saveCopy").hidden=$("#discard").hidden=true; $("#moveOne").hidden=$("#delOne").hidden=false; $("#size").value="100";
+}
+async function startEdit(){
+  if(edit) return true;
+  const e=shownEntry();
+  try{source=await createImageBitmap(await e.handle.getFile())}catch{$("#bigmsg").textContent="Dieses Bild kann der Browser nicht bearbeiten.";return false}
+  edit={q:0,l:0,t:0,r:1,b:1,cut:false};
+  $("#stage").hidden=false; $("#big img").hidden=true; $("#saveCopy").hidden=$("#discard").hidden=false; $("#moveOne").hidden=$("#delOne").hidden=true;
+  return true;
+}
+/* zeichnet das gedrehte Bild in gegebener Größe */
+function turned(width,height,q){
+  const c=new OffscreenCanvas(width,height), g=c.getContext("2d");
+  g.imageSmoothingQuality="high"; g.translate(width/2,height/2); g.rotate(q*Math.PI/2);
+  const w=q%2?height:width, h=q%2?width:height; g.drawImage(source,-w/2,-h/2,w,h); return c;
+}
+function draw(){
+  const q=edit.q, W=q%2?source.height:source.width, H=q%2?source.width:source.height, k=Math.min(1,1600/Math.max(W,H));
+  const c=$("#stage canvas"); c.width=Math.max(1,Math.round(W*k)); c.height=Math.max(1,Math.round(H*k));
+  const g=c.getContext("2d"); g.drawImage(turned(c.width,c.height,q),0,0);
+  if(!edit.cut) return;
+  const x=edit.l*c.width, y=edit.t*c.height, w=(edit.r-edit.l)*c.width, h=(edit.b-edit.t)*c.height;
+  g.fillStyle="#000a"; g.fillRect(0,0,c.width,y); g.fillRect(0,y+h,c.width,c.height-y-h); g.fillRect(0,y,x,h); g.fillRect(x+w,y,c.width-x-w,h);
+  g.strokeStyle=g.fillStyle="#fff"; g.lineWidth=Math.max(2,c.width/300); g.strokeRect(x,y,w,h);
+  for(const [cx,cy] of [[x,y],[x+w,y],[x,y+h],[x+w,y+h]]){g.beginPath(); g.arc(cx,cy,c.width/50,0,7); g.fill()}
+}
+async function turn(dir){
+  if(!await startEdit()) return;
+  const {l,t,r,b}=edit; edit.q=(edit.q+dir+4)%4;
+  Object.assign(edit,dir>0?{l:1-b,t:l,r:1-t,b:r}:{l:t,t:1-r,r:b,b:1-l}); draw();
+}
+$("#turnL").onclick=()=>turn(-1); $("#turnR").onclick=()=>turn(1);
+$("#cut").onclick=async()=>{if(await startEdit()){edit.cut=true;draw()}};
+$("#size").onchange=async()=>{const v=$("#size").value; if(await startEdit()){$("#size").value=v;draw()}};
+$("#discard").onclick=()=>{stopEdit()};
+const at=ev=>{const c=ev.currentTarget, r=c.getBoundingClientRect(); return [(ev.clientX-r.left)/r.width,(ev.clientY-r.top)/r.height,r]};
+$("#stage canvas").onpointerdown=ev=>{
+  if(!edit?.cut) return; const [x,y,r]=at(ev), near=(cx,cy)=>Math.hypot((x-cx)*r.width,(y-cy)*r.height)<28;
+  grab=null;
+  for(const [a,b] of [["l","t"],["r","t"],["l","b"],["r","b"]]) if(near(edit[a],edit[b])) grab={a,b};
+  if(!grab&&x>edit.l&&x<edit.r&&y>edit.t&&y<edit.b) grab={move:true};
+  if(grab){grab.x=x; grab.y=y; ev.currentTarget.setPointerCapture(ev.pointerId)}
+};
+$("#stage canvas").onpointermove=ev=>{
+  if(!grab) return; const [x,y]=at(ev), clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+  let dx=x-grab.x, dy=y-grab.y; grab.x=x; grab.y=y;
+  if(grab.move){dx=clamp(dx,-edit.l,1-edit.r); dy=clamp(dy,-edit.t,1-edit.b); edit.l+=dx; edit.r+=dx; edit.t+=dy; edit.b+=dy}
+  else{
+    edit[grab.a]=grab.a==="l"?clamp(edit.l+dx,0,edit.r-.05):clamp(edit.r+dx,edit.l+.05,1);
+    edit[grab.b]=grab.b==="t"?clamp(edit.t+dy,0,edit.b-.05):clamp(edit.b+dy,edit.t+.05,1);
+  }
+  draw();
+};
+$("#stage canvas").onpointerup=$("#stage canvas").onpointercancel=()=>grab=null;
+/* Aufnahmeangaben (EXIF) aus dem Original übernehmen; die Ausrichtung ist schon eingerechnet. */
+async function withExif(original,made){
+  const a=new Uint8Array(await original.arrayBuffer()), v=new DataView(a.buffer);
+  if(v.getUint16(0)!==0xffd8) return made;
+  for(let p=2;p+10<a.length&&a[p]===0xff&&a[p+1]!==0xda;p+=2+v.getUint16(p+2)){
+    if(a[p+1]!==0xe1||v.getUint32(p+4)!==0x45786966) continue;
+    const seg=a.slice(p,p+2+v.getUint16(p+2)), d=new DataView(seg.buffer), little=d.getUint16(10)===0x4949, ifd=10+d.getUint32(14,little);
+    for(let i=0;i<d.getUint16(ifd,little);i++){const e=ifd+2+i*12; if(d.getUint16(e,little)===0x0112) d.setUint16(e+8,1,little)}
+    return new Blob([made.slice(0,2),seg,made.slice(2)],{type:"image/jpeg"});
+  }
+  return made;
+}
+async function saveCopy(){
+  const e=shownEntry(), pct=+$("#size").value/100, q=edit.q;
+  if(!q&&pct===1&&edit.l<.001&&edit.t<.001&&edit.r>.999&&edit.b>.999){$("#bigmsg").textContent="Es wurde nichts geändert.";return}
+  $("#saveCopy").disabled=true;
+  try{
+    const W=q%2?source.height:source.width, H=q%2?source.width:source.height, full=turned(W,H,q);
+    const x=Math.round(edit.l*W), y=Math.round(edit.t*H), w=Math.max(1,Math.round((edit.r-edit.l)*W)), h=Math.max(1,Math.round((edit.b-edit.t)*H));
+    const out=new OffscreenCanvas(Math.max(1,Math.round(w*pct)),Math.max(1,Math.round(h*pct))), g=out.getContext("2d");
+    g.imageSmoothingQuality="high"; g.drawImage(full,x,y,w,h,0,0,out.width,out.height);
+    const ext=(e.name.match(/\.([^.]+)$/)?.[1]||"").toLowerCase(), jpg=["jpg","jpeg","jfif"].includes(ext);
+    const [type,end]=ext==="png"||ext==="gif"?["image/png",".png"]:ext==="webp"?["image/webp",".webp"]:["image/jpeg",jpg?"."+e.name.split(".").pop():".jpg"];
+    let blob=await out.convertToBlob({type,quality:.95});
+    if(jpg) blob=await withExif(await e.handle.getFile(),blob);
+    const name=await freeName(e.dir,e.name.replace(/\.[^.]+$/,"")+" (bearbeitet)"+end);
+    const handle=await e.dir.getFileHandle(name,{create:true}), stream=await handle.createWritable();
+    await stream.write(blob); await stream.close();
+    const copy={handle,dir:e.dir,path:e.path,name,group:e.group,manual:e.manual,root:e.root,second:e.second};
+    entries.splice(entries.indexOf(e)+1,0,copy); const list=openBig.list; list.splice(bigIdx+1,0,copy);
+    await openBig(list,bigIdx+1); $("#bigmsg").textContent="Gespeichert als "+name; render();
+  }catch(x){$("#bigmsg").textContent="Nicht gespeichert: "+(x.message||x)}
+  $("#saveCopy").disabled=false;
+}
+$("#saveCopy").onclick=saveCopy;
+/* Nach Verschieben oder Löschen: die Ansicht zeigt das nächste Bild. */
+async function afterMove(e,gone){
+  render();
+  const list=openBig.list;
+  if(gone) list.splice(list.indexOf(e),1);
+  if(!list.length){$("#big").close();return}
+  await openBig(list,Math.min(bigIdx,list.length-1)); $("#bigmsg").textContent=$("#msg span").textContent+" Zurück geht es mit „↩ Rückgängig“.";
+}
+$("#delOne").onclick=async()=>{
+  if(busy) return; const e=shownEntry();
+  if(!confirm(`${e.name} löschen?\n\nEs wandert nach „${PAPER}“ und lässt sich mit „Rückgängig“ zurückholen.`)) return;
+  await runMoves([{e,label:PAPER}],"Löschen",true); await afterMove(e,!!e.trashed);
+};
+$("#moveOne").onclick=async()=>{
+  if(busy) return; const e=shownEntry(), dir=await pickDir(); if(!dir) return;
+  await runMoves([{e,dir}],"Verschieben",false); await afterMove(e,!!e.trashed);
+};
 
 /* ---------- Ordner einlesen ---------- */
 async function pickDir(){
@@ -436,7 +558,7 @@ async function walkImages(base,step,second){
     if(stopFlag) return;
     if(name.startsWith(".")) continue;
     if(h.kind==="file"){if(EXT.test(name)){out.push({handle:h,dir,path,name,group:"",root:base,second});if(out.length%25===0) step(0,out.length+" Bilder gefunden")}}
-    else if($("#sub").checked&&!(path===""&&name===TRASH)) await walk(h,path?path+"/"+name:name);
+    else if($("#sub").checked&&!(path===""&&(name===TRASH||name===PAPER))) await walk(h,path?path+"/"+name:name);
   }};
   await walk(base,""); return out;
 }
@@ -562,10 +684,15 @@ async function targetDir(batch,base,label){
 }
 async function runMoves(jobs,label,trash){           // jobs: [{e,label}]
   await work(label,jobs.length,async step=>{
-    const batch={id:Date.now(),roots:[...new Set(jobs.map(j=>j.e.root))],done:0}, dirs=new Map(), errs=[]; let i=0;
+    const batch={id:Date.now(),roots:[...new Set(jobs.flatMap(j=>j.dir?[j.e.root,j.dir]:[j.e.root]))],done:0}, dirs=new Map(), errs=[]; let i=0;
     for(const j of jobs){
       if(stopFlag) break; step(++i);
       try{
+        if(j.dir){ // genau dorthin; was den eingelesenen Ordner verlässt, fliegt aus der Liste
+          const rel=await j.e.root.resolve(j.dir), stays=!!rel&&(!rel.length||$("#sub").checked);
+          if(await moveEntry(batch,j.e,j.dir,rel?rel.join("/"):"")){j.e.sel=false; if(!stays) j.e.trashed=true}
+          continue;
+        }
         if(!dirs.has(j.e.root)) dirs.set(j.e.root,new Map());
         const own=dirs.get(j.e.root);
         if(!own.has(j.label)) own.set(j.label,await targetDir(batch,j.e.root,j.label));
@@ -866,7 +993,7 @@ $("#wishSave").onclick=()=>{
   const text=$("#wishText").value.trim(); if(text.length<3){$("#wishText").focus();return}
   const old=wishes.find(w=>w.id===editing);
   if(old){ if(old.text!==text){old.text=text; old.delivered=0; old.number=0} saveWishes(); endEdit(); return }
-  const w={id:Date.now(),created:Date.now(),version:"Web 1.3",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
+  const w={id:Date.now(),created:Date.now(),version:"Web 1.4",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
 };
 addEventListener("online",flush); flush();
 

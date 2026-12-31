@@ -3,11 +3,11 @@ const http = require('http'), fs = require('fs'), path = require('path'), assert
 const WEB = __dirname;
 (async () => {
   const server = http.createServer((q, r) => { const f = path.join(WEB, path.basename(q.url.split('?')[0]) || 'index.html');
-    fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': f.endsWith('.html') ? 'text/html; charset=utf-8' : 'image/jpeg' }); r.end(d); }); }).listen(8765);
+    fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': f.endsWith('.html') ? 'text/html; charset=utf-8' : 'image/jpeg' }); r.end(d); }); }).listen(0);
   const browser = await chromium.launch(); const context = await browser.newContext(); const page = await context.newPage();
   const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && errors.push(m.text()));
   page.on('dialog', d => d.accept(d.type() === 'prompt' ? 'Web 1.0' : undefined));
-  await page.goto('http://localhost:8765/index.html');
+  await page.goto(`http://localhost:${server.address().port}/index.html`);
   // Testordner im privaten Browserspeicher (OPFS): echte Handles, nur selbst erzeugte Inhalte
   const setup = () => page.evaluate(async () => {
     const top = await navigator.storage.getDirectory();
@@ -86,6 +86,25 @@ const WEB = __dirname;
   await page.locator('.keep').nth(1).click(); await page.waitForSelector('text=1 überzählige verschieben');
   await page.locator('.keep').nth(0).click(); assert.match(await page.textContent('#msg'), /Ein Bild muss bleiben/);
   console.log('Ähnlich ok');
+
+  // Bildwerkzeuge: drehen und verkleinern speichert eine Kopie, Löschen geht in den Papierkorb, alles zurückholbar
+  await page.click('#navGroups'); await page.click('#groups button'); await page.click('.pic[title="gross.png"]');
+  await page.click('#turnR'); await page.selectOption('#size', '50'); await page.click('#saveCopy'); await page.waitForSelector('text=Gespeichert als gross (bearbeitet).png');
+  const names = () => page.evaluate(async () => { const top = await navigator.storage.getDirectory(), out = [];
+    const walk = async (d, p) => { for await (const [n, h] of d.entries()) h.kind === 'file' ? out.push(p + n) : await walk(h, p + n + '/'); };
+    await walk(await top.getDirectoryHandle('foto'), ''); return out.sort(); });
+  assert.ok((await names()).includes('gross (bearbeitet).png') && (await names()).includes('gross.png'));
+  await page.click('#cut'); await page.screenshot({ path: path.join(require('os').tmpdir(), 'viewer.png') }); await page.click('#discard');
+  await page.click('#delOne'); await page.waitForFunction(() => /Rückgängig/.test(document.querySelector('#bigmsg').textContent)); await idle();
+  assert.ok((await names()).some(n => n.startsWith('_Papierkorb/')), String(await names()));
+  await page.click('#bigx'); await page.click('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
+  assert.ok(!(await names()).some(n => n.startsWith('_Papierkorb/')));
+  await page.evaluate(() => pickQueue.push('ziel')); await page.click('.pic[title="klein.png"]'); await page.click('#moveOne');
+  await page.waitForFunction(() => /Rückgängig/.test(document.querySelector('#bigmsg').textContent)); await idle();
+  assert.ok(!(await names()).includes('klein.png'));
+  await page.click('#bigx'); await page.click('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
+  assert.ok((await names()).includes('klein.png'));
+  console.log('Bildwerkzeuge ok');
 
   // Aussehen bleibt nach Neuladen
   await page.click('#navSettings'); await page.click('#looks >> text=Blau'); await page.screenshot({ path: path.join(require('os').tmpdir(), 'blau.png') });

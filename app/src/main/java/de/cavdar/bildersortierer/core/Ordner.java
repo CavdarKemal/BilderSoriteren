@@ -13,6 +13,8 @@ import java.util.regex.Pattern;
 /** Einlesen und Benennen von Ordnern. */
 public final class Ordner {
     public static final String TRASH = "_Duplikate";
+    /** dorthin "löscht" die Bildansicht; geleert wird er nur von Hand */
+    public static final String PAPIERKORB = "_Papierkorb";
     private static final Pattern IMAGE = Pattern.compile("(?i).*\\.(jpe?g|jfif|png|gif|webp|avif|bmp|heic|heif)$");
     private static final Pattern BAD = Pattern.compile("[\\\\/:*?\"<>|\\x00-\\x1f]");
     private static final Pattern TAIL = Pattern.compile("[. ]+$");
@@ -36,7 +38,7 @@ public final class Ordner {
     }
 
     /**
-     * Liest alle Bilder ein. Versteckte Dateien, Verknüpfungen auf Ordner, "_Duplikate" im gewählten
+     * Liest alle Bilder ein. Versteckte Dateien, Verknüpfungen auf Ordner, "_Duplikate" und "_Papierkorb" im gewählten
      * Ordner und der Systemordner "Android" im Speicher-Stamm werden übersprungen.
      */
     public static List<Bild> scan(File root, boolean sub, File storage, BooleanSupplier stop,
@@ -62,7 +64,7 @@ public final class Ordner {
                     if (out.size() % 25 == 0) found.accept(out.size());
                 }
             } else if (sub && f.isDirectory() && !Files.isSymbolicLink(f.toPath())) {
-                if (path.isEmpty() && (name.equals(TRASH) || (atStorage && name.equals("Android")))) continue;
+                if (path.isEmpty() && (name.equals(TRASH) || name.equals(PAPIERKORB) || (atStorage && name.equals("Android")))) continue;
                 walk(f, path.isEmpty() ? name : path + "/" + name, sub, atStorage, stop, found, out);
             }
         }

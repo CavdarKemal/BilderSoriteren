@@ -28,6 +28,11 @@ public final class Verschieben {
             return a;
         }
 
+        /** genau in diesen Ordner, der schon da ist */
+        public static Auftrag direct(Bild bild, File dir) {
+            return new Auftrag(bild, null, dir);
+        }
+
         public Auftrag(Bild bild, String label) {
             this(bild, label, null);
         }
@@ -85,6 +90,9 @@ public final class Verschieben {
                         continue;
                     }
                     create(journal, batch, dir);
+                } else if (job.label == null) {
+                    dir = job.root;
+                    if (!dir.isDirectory()) throw new IOException("Zielordner fehlt");
                 } else if (dir == null) {
                     dir = Ordner.targetDir(base, job.label);
                     if (!dir.isDirectory()) {

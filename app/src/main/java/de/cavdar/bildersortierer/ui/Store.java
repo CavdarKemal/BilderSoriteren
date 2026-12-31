@@ -366,6 +366,36 @@ public final class Store {
         });
     }
 
+    /** Aus der Bildansicht: nach "_Papierkorb" im gewählten Ordner. */
+    void trash(Bild e) {
+        File base = e.second && compared != null ? compared : root;
+        move(java.util.Collections.singletonList(new Verschieben.Auftrag(e, Ordner.PAPIERKORB, base)), true);
+    }
+
+    /** Aus der Bildansicht: in einen beliebigen Ordner. */
+    void moveTo(Bild e, File dir) {
+        if (dir.equals(e.file.getParentFile())) return;
+        // was den eingelesenen Ordner verlässt, gehört nicht mehr in die Liste
+        File base = e.second && compared != null ? compared : root;
+        boolean stays = dir.equals(base) || (sub && Speicher.inside(base, dir));
+        move(java.util.Collections.singletonList(Verschieben.Auftrag.direct(e, dir)), !stays);
+    }
+
+    /** Eine neu gespeicherte Kopie neben {@code source} in die Liste aufnehmen. */
+    Bild added(Bild source, File file) {
+        Bild copy = new Bild(file, source.path);
+        copy.second = source.second;
+        copy.group = source.group;
+        if (entries.contains(source)) entries.add(entries.indexOf(source) + 1, copy);
+        if (source.manual) {
+            copy.manual = true;
+            byHand.edit().putString(file.getPath(), source.group).apply();
+        }
+        MediaScannerConnection.scanFile(app, new String[]{file.getPath()}, null, null);
+        changed();
+        return copy;
+    }
+
     public void undo() {
         if (busy || lastBatch() == null) return;
         int n = lastBatch().ops.size();

@@ -40,6 +40,8 @@ public class InfoActivity extends Seite {
             scroll.smoothScrollTo(0, r.top);
         });
         link(R.id.namazApk, "https://namaz-apk.kemal-a67.workers.dev/NamazTutor.apk");
+        link(R.id.digital, "https://digital-simulator.kemal-a67.workers.dev/");
+        link(R.id.digitalApk, "https://digital-simulator-apk.kemal-a67.workers.dev/digital-simulator.apk");
         link(R.id.web, "https://cavdarkemal.github.io/BilderSoriteren/");
         link(R.id.baglamaApk, "https://baglama-apk.kemal-a67.workers.dev/Baglama.apk");
         link(R.id.baglama, "https://baglamaturkuler.kemal-a67.workers.dev/");

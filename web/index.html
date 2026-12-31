@@ -155,7 +155,7 @@ dialog .row{justify-content:flex-end}
 </head>
 <body>
 <header>
-  <h1>Bilder-Sortierer <small>Web 1.6</small></h1>
+  <h1>Bilder-Sortierer <small>Web 1.7</small></h1>
   <nav>
     <button id="navStart">Start</button>
     <button id="navGroups">🖼 Gruppen</button>
@@ -253,7 +253,8 @@ dialog .row{justify-content:flex-end}
   <p id="apps"><b>Weitere Apps</b></p>
   <p>Bilder-Sortierer für Android: <a href="https://github.com/CavdarKemal/BilderSoriteren/releases/latest/download/Bilder-Sortierer.apk" target="_blank" rel="noopener">APK laden</a><br>
 🎵 Bağlama: <a href="https://baglamaturkuler.kemal-a67.workers.dev/" target="_blank" rel="noopener">im Browser öffnen</a> · <a href="https://baglama-apk.kemal-a67.workers.dev/Baglama.apk" target="_blank" rel="noopener">für Android laden</a><br>
-🕌 Namaz Tutor: <a href="https://namaz-tutor.kemal-a67.workers.dev/" target="_blank" rel="noopener">im Browser öffnen</a> · <a href="https://namaz-apk.kemal-a67.workers.dev/NamazTutor.apk" target="_blank" rel="noopener">für Android laden</a></p>
+🕌 Namaz Tutor: <a href="https://namaz-tutor.kemal-a67.workers.dev/" target="_blank" rel="noopener">im Browser öffnen</a> · <a href="https://namaz-apk.kemal-a67.workers.dev/NamazTutor.apk" target="_blank" rel="noopener">für Android laden</a><br>
+💡 Digital-Simulator: <a href="https://digital-simulator.kemal-a67.workers.dev/" target="_blank" rel="noopener">im Browser öffnen</a> · <a href="https://digital-simulator-apk.kemal-a67.workers.dev/digital-simulator.apk" target="_blank" rel="noopener">für Android laden</a></p>
   <div class="row"><button data-close class="main">Schließen</button></div>
 </dialog>
 <dialog id="settings" class="page">
@@ -1012,7 +1013,7 @@ $("#wishSave").onclick=()=>{
   const text=$("#wishText").value.trim(); if(text.length<3){$("#wishText").focus();return}
   const old=wishes.find(w=>w.id===editing);
   if(old){ if(old.text!==text){old.text=text; old.delivered=0; old.number=0} saveWishes(); endEdit(); return }
-  const w={id:Date.now(),created:Date.now(),version:"Web 1.6",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
+  const w={id:Date.now(),created:Date.now(),version:"Web 1.7",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
 };
 addEventListener("online",flush); flush();
 

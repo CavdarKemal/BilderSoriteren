@@ -196,7 +196,7 @@ dialog .row{justify-content:flex-end}
 <body>
 <svg id="welt" preserveAspectRatio="xMidYMax slice" viewBox="0 0 400 800" aria-hidden="true"></svg>
 <header>
-  <h1>Bilder-Sortierer <small>Web 1.12</small></h1>
+  <h1>Bilder-Sortierer <small>Web 2.0</small></h1>
   <nav>
     <button id="navStart">Start</button>
     <button id="navGroups">🖼 Gruppen</button>
@@ -1179,7 +1179,7 @@ $("#wishSave").onclick=()=>{
   const text=$("#wishText").value.trim(); if(text.length<3){$("#wishText").focus();return}
   const old=wishes.find(w=>w.id===editing);
   if(old){ if(old.text!==text){old.text=text; old.delivered=0; old.number=0} saveWishes(); endEdit(); return }
-  const w={id:Date.now(),created:Date.now(),version:"Web 1.12",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
+  const w={id:Date.now(),created:Date.now(),version:"Web 2.0",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
 };
 addEventListener("online",flush); flush();
 

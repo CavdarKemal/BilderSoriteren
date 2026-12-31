@@ -13,7 +13,7 @@
 node web/test.js
 git commit …            # ohne Hinweise auf KI-Werkzeuge in der Nachricht
 git push origin main
-V=1.19
+V=2.0
 cp app/build/outputs/apk/release/Bilder-Sortierer-$V.apk /tmp/Bilder-Sortierer.apk
 gh release create v$V app/build/outputs/apk/release/Bilder-Sortierer-$V.apk /tmp/Bilder-Sortierer.apk \
   --title "Bilder-Sortierer $V" --notes "…"
@@ -32,7 +32,7 @@ https://github.com/CavdarKemal/BilderSoriteren/releases/latest/download/Bilder-S
 gh run list --workflow pages.yml --limit 1        # bei Fehlschlag: gh run rerun <id>
 curl -sL https://github.com/CavdarKemal/BilderSoriteren/releases/latest/download/Bilder-Sortierer.apk | sha256sum
 sha256sum app/build/outputs/apk/release/Bilder-Sortierer-$V.apk
-curl -s https://cavdarkemal.github.io/BilderSoriteren/ | grep -o "Web 1\.[0-9]*" | sort -u
+curl -s https://cavdarkemal.github.io/BilderSoriteren/ | grep -o "Web [0-9.]*" | sort -u
 ```
 
 ## Mail

@@ -165,6 +165,13 @@
                     android:layout_height="48dp"
                     android:contentDescription="Name besteht aus" />
             </LinearLayout>
+
+            <CheckBox
+                android:id="@+id/hidden"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="12dp"
+                android:text="Versteckte Ordner einbeziehen" />
         </LinearLayout>
 
         <TextView

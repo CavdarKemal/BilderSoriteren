@@ -38,18 +38,23 @@ public final class Ordner {
     }
 
     /**
-     * Liest alle Bilder ein. Versteckte Dateien, Verknüpfungen auf Ordner, "_Duplikate" und "_Papierkorb" im gewählten
+     * Liest alle Bilder ein. Versteckte Dateien, versteckte Ordner (außer mit {@code hidden}), Verknüpfungen auf Ordner, "_Duplikate" und "_Papierkorb" im gewählten
      * Ordner und der Systemordner "Android" im Speicher-Stamm werden übersprungen.
      */
     public static List<Bild> scan(File root, boolean sub, File storage, BooleanSupplier stop,
                                   IntConsumer found) throws IOException {
+        return scan(root, sub, false, storage, stop, found);
+    }
+
+    public static List<Bild> scan(File root, boolean sub, boolean hidden, File storage, BooleanSupplier stop,
+                                  IntConsumer found) throws IOException {
         if (root.list() == null) throw new IOException("Ordner ist nicht lesbar: " + root);
         List<Bild> out = new ArrayList<>();
-        walk(root, "", sub, root.equals(storage), stop, found, out);
+        walk(root, "", sub, hidden, root.equals(storage), stop, found, out);
         return out;
     }
 
-    private static void walk(File dir, String path, boolean sub, boolean atStorage, BooleanSupplier stop,
+    private static void walk(File dir, String path, boolean sub, boolean hidden, boolean atStorage, BooleanSupplier stop,
                              IntConsumer found, List<Bild> out) {
         File[] files = dir.listFiles();
         if (files == null) return;
@@ -57,15 +62,16 @@ public final class Ordner {
         for (File f : files) {
             if (stop.getAsBoolean()) return;
             String name = f.getName();
-            if (name.startsWith(".")) continue;
+            boolean dot = name.startsWith(".");
             if (f.isFile()) {
-                if (isImage(name)) {
+                if (!dot && isImage(name)) { // versteckte Dateien nie: z. B. ".trashed-…" aus der Galerie
+
                     out.add(new Bild(f, path));
                     if (out.size() % 25 == 0) found.accept(out.size());
                 }
-            } else if (sub && f.isDirectory() && !Files.isSymbolicLink(f.toPath())) {
+            } else if (sub && (hidden || !dot) && f.isDirectory() && !Files.isSymbolicLink(f.toPath())) {
                 if (path.isEmpty() && (name.equals(TRASH) || name.equals(PAPIERKORB) || (atStorage && name.equals("Android")))) continue;
-                walk(f, path.isEmpty() ? name : path + "/" + name, sub, atStorage, stop, found, out);
+                walk(f, path.isEmpty() ? name : path + "/" + name, sub, hidden, atStorage, stop, found, out);
             }
         }
     }

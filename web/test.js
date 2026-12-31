@@ -111,6 +111,16 @@ const WEB = __dirname;
   assert.strictEqual(Math.round(h.y), Math.round(w.y)); await page.click('#toApps'); await page.click('#toHelp');
   assert.ok(await page.isVisible('#help') && !await page.isVisible('#about')); await page.click('#help [data-close]');
 
+  // Versteckte Ordner: nur mit Schalter eingelesen
+  await page.evaluate(async () => { const top = await navigator.storage.getDirectory(), d = await top.getDirectoryHandle('punkt', { create: true });
+    for (const [dir, name] of [[d, 'offen.png'], [await d.getDirectoryHandle('.geheim', { create: true }), 'drin.png']]) {
+      const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(name); await w.close(); }
+    pickQueue.push('punkt'); });
+  const found = want => page.waitForFunction(w => !busy && entries.map(e => e.name).sort().join() === w, want, { timeout: 10000 });
+  await page.check('#sub'); await idle(); await page.click('#open2'); await found('offen.png');
+  await page.check('#dots'); await found('drin.png,offen.png');
+  await page.uncheck('#dots'); await found('offen.png'); console.log('Versteckte Ordner ok');
+
   // Aussehen bleibt nach Neuladen
   await page.click('#navSettings'); await page.click('#looks >> text=Blau'); await page.click('#sizes >> text=Sehr groß'); await page.screenshot({ path: path.join(require('os').tmpdir(), 'blau.png') });
   await page.click('#settings [data-close]'); await page.reload(); await mockAgain();

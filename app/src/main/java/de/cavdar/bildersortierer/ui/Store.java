@@ -50,6 +50,8 @@ public final class Store {
 
     public File root;
     public boolean sub;
+    /** auch Ordner einlesen, deren Name mit einem Punkt beginnt */
+    public boolean hidden;
     public int mode;
     /** Ähnlichkeit in Prozent, ab der Bilder als Duplikat gelten; 100 = nur identisch */
     public int threshold;
@@ -90,6 +92,7 @@ public final class Store {
         String second = prefs.getString("other", null);
         other = second == null ? null : new File(second);
         sub = prefs.getBoolean("sub", false);
+        hidden = prefs.getBoolean("hidden", false);
         mode = prefs.getInt("mode", Namen.AUTO);
         names = prefs.getString("names", "");
         threshold = prefs.getInt("threshold", 100);
@@ -121,6 +124,12 @@ public final class Store {
     public void setSub(boolean value) {
         sub = value;
         prefs.edit().putBoolean("sub", value).apply();
+        scan();
+    }
+
+    public void setHidden(boolean value) {
+        hidden = value;
+        prefs.edit().putBoolean("hidden", value).apply();
         scan();
     }
 
@@ -209,14 +218,14 @@ public final class Store {
     public void scan() {
         if (root == null || busy) return;
         File folder = root;
-        boolean withSub = sub;
+        boolean withSub = sub, withHidden = hidden;
         entries = new ArrayList<>();
         dups = null;
         scanned = true;
         File volume = Speicher.rootOf(app, folder);
         start(() -> {
             progress(0, 0, "Ordner wird gelesen");
-            List<Bild> found = Ordner.scan(folder, withSub, volume, stop::get,
+            List<Bild> found = Ordner.scan(folder, withSub, withHidden, volume, stop::get,
                     n -> progress(0, 0, n + " Bilder gefunden"));
             return () -> {
                 for (Bild e : found) restoreByHand(e);
@@ -270,14 +279,14 @@ public final class Store {
         other = folder;
         prefs.edit().putString("other", folder.getPath()).apply();
         List<Bild> list = live();
-        boolean withSub = sub;
+        boolean withSub = sub, withHidden = hidden;
         dups = null;
         compared = null;
         int min = threshold;
         File volume = Speicher.rootOf(app, folder);
         start(() -> {
             progress(0, 0, "Zweiter Ordner wird gelesen");
-            List<Bild> two = Ordner.scan(folder, withSub, volume, stop::get,
+            List<Bild> two = Ordner.scan(folder, withSub, withHidden, volume, stop::get,
                     n -> progress(0, 0, n + " Bilder gefunden"));
             int total = list.size() + two.size();
             List<String> errors = new ArrayList<>();
@@ -377,7 +386,8 @@ public final class Store {
         if (dir.equals(e.file.getParentFile())) return;
         // was den eingelesenen Ordner verlässt, gehört nicht mehr in die Liste
         File base = e.second && compared != null ? compared : root;
-        boolean stays = dir.equals(base) || (sub && Speicher.inside(base, dir));
+        boolean stays = dir.equals(base) || (sub && Speicher.inside(base, dir)
+                && (hidden || !dir.getPath().substring(base.getPath().length()).contains("/.")));
         move(java.util.Collections.singletonList(Verschieben.Auftrag.direct(e, dir)), !stays);
     }
 

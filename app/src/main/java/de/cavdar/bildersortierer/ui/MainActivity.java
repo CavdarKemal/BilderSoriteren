@@ -139,6 +139,11 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         sub.setOnCheckedChangeListener((v, on) -> {
             if (on != store.sub) store.setSub(on);
         });
+        CheckBox hidden = findViewById(R.id.hidden);
+        hidden.setChecked(store.hidden);
+        hidden.setOnCheckedChangeListener((v, on) -> {
+            if (on != store.hidden) store.setHidden(on);
+        });
         Spinner mode = findViewById(R.id.mode);
         mode.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
                 new String[]{"Name: automatisch", "Name: 1 Wort", "Name: 2 Wörter", "Name: 3 Wörter"}));
@@ -296,7 +301,7 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
 
         text(R.id.folder, shortPath(store.root));
         show(R.id.options, !inGroup && !store.showDups);
-        for (int id : new int[]{R.id.choose, R.id.sub, R.id.mode, R.id.assign}) {
+        for (int id : new int[]{R.id.choose, R.id.sub, R.id.hidden, R.id.mode, R.id.assign}) {
             findViewById(id).setEnabled(!store.busy);
         }
 

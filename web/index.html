@@ -155,7 +155,7 @@ dialog .row{justify-content:flex-end}
 </head>
 <body>
 <header>
-  <h1>Bilder-Sortierer <small>Web 1.7</small></h1>
+  <h1>Bilder-Sortierer <small>Web 1.8</small></h1>
   <nav>
     <button id="navStart">Start</button>
     <button id="navGroups">🖼 Gruppen</button>
@@ -168,6 +168,7 @@ dialog .row{justify-content:flex-end}
   </nav>
   <div id="folder"></div>
   <label class="check"><input type="checkbox" id="sub"> Unterordner einbeziehen</label>
+  <label class="check"><input type="checkbox" id="dots"> Versteckte Ordner einbeziehen</label>
   <button id="rescan" hidden>Neu einlesen</button>
   <button id="open2" hidden>Anderer Ordner</button>
 </header>
@@ -235,7 +236,7 @@ dialog .row{justify-content:flex-end}
 </dialog>
 <dialog id="help" class="page">
   <h2>Anleitung</h2>
-  <p><b>1. Ordner wählen.</b> Mit „Unterordner einbeziehen“ werden auch die Unterordner gelesen. Der Browser fragt, ob die Seite den Ordner ändern darf.</p>
+  <p><b>1. Ordner wählen.</b> Mit „Unterordner einbeziehen“ werden auch die Unterordner gelesen, mit „Versteckte Ordner einbeziehen“ auch die, deren Name mit einem Punkt beginnt. Der Browser fragt, ob die Seite den Ordner ändern darf.</p>
   <p><b>2. Gruppen prüfen und korrigieren.</b> Umbenennen, auflösen, Bilder ankreuzen und „Zuordnen“. Eigene Namen haben Vorrang.</p>
   <p><b>3. Verschieben.</b> Vorher siehst du Anzahl und Ziel.</p>
   <p><b>4. Duplikate.</b> In diesem Ordner oder im Vergleich mit einem zweiten. Die überzähligen kommen nach „_Duplikate“. Mit dem Regler „Ähnlichkeit“ findest du auch ähnlich aussehende Bilder; dort markierst du selbst, was weg soll.</p>
@@ -574,9 +575,9 @@ async function walkImages(base,step,second){
   const out=[];
   const walk=async(dir,path)=>{for await(const [name,h] of dir.entries()){
     if(stopFlag) return;
-    if(name.startsWith(".")) continue;
-    if(h.kind==="file"){if(EXT.test(name)){out.push({handle:h,dir,path,name,group:"",root:base,second});if(out.length%25===0) step(0,out.length+" Bilder gefunden")}}
-    else if($("#sub").checked&&!(path===""&&(name===TRASH||name===PAPER))) await walk(h,path?path+"/"+name:name);
+    const dot=name.startsWith(".");
+    if(h.kind==="file"){if(dot) continue; if(EXT.test(name)){out.push({handle:h,dir,path,name,group:"",root:base,second});if(out.length%25===0) step(0,out.length+" Bilder gefunden")}}
+    else if($("#sub").checked&&($("#dots").checked||!dot)&&!(path===""&&(name===TRASH||name===PAPER))) await walk(h,path?path+"/"+name:name);
   }};
   await walk(base,""); return out;
 }
@@ -591,6 +592,8 @@ async function scan(){
 }
 function showWork(){$("#start").hidden=true; $("#work").hidden=false; $("#rescan").hidden=$("#open2").hidden=false}
 $("#open1").onclick=$("#open2").onclick=pick; $("#rescan").onclick=scan; $("#sub").onchange=()=>root&&scan();
+$("#dots").checked=localStorage.getItem("bs-versteckt")==="1";
+$("#dots").onchange=()=>{localStorage.setItem("bs-versteckt",$("#dots").checked?"1":"0"); if(root) scan()};
 if(!window.showDirectoryPicker){$("#nosup").hidden=false;$("#cards").hidden=true}
 
 /* ---------- Verschieben: nie überschreiben, Original erst nach geprüfter Kopie entfernen ---------- */
@@ -707,7 +710,7 @@ async function runMoves(jobs,label,trash){           // jobs: [{e,label}]
       if(stopFlag) break; step(++i);
       try{
         if(j.dir){ // genau dorthin; was den eingelesenen Ordner verlässt, fliegt aus der Liste
-          const rel=await j.e.root.resolve(j.dir), stays=!!rel&&(!rel.length||$("#sub").checked);
+          const rel=await j.e.root.resolve(j.dir), stays=!!rel&&(!rel.length||($("#sub").checked&&($("#dots").checked||!rel.some(x=>x.startsWith(".")))));
           if(await moveEntry(batch,j.e,j.dir,rel?rel.join("/"):"")){j.e.sel=false; if(!stays) j.e.trashed=true}
           continue;
         }
@@ -1013,7 +1016,7 @@ $("#wishSave").onclick=()=>{
   const text=$("#wishText").value.trim(); if(text.length<3){$("#wishText").focus();return}
   const old=wishes.find(w=>w.id===editing);
   if(old){ if(old.text!==text){old.text=text; old.delivered=0; old.number=0} saveWishes(); endEdit(); return }
-  const w={id:Date.now(),created:Date.now(),version:"Web 1.7",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
+  const w={id:Date.now(),created:Date.now(),version:"Web 1.8",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
 };
 addEventListener("online",flush); flush();
 

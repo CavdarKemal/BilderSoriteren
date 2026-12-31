@@ -1,11 +1,13 @@
 package de.cavdar.bildersortierer.ui;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.os.Bundle;
 import android.os.Environment;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -67,6 +69,15 @@ public class FolderActivity extends Seite {
             }
         };
         getOnBackPressedDispatcher().addCallback(this, back);
+        SharedPreferences prefs = getSharedPreferences("einstellungen", MODE_PRIVATE);
+        showHidden = prefs.getBoolean("zeigen", Store.get(this).hidden);
+        CheckBox box = findViewById(R.id.hidden);
+        box.setChecked(showHidden);
+        box.setOnCheckedChangeListener((v, on) -> {
+            showHidden = on;
+            prefs.edit().putBoolean("zeigen", on).apply();
+            open(dir);
+        });
         open(dir);
     }
 
@@ -76,13 +87,15 @@ public class FolderActivity extends Seite {
         open(volumes.containsKey(dir) ? null : dir.getParentFile());
     }
 
+    private boolean showHidden;
+
     private void open(File next) {
         dir = next;
         names.clear();
         if (dir == null) {
             names.addAll(volumes.values());
         } else {
-            File[] files = dir.listFiles(f -> f.isDirectory() && !f.getName().startsWith("."));
+            File[] files = dir.listFiles(f -> f.isDirectory() && (showHidden || !f.getName().startsWith(".")));
             if (files != null) for (File f : files) names.add(f.getName());
             names.sort(Collator.getInstance(Locale.GERMAN));
         }

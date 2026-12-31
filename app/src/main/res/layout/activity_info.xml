@@ -113,7 +113,7 @@
             android:layout_height="wrap_content"
             android:text="Anleitung" />
         <TextView style="@style/Abschnitt" android:text="1. Ordner wählen" />
-        <TextView style="@style/Absatz" android:text="Auf der Startseite „Ordner wählen“ antippen. Mit „Unterordner einbeziehen“ werden auch die Unterordner gelesen." />
+        <TextView style="@style/Absatz" android:text="Auf der Startseite „Ordner wählen“ antippen. Mit „Unterordner einbeziehen“ werden auch die Unterordner gelesen, mit „Versteckte Ordner einbeziehen“ auch die, deren Name mit einem Punkt beginnt. Bei der Ordnerwahl zeigt sie „Versteckte Ordner anzeigen“." />
         <TextView style="@style/Abschnitt" android:text="2. Gruppen prüfen" />
         <TextView style="@style/Absatz" android:text="Unter „Gruppen“ steht je Name eine Zeile. Antippen zeigt die Bilder, ein Bild antippen zeigt es groß. Wischen blättert, zwei Finger oder Doppeltippen zoomen." />
         <TextView style="@style/Abschnitt" android:text="3. Korrigieren" />

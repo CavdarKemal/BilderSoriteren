@@ -20,6 +20,12 @@
         android:layout_height="wrap_content"
         android:text="↑ Eine Ebene höher" />
 
+    <CheckBox
+        android:id="@+id/hidden"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Versteckte Ordner anzeigen" />
+
     <ListView
         android:id="@+id/list"
         android:layout_width="match_parent"

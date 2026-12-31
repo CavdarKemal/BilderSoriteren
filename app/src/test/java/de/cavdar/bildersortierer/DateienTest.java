@@ -370,6 +370,11 @@ public class DateienTest {
         Testbilder.write(new File(root, ".versteckt"), "d.png", 1);
         Testbilder.write(root, "notiz.txt", 1);
         assertEquals(1, Ordner.scan(root, false, null, () -> false, i -> {}).size());
+        Testbilder.write(new File(root, ".versteckt"), "drin.png", 7);
+        Testbilder.write(new File(root, ".versteckt"), ".trashed-1.png", 8);
+        List<Bild> with = Ordner.scan(root, true, true, null, () -> false, i -> {});
+        assertTrue(with.stream().anyMatch(e -> e.name().equals("drin.png")));
+        assertTrue(with.stream().noneMatch(e -> e.name().startsWith(".")));
         List<Bild> all = Ordner.scan(root, true, null, () -> false, i -> {});
         assertEquals(Arrays.asList("a.png", "b.PNG"), Arrays.asList(all.get(0).name(), all.get(1).name()));
         assertEquals("u", all.get(1).path);

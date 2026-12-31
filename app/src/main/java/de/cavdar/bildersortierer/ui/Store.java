@@ -8,6 +8,7 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 
+import de.cavdar.bildersortierer.core.Sicht;
 import de.cavdar.bildersortierer.core.Bild;
 import de.cavdar.bildersortierer.core.Dateien;
 import de.cavdar.bildersortierer.core.Duplikate;
@@ -71,6 +72,8 @@ public final class Store {
     /** Startseite mit den Karten */
     public boolean home = true;
     public String current;
+    /** Suche, Filter und Sortierung; nur die Sortierung bleibt über den Neustart */
+    final Sicht view = new Sicht();
     public List<Bild> viewerList = new ArrayList<>();
 
     public boolean busy;
@@ -92,6 +95,7 @@ public final class Store {
         String second = prefs.getString("other", null);
         other = second == null ? null : new File(second);
         sub = prefs.getBoolean("sub", false);
+        view.order = Math.max(0, Math.min(Sicht.ORDERS.length - 1, prefs.getInt("order", 0)));
         hidden = prefs.getBoolean("hidden", false);
         mode = prefs.getInt("mode", Namen.AUTO);
         names = prefs.getString("names", "");
@@ -115,10 +119,16 @@ public final class Store {
     public void setFolder(File folder) {
         root = folder;
         prefs.edit().putString("folder", folder.getPath()).apply();
+        view.showAll();
         current = null;
         showDups = false;
         home = false;
         scan();
+    }
+
+    void setOrder(int value) {
+        view.order = value;
+        prefs.edit().putInt("order", value).apply();
     }
 
     public void setSub(boolean value) {

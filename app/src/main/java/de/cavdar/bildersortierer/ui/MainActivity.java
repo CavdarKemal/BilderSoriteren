@@ -10,7 +10,9 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.Settings;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextWatcher;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
@@ -38,6 +40,7 @@ import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.slider.Slider;
 
 import de.cavdar.bildersortierer.R;
+import de.cavdar.bildersortierer.core.Sicht;
 import de.cavdar.bildersortierer.core.Bild;
 import de.cavdar.bildersortierer.core.Duplikate;
 import de.cavdar.bildersortierer.core.Journal;
@@ -164,6 +167,25 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         });
         click(R.id.assign, this::assignSelected);
         click(R.id.moveAll, () -> confirmMove(null));
+        click(R.id.filter, this::askFilter);
+        click(R.id.showAll, () -> {
+            store.view.showAll();
+            render();
+        });
+        ((EditText) findViewById(R.id.search)).addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (s.toString().equals(store.view.query)) return;
+                store.view.query = s.toString();
+                render();
+            }
+        });
         click(R.id.stop, () -> store.stop.set(true));
 
         back = new OnBackPressedCallback(false) {
@@ -305,10 +327,14 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
             findViewById(id).setEnabled(!store.busy);
         }
 
+        // was Suche oder Filter ausblenden, ist auch nicht mehr ausgewählt
+        long now = System.currentTimeMillis();
+        for (Bild e : store.live()) if (e.selected && !store.view.matches(e, now)) e.selected = false;
         Map<String, List<Bild>> groups = groups();
-        if (store.current != null && !store.current.equals("*") && !groups.containsKey(store.current)) {
+        if (store.current != null && !store.current.equals("*") && !allGroups().containsKey(store.current)) {
             store.current = null;
         }
+        renderFinder();
         items = new ArrayList<>();
         ViewGroup actions = findViewById(R.id.actions);
         actions.removeAllViews();
@@ -326,7 +352,14 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         show(R.id.selbar, selected > 0 && !store.showDups);
         text(R.id.selcount, selected + " ausgewählt");
         boolean movable = false;
-        for (Bild e : store.live()) movable |= !e.group.isEmpty() && !Ordner.isDone(e);
+        int found = 0;
+        for (Bild e : visible()) {
+            if (!e.group.isEmpty() && !Ordner.isDone(e)) {
+                movable = true;
+                found++;
+            }
+        }
+        text(R.id.moveAll, store.view.narrowed() ? found + " gefundene verschieben" : "Alle Gruppen verschieben");
         show(R.id.moveAll, !store.showDups && store.current == null && movable);
         findViewById(R.id.moveAll).setEnabled(!store.busy);
         back.setEnabled(true);
@@ -344,6 +377,53 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         store.current = null;
         clearSelection();
         render();
+    }
+
+    private void renderFinder() {
+        show(R.id.finder, !store.showDups);
+        show(R.id.found, !store.showDups && store.view.narrowed());
+        EditText search = findViewById(R.id.search);
+        if (!search.getText().toString().equals(store.view.query)) search.setText(store.view.query);
+        int n = store.view.filters();
+        text(R.id.filter, n == 0 ? "Filter" : "Filter (" + n + ")");
+        text(R.id.foundText, visible().size() + " von " + store.live().size() + " Bildern");
+    }
+
+    private Spinner choice(LinearLayout box, String label, String[] values, int chosen) {
+        TextView t = new TextView(this);
+        t.setText(label);
+        t.setPadding(0, (int) (10 * getResources().getDisplayMetrics().density), 0, 0);
+        box.addView(t);
+        Spinner s = new Spinner(this);
+        s.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, values));
+        s.setSelection(chosen);
+        s.setContentDescription(label);
+        box.addView(s);
+        return s;
+    }
+
+    private void askFilter() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        Spinner order = choice(box, "Sortierung", Sicht.ORDERS, store.view.order);
+        Spinner type = choice(box, "Dateiart", Sicht.TYPES, store.view.type);
+        Spinner period = choice(box, "Zeitraum (letzte Änderung)", Sicht.PERIODS, store.view.period);
+        CheckBox unassigned = new CheckBox(this);
+        unassigned.setText("Nur Bilder ohne Zuordnung");
+        unassigned.setChecked(store.view.unassigned);
+        box.addView(unassigned);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Sortieren und filtern")
+                .setView(padded(box))
+                .setNegativeButton("Abbrechen", null)
+                .setPositiveButton("Übernehmen", (d, w) -> {
+                    store.setOrder(order.getSelectedItemPosition());
+                    store.view.type = type.getSelectedItemPosition();
+                    store.view.period = period.getSelectedItemPosition();
+                    store.view.unassigned = unassigned.isChecked();
+                    render();
+                })
+                .show();
     }
 
     private void renderStart(boolean allowed, boolean ready) {
@@ -435,14 +515,28 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         bar.addView(b);
     }
 
-    /** Gruppen in deutscher Sortierung; "" (ohne Zuordnung) zuerst. */
+    /** Die Bilder, die Suche und Filter übrig lassen. */
+    private List<Bild> visible() {
+        return store.view.apply(store.live(), System.currentTimeMillis());
+    }
+
+    /** Gruppen der sichtbaren Bilder; nur das wird gezeigt und verschoben. */
     private Map<String, List<Bild>> groups() {
+        return grouped(visible());
+    }
+
+    /** Alle Gruppen mit allen Bildern, für Umbenennen, Zusammenlegen und Zuordnen. */
+    private Map<String, List<Bild>> allGroups() {
+        return grouped(store.live());
+    }
+
+    private Map<String, List<Bild>> grouped(List<Bild> files) {
         Collator de = Collator.getInstance(Locale.GERMAN);
         Map<String, List<Bild>> out = new TreeMap<>((a, b) -> {
             int c = de.compare(a, b);
             return c != 0 ? c : a.compareTo(b);
         });
-        for (Bild e : store.live()) out.computeIfAbsent(e.group, k -> new ArrayList<>()).add(e);
+        for (Bild e : files) out.computeIfAbsent(e.group, k -> new ArrayList<>()).add(e);
         return out;
     }
 
@@ -452,7 +546,8 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         item.key = key;
         item.title = title;
         item.done = !key.isEmpty() && !key.equals("*");
-        for (Bild e : files) item.done &= Ordner.isDone(e);
+        List<Bild> whole = item.done ? allGroups().get(key) : files;
+        for (Bild e : whole) item.done &= Ordner.isDone(e);
         item.info = (item.done ? "✓ " : "") + files.size();
         return item;
     }
@@ -475,8 +570,12 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
     }
 
     private void renderGroups(Map<String, List<Bild>> groups) {
-        List<Bild> all = store.live();
+        List<Bild> all = visible();
         show(R.id.title, false);
+        if (all.isEmpty() && store.view.narrowed() && !store.live().isEmpty()) {
+            header("Nichts gefunden. „Alles zeigen“ hebt Suche und Filter auf.");
+            return;
+        }
         if (all.isEmpty()) {
             if (!store.busy) {
                 header("Hier liegen keine Bilder. Falls sie in Unterordnern stecken, setze den Haken bei "
@@ -486,17 +585,17 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         }
         items.add(groupItem("*", "Alle Bilder", all));
         if (groups.containsKey("")) items.add(groupItem("", "Ohne Zuordnung", groups.get("")));
-        for (Map.Entry<String, List<Bild>> g : groups.entrySet()) {
-            if (!g.getKey().isEmpty()) items.add(groupItem(g.getKey(), g.getKey(), g.getValue()));
+        for (String g : store.view.groups(groups)) {
+            if (!g.isEmpty()) items.add(groupItem(g, g, groups.get(g)));
         }
     }
 
     private void renderImages(Map<String, List<Bild>> groups, ViewGroup actions) {
         String current = store.current;
         boolean all = current.equals("*");
-        List<Bild> files = new ArrayList<>(all ? store.live() : groups.get(current));
-        Collator de = Collator.getInstance(Locale.GERMAN);
-        files.sort((a, b) -> de.compare(a.name(), b.name()));
+        List<Bild> found = all ? visible() : groups.get(current);
+        List<Bild> files = found == null ? new ArrayList<>() : new ArrayList<>(found);
+        files.sort(store.view.images());
         show(R.id.title, true);
         text(R.id.title, (all ? "Alle Bilder" : current.isEmpty() ? "Ohne Zuordnung" : current)
                 + " (" + files.size() + ")");
@@ -510,7 +609,7 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
             action(actions, "Zusammenlegen", false, () -> merge(current));
             action(actions, "Auflösen", false, () -> {
                 store.current = "";
-                store.assign(files, "");
+                store.assign(allGroups().get(current), "");
             });
         }
         action(actions, "Alle auswählen", false, () -> {
@@ -786,7 +885,8 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         }
         if (jobs.isEmpty()) return;
         confirm(jobs.size() + (jobs.size() == 1 ? " Bild verschieben?" : " Bilder verschieben?"),
-                "Ziel in " + store.root.getPath() + ":" + targets
+                (store.view.narrowed() ? "Nur die gefundenen Bilder, ausgeblendete bleiben liegen.\n" : "")
+                        + "Ziel in " + store.root.getPath() + ":" + targets
                         + "\n\nVorhandene Dateien werden nicht überschrieben.",
                 "Verschieben", () -> store.move(jobs, false));
     }
@@ -812,14 +912,14 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
     }
 
     private List<String> otherGroups(String except) {
-        List<String> out = new ArrayList<>(groups().keySet());
+        List<String> out = new ArrayList<>(allGroups().keySet());
         out.remove("");
         out.remove(except);
         return out;
     }
 
     private String existing(String name) {
-        for (String g : groups().keySet()) if (!g.isEmpty() && Namen.fold(g).equals(Namen.fold(name))) return g;
+        for (String g : allGroups().keySet()) if (!g.isEmpty() && Namen.fold(g).equals(Namen.fold(name))) return g;
         return name;
     }
 
@@ -849,14 +949,14 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         input.selectAll();
         new MaterialAlertDialogBuilder(this)
                 .setTitle("Gruppe umbenennen")
-                .setMessage("Gibt es den neuen Namen schon, werden beide Gruppen zusammengelegt.")
+                .setMessage("Gilt für alle Bilder der Gruppe. Gibt es den neuen Namen schon, werden beide Gruppen zusammengelegt.")
                 .setView(padded(input))
                 .setNegativeButton("Abbrechen", null)
                 .setPositiveButton("Umbenennen", (d, w) -> {
                     String name = input.getText().toString().trim();
                     if (name.isEmpty() || name.equals(old) || store.busy) return;
                     String target = Namen.fold(name).equals(Namen.fold(old)) ? name : existing(name);
-                    List<Bild> files = groups().get(old);
+                    List<Bild> files = allGroups().get(old);
                     if (files == null) return;
                     store.current = target;
                     store.assign(files, target);
@@ -869,7 +969,7 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         new MaterialAlertDialogBuilder(this)
                 .setTitle("„" + from + "“ zusammenlegen mit")
                 .setItems(others.toArray(new String[0]), (d, i) -> {
-                    List<Bild> files = groups().get(from);
+                    List<Bild> files = allGroups().get(from);
                     if (files == null || store.busy) return;
                     store.current = others.get(i);
                     store.assign(files, others.get(i));

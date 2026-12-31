@@ -379,4 +379,33 @@ public class DateienTest {
         assertEquals(Arrays.asList("a.png", "b.PNG"), Arrays.asList(all.get(0).name(), all.get(1).name()));
         assertEquals("u", all.get(1).path);
     }
+    @Test
+    public void sucheFilterSortierung() throws Exception {
+        File root = tmp.newFolder("sicht");
+        Testbilder.write(root, "Zoe.png", 1);
+        Testbilder.write(root, "adam.jpg", 2);
+        List<Bild> all = Ordner.scan(root, false, null, () -> false, i -> {});
+        for (Bild e : all) e.group = e.name().startsWith("Z") ? "Zoé Kaya" : "";
+        long now = System.currentTimeMillis();
+        de.cavdar.bildersortierer.core.Sicht view = new de.cavdar.bildersortierer.core.Sicht();
+        view.query = "zoe k"; // auch ohne Akzent und über den Gruppennamen
+        assertEquals("Zoe.png", view.apply(all, now).get(0).name());
+        assertEquals(1, view.apply(all, now).size());
+        view.showAll();
+        view.type = 1;
+        assertEquals("adam.jpg", view.apply(all, now).get(0).name());
+        view.showAll();
+        view.period = 1;
+        assertEquals(2, view.apply(all, now).size());
+        all.get(0).modified = now - 400L * 86400000;
+        view.period = 3;
+        assertEquals(1, view.apply(all, now).size());
+        view.order = 2; // neueste zuerst
+        all.sort(view.images());
+        assertTrue(all.get(0).modified > all.get(1).modified);
+        view.order = 1;
+        all.sort(view.images());
+        assertEquals("Zoe.png", all.get(0).name());
+    }
+
 }

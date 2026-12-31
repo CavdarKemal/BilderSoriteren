@@ -113,6 +113,7 @@
 
     <LinearLayout
         android:id="@+id/work"
+        android:focusableInTouchMode="true"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -173,6 +174,55 @@
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="12dp"
                 android:text="Versteckte Ordner einbeziehen" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/finder"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="12dp">
+
+            <EditText
+                android:id="@+id/search"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:autofillHints=""
+                android:hint="🔍 Suchen"
+                android:imeOptions="actionSearch|flagNoExtractUi"
+                android:inputType="text"
+                android:minHeight="48dp" />
+
+            <Button
+                android:id="@+id/filter"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="Filter" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/found"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="12dp">
+
+            <TextView
+                android:id="@+id/foundText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="?attr/cSoft" />
+
+            <Button
+                android:id="@+id/showAll"
+                style="?attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Alles zeigen" />
         </LinearLayout>
 
         <TextView

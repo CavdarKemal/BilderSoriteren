@@ -113,6 +113,20 @@ public class AppTest {
         // Alle Bilder, Ohne Zuordnung (berta, nur einmal), Anna
         assertEquals(3, laidOut(a).getAdapter().getItemCount());
 
+        // Suchen und Filtern: nur das Gefundene wird gezeigt und verschoben
+        android.widget.EditText search = a.findViewById(R.id.search);
+        search.setText("BERTA");
+        assertEquals(2, laidOut(a).getAdapter().getItemCount()); // Alle Bilder, Ohne Zuordnung
+        assertEquals(View.GONE, a.findViewById(R.id.moveAll).getVisibility()); // Anna ist ausgeblendet
+        search.setText("anna_2");
+        assertEquals("1 gefundene verschieben",
+                ((android.widget.TextView) a.findViewById(R.id.moveAll)).getText().toString());
+        search.setText("gibtsnicht");
+        assertEquals(1, laidOut(a).getAdapter().getItemCount()); // nur der Hinweis
+        a.findViewById(R.id.showAll).performClick();
+        assertEquals("", search.getText().toString());
+        assertEquals(3, laidOut(a).getAdapter().getItemCount());
+
         a.group("Anna");
         assertEquals(2, laidOut(a).getAdapter().getItemCount());
         assertTrue(buttons(a).toString(), buttons(a).contains("2 verschieben"));

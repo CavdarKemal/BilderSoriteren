@@ -110,6 +110,8 @@ button.look small{color:var(--soft)}
 .look-bild>span i+i{width:30px;height:10px;margin-top:6px;border-radius:3px}
 .two{justify-content:flex-start;flex-wrap:nowrap;margin-bottom:12px}
 .two button{flex:1;min-width:0}
+#finder{display:grid;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}
+#finder input[type=text],#finder select{width:100%}
 .wish{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:8px}
 .wish p{white-space:pre-wrap;margin:6px 0;overflow-wrap:anywhere}
 #wishText{width:100%;height:90px;resize:vertical}
@@ -194,7 +196,7 @@ dialog .row{justify-content:flex-end}
 <body>
 <svg id="welt" preserveAspectRatio="xMidYMax slice" viewBox="0 0 400 800" aria-hidden="true"></svg>
 <header>
-  <h1>Bilder-Sortierer <small>Web 1.9</small></h1>
+  <h1>Bilder-Sortierer <small>Web 1.10</small></h1>
   <nav>
     <button id="navStart">Start</button>
     <button id="navGroups">🖼 Gruppen</button>
@@ -228,6 +230,14 @@ dialog .row{justify-content:flex-end}
     <div id="views">
       <button data-view="groups" aria-pressed="true">Gruppen</button>
       <button data-view="dups" aria-pressed="false">Duplikate</button>
+    </div>
+    <div id="finder">
+      <input type="text" id="search" placeholder="🔍 Suchen" aria-label="Suchen nach Datei, Gruppe oder Unterordner">
+      <select id="order" aria-label="Sortierung"></select>
+      <select id="type" aria-label="Dateiart"></select>
+      <select id="period" aria-label="Zeitraum (letzte Änderung)"></select>
+      <label class="check"><input type="checkbox" id="unassigned"> nur ohne Zuordnung</label>
+      <div id="found" class="row" hidden><span class="soft" id="foundText"></span><button id="showAll">Alles zeigen</button></div>
     </div>
     <div id="opts">
       <label>Name besteht aus
@@ -276,6 +286,7 @@ dialog .row{justify-content:flex-end}
 <dialog id="help" class="page">
   <h2>Anleitung</h2>
   <p><b>1. Ordner wählen.</b> Mit „Unterordner einbeziehen“ werden auch die Unterordner gelesen, mit „Versteckte Ordner einbeziehen“ auch die, deren Name mit einem Punkt beginnt. Der Browser fragt, ob die Seite den Ordner ändern darf.</p>
+  <p><b>Suchen und filtern.</b> Über den Gruppen suchst du nach Datei, Gruppe oder Unterordner, sortierst und grenzt nach Dateiart und Zeitraum ein. Ist etwas ausgeblendet, wird nur das Gefundene verschoben.</p>
   <p><b>2. Gruppen prüfen und korrigieren.</b> Umbenennen, auflösen, Bilder ankreuzen und „Zuordnen“. Eigene Namen haben Vorrang.</p>
   <p><b>3. Verschieben.</b> Vorher siehst du Anzahl und Ziel.</p>
   <p><b>4. Duplikate.</b> In diesem Ordner oder im Vergleich mit einem zweiten. Die überzähligen kommen nach „_Duplikate“. Mit dem Regler „Ähnlichkeit“ findest du auch ähnlich aussehende Bilder; dort markierst du selbst, was weg soll.</p>
@@ -380,10 +391,56 @@ function regroup(){
   // gleiche Namen mit anderer Schreibweise zusammenführen
   const canon=new Map(); for(const e of live()) if(e.group){const k=fold(e.group); canon.has(k)?e.group=canon.get(k):canon.set(k,e.group)}
 }
-function groupMap(){const m=new Map(); for(const e of live()){if(!m.has(e.group)) m.set(e.group,[]); m.get(e.group).push(e)} return m}
+function groupMap(list=live()){const m=new Map(); for(const e of list){if(!m.has(e.group)) m.set(e.group,[]); m.get(e.group).push(e)} return m}
 const sortNames=a=>a.sort((x,y)=>x.localeCompare(y,"de",{numeric:true}));
 const folderName=l=>{let s=l.replace(/[\\/:*?"<>|\x00-\x1f]/g,"_").replace(/[. ]+$/,"").trim()||"_"; return /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s)?s+"_":s};
 const isDone=e=>!!e.group&&!e.path.includes("/")&&fold(e.path)===fold(folderName(e.group));
+
+/* ---------- Suchen, Filtern, Sortieren: ändert nur, was zu sehen ist; verschoben wird nur das Sichtbare ---------- */
+const ORDERS=["Name A–Z","Name Z–A","Neueste zuerst","Älteste zuerst","Größte zuerst","Kleinste zuerst","Meiste Bilder zuerst"];
+const TYPES=["Alle Dateiarten","JPG","PNG","GIF","WEBP","HEIC","Andere"];
+const PERIODS=["Jeder Zeitraum","Heute","Dieser Monat","Dieses Jahr"];
+const find={query:"",type:0,period:0,unassigned:false};
+let order=Math.max(0,Math.min(ORDERS.length-1,+localStorage.getItem("bs-sortierung")||0));
+const narrowed=()=>!!(find.query.trim()||find.type||find.period||find.unassigned);
+const typeOf=n=>{const x=n.slice(n.lastIndexOf(".")+1).toLowerCase(); return {jpg:1,jpeg:1,jfif:1,png:2,gif:3,webp:4,heic:5,heif:5}[x]||6};
+function since(period){const d=new Date(); d.setHours(0,0,0,0); if(period>=2) d.setDate(1); if(period===3) d.setMonth(0); return +d}
+function matches(e){
+  const q=fold(find.query);
+  if(q&&!fold(e.name).includes(q)&&!fold(e.group).includes(q)&&!fold(e.path).includes(q)) return false;
+  if(find.type&&typeOf(e.name)!==find.type) return false;
+  if(find.unassigned&&e.group) return false;
+  return !find.period||(e.mod||0)>=since(find.period);
+}
+const visible=()=>narrowed()?live().filter(matches):live();
+const byName=(a,b)=>a.localeCompare(b,"de",{numeric:true});
+function imageOrder(a,b){
+  const n=byName(a.name,b.name);
+  return order===1?-n:order===2?(b.mod||0)-(a.mod||0)||n:order===3?(a.mod||0)-(b.mod||0)||n:order===4?(b.bytes||0)-(a.bytes||0)||n:order===5?(a.bytes||0)-(b.bytes||0)||n:n;
+}
+function groupOrder(m){
+  const max=l=>l.reduce((n,e)=>Math.max(n,e.mod||0),0), min=l=>l.reduce((n,e)=>Math.min(n,e.mod||0),Infinity), sum=l=>l.reduce((n,e)=>n+(e.bytes||0),0);
+  const key={2:l=>-max(l),3:min,4:l=>-sum(l),5:sum,6:l=>-l.length}[order];
+  return [...m.keys()].filter(Boolean).sort((a,b)=>order===1?byName(b,a):key?key(m.get(a))-key(m.get(b))||byName(a,b):byName(a,b));
+}
+/* Datum und Größe werden erst gelesen, wenn Sortierung oder Zeitraum sie brauchen */
+const needStats=()=>(order>=2&&order<=5)||find.period;
+let reading=false;
+async function readStats(){
+  const open=entries.filter(e=>e.mod===undefined); if(reading||!open.length) return;
+  reading=true;
+  for(const e of open){try{const f=await e.handle.getFile(); e.mod=f.lastModified; e.bytes=f.size}catch{e.mod=0;e.bytes=0}}
+  reading=false; render();
+}
+function showAll(){Object.assign(find,{query:"",type:0,period:0,unassigned:false});$("#search").value="";$("#type").selectedIndex=$("#period").selectedIndex=0;$("#unassigned").checked=false}
+for(const [id,list] of [["#order",ORDERS],["#type",TYPES],["#period",PERIODS]]) $(id).replaceChildren(...list.map((t,i)=>el("option",{value:i,textContent:t})));
+$("#order").value=order;
+$("#search").oninput=()=>{find.query=$("#search").value;render()};
+$("#order").onchange=()=>{order=+$("#order").value;localStorage.setItem("bs-sortierung",order);render()};
+$("#type").onchange=()=>{find.type=+$("#type").value;render()};
+$("#period").onchange=()=>{find.period=+$("#period").value;render()};
+$("#unassigned").onchange=()=>{find.unassigned=$("#unassigned").checked;render()};
+$("#showAll").onclick=()=>{showAll();render()};
 
 /* ---------- Oberfläche ---------- */
 function say(t){$("#msg span").textContent=t;$("#msg").hidden=false}
@@ -403,8 +460,10 @@ async function work(label,total,fn){
 $("#stop").onclick=()=>stopFlag=true;
 function controls(){
   $("#undo").disabled=busy||!lastBatch;
-  $("#moveAll").disabled=busy||!live().some(e=>e.group&&!isDone(e));
-  for(const s of ["#rescan","#open1","#open2","#cardMerge","#cardCompare","#sub","#mode","#applyNames","#assign"]) $(s).disabled=busy;
+  const open=visible().filter(e=>e.group&&!isDone(e)).length;
+  $("#moveAll").disabled=busy||!open;
+  $("#moveAll").textContent=narrowed()?`${open} gefundene verschieben`:"Alle Gruppen verschieben";
+  for(const s of ["#rescan","#open1","#open2","#cardMerge","#cardCompare","#sub","#mode","#applyNames","#assign","#search","#order","#type","#period","#unassigned","#showAll"]) $(s).disabled=busy;
   document.querySelectorAll("main .act").forEach(b=>b.disabled=busy);
 }
 
@@ -432,26 +491,29 @@ const where=e=>(compared?(e.second?root2.name:root.name)+"/":"")+(e.path||"Haupt
 
 function render(){
   document.querySelectorAll("#views button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===view));
-  const m=groupMap(), names=sortNames([...m.keys()].filter(Boolean));
-  if(cur!=="*"&&!m.has(cur)) cur="*";
-  const item=(key,label,list)=>{const done=key&&key!=="*"&&list.every(isDone);
+  if(needStats()) readStats();
+  for(const e of live()) if(e.sel&&!matches(e)) e.sel=false;          // was ausgeblendet ist, ist auch nicht ausgewählt
+  const whole=groupMap(), shownList=visible(), m=groupMap(shownList), names=groupOrder(m);
+  if(cur!=="*"&&!whole.has(cur)) cur="*";
+  $("#finder").hidden=view!=="groups"; $("#found").hidden=!narrowed();
+  $("#foundText").textContent=`${shownList.length} von ${live().length} Bildern`;
+  const item=(key,label,list)=>{const done=key&&key!=="*"&&(whole.get(key)||list).every(isDone);
     const b=el("button",{onclick:()=>{cur=key;view="groups";clearSel();render();$("#main").scrollTop=0}},el("span",{textContent:label,title:label}),el("span",{className:done?"n done":"n",textContent:(done?"✓ ":"")+list.length}));
     b.setAttribute("aria-current",view==="groups"&&cur===key);return b};
   const top=$("#groups").scrollTop;
-  $("#groups").replaceChildren(item("*","Alle Bilder",live()),...(m.has("")?[item("","Ohne Zuordnung",m.get(""))]:[]),...names.map(n=>item(n,n,m.get(n))));
+  $("#groups").replaceChildren(item("*","Alle Bilder",shownList),...(m.has("")?[item("","Ohne Zuordnung",m.get(""))]:[]),...names.map(n=>item(n,n,m.get(n))));
   $("#groups").scrollTop=top;
-  $("#glist").replaceChildren(...names.map(n=>el("option",{value:n})));
+  $("#glist").replaceChildren(...sortNames([...whole.keys()].filter(Boolean)).map(n=>el("option",{value:n})));
   view==="groups"?renderGrid(m):renderDups();
   selbar(); controls();
 }
 function renderGrid(m){
-  const byName=(a,b)=>a.name.localeCompare(b.name,"de",{numeric:true});
-  shown=(cur==="*"?live():m.get(cur)||[]).slice().sort(byName);
+  shown=(cur==="*"?visible():m.get(cur)||[]).slice().sort(imageOrder);
   const act=el("div",{className:"row"}), open=shown.filter(e=>!isDone(e)).length;
   if(shown.length) act.append(el("button",{className:"act",textContent:"Alle auswählen",onclick:()=>{shown.forEach(e=>e.sel=true);render()}}));
   if(cur&&cur!=="*") act.append(
     el("button",{className:"act",textContent:"Umbenennen",onclick:renameGroup}),
-    el("button",{className:"act",textContent:"Gruppe auflösen",onclick:()=>{shown.forEach(e=>{e.group="";e.manual=true});cur="";render()}}),
+    el("button",{className:"act",textContent:"Gruppe auflösen",onclick:()=>{(groupMap().get(cur)||[]).forEach(e=>{e.group="";e.manual=true});cur="";render()}}),
     el("button",{className:"main act",hidden:!open,textContent:`${open} in Ordner „${folderName(cur)}“ verschieben`,onclick:()=>moveGroups([cur])}));
   const title=cur==="*"?"Alle Bilder":cur||"Ohne Zuordnung";
   const grid=el("div",{className:"grid"});
@@ -462,7 +524,7 @@ function renderGrid(m){
     box.onclick=ev=>{const on=box.checked; if(ev.shiftKey&&lastSel>=0) for(let j=Math.min(i,lastSel);j<=Math.max(i,lastSel);j++) mark(shown[j],on); mark(e,on); lastSel=i; selbar()};
     grid.append(tile);
   });
-  $("#main").replaceChildren(el("div",{className:"row head"},el("h2",{textContent:`${title} (${shown.length})`}),act),shown.length?grid:el("div",{className:"empty",textContent:"Hier liegen keine Bilder. Falls sie in Unterordnern stecken, setze oben den Haken bei „Unterordner einbeziehen“."}));
+  $("#main").replaceChildren(el("div",{className:"row head"},el("h2",{textContent:`${title} (${shown.length})`}),act),shown.length?grid:el("div",{className:"empty",textContent:narrowed()&&live().length?"Nichts gefunden. „Alles zeigen“ hebt Suche und Filter auf.":"Hier liegen keine Bilder. Falls sie in Unterordnern stecken, setze oben den Haken bei „Unterordner einbeziehen“."}));
 }
 function mark(e,on){e.sel=on;e.box.checked=on;e.tile.classList.toggle("on",on)}
 function clearSel(){entries.forEach(e=>e.sel=false);lastSel=-1}
@@ -608,7 +670,7 @@ async function pickDir(){
   catch(x){if(x.name!=="AbortError") say("Der Ordner lässt sich nicht öffnen: "+x.message);return null}
 }
 async function pick(){
-  if(busy) return; const d=await pickDir(); if(!d) return; root=d; view="groups"; await scan();
+  if(busy) return; const d=await pickDir(); if(!d) return; root=d; view="groups"; showAll(); await scan();
 }
 async function walkImages(base,step,second){
   const out=[];
@@ -765,12 +827,12 @@ async function runMoves(jobs,label,trash){           // jobs: [{e,label}]
   });
 }
 async function moveGroups(labels){
-  const jobs=live().filter(e=>!e.second&&e.group&&labels.includes(e.group)&&!isDone(e)).map(e=>({e,label:e.group})); if(!jobs.length) return;
+  const jobs=visible().filter(e=>!e.second&&e.group&&labels.includes(e.group)&&!isDone(e)).map(e=>({e,label:e.group})); if(!jobs.length) return;
   const n=new Set(jobs.map(j=>j.label)).size;
   const text=n===1?`Ziel: ${root.name}/${folderName(jobs[0].label)}`:`Ziel: ${n} Ordner in „${root.name}“, benannt wie die Gruppen.\nBilder ohne Zuordnung bleiben liegen.`;
-  if(await ask(`${jobs.length} ${jobs.length===1?"Bild":"Bilder"} verschieben?`,text+"\nVorhandene Dateien werden nicht überschrieben.","Verschieben")) await runMoves(jobs,"Verschieben",false);
+  if(await ask(`${jobs.length} ${jobs.length===1?"Bild":"Bilder"} verschieben?`,(narrowed()?"Nur die gefundenen Bilder, ausgeblendete bleiben liegen.\n":"")+text+"\nVorhandene Dateien werden nicht überschrieben.","Verschieben")) await runMoves(jobs,"Verschieben",false);
 }
-$("#moveAll").onclick=()=>moveGroups([...groupMap().keys()].filter(Boolean));
+$("#moveAll").onclick=()=>moveGroups([...groupMap(visible()).keys()].filter(Boolean));
 
 async function undoRecord(r,needed,errs){
   if(r.kind==="dir"){try{await r.parent.removeEntry(r.name)}catch{} await logDrop(r.key); return 0}   // nur leere Ordner
@@ -1055,7 +1117,7 @@ $("#wishSave").onclick=()=>{
   const text=$("#wishText").value.trim(); if(text.length<3){$("#wishText").focus();return}
   const old=wishes.find(w=>w.id===editing);
   if(old){ if(old.text!==text){old.text=text; old.delivered=0; old.number=0} saveWishes(); endEdit(); return }
-  const w={id:Date.now(),created:Date.now(),version:"Web 1.9",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
+  const w={id:Date.now(),created:Date.now(),version:"Web 1.10",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
 };
 addEventListener("online",flush); flush();
 

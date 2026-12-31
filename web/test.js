@@ -121,6 +121,26 @@ const WEB = __dirname;
   await page.check('#dots'); await found('drin.png,offen.png');
   await page.uncheck('#dots'); await found('offen.png'); console.log('Versteckte Ordner ok');
 
+  // Suchen, Filtern, Sortieren: nur das Gefundene wird gezeigt und verschoben
+  await page.evaluate(async () => { const top = await navigator.storage.getDirectory(), d = await top.getDirectoryHandle('such', { create: true });
+    for (const [name, text] of [['anna_1.png', 'a'], ['anna_2.png', 'bbbbbb'], ['berta_1.jpg', 'cc'], ['berta_2.jpg', 'dd']]) { const w = await (await d.getFileHandle(name, { create: true })).createWritable(); await w.write(text); await w.close(); }
+    pickQueue.push('such'); });
+  await page.click('#open2'); await page.waitForFunction(() => !busy && entries.length === 4);
+  const tiles = () => page.$$eval('#main .tile .pic', l => l.map(x => x.title).join());
+  await page.click('#groups button >> nth=0');
+  await page.fill('#search', 'BERTA'); assert.strictEqual(await tiles(), 'berta_1.jpg,berta_2.jpg');
+  assert.strictEqual(await page.textContent('#moveAll'), '2 gefundene verschieben');
+  assert.match(await page.textContent('#foundText'), /2 von 4/);
+  await page.click('#showAll'); assert.strictEqual(await page.inputValue('#search'), '');
+  await page.selectOption('#type', '2'); assert.strictEqual(await tiles(), 'anna_1.png,anna_2.png'); await page.selectOption('#type', '0');
+  await page.selectOption('#order', '4'); await page.waitForFunction(() => document.querySelector('#main .tile .pic').title === 'anna_2.png');
+  await page.selectOption('#order', '0');
+  await page.fill('#search', 'anna_2'); await page.click('#moveAll'); await page.waitForSelector('#ask[open]');
+  assert.match(await page.textContent('#ask p'), /Nur die gefundenen/); await ok(); await page.waitForFunction(() => /verschoben\./.test(document.querySelector('#msg').textContent)); await idle();
+  const left = await page.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('such'), out = []; for await (const [n] of d.entries()) out.push(n); return out.sort().join(); });
+  assert.strictEqual(left, 'Anna,anna_1.png,berta_1.jpg,berta_2.jpg');
+  await page.click('#showAll'); await page.click('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle(); console.log('Suchen ok');
+
   // Aussehen bleibt nach Neuladen
   await page.click('#navSettings'); await page.click('#looks >> text=Blau'); await page.click('#sizes >> text=Sehr groß'); await page.screenshot({ path: path.join(require('os').tmpdir(), 'blau.png') });
   await page.click('#settings [data-close]'); await page.reload(); await mockAgain();

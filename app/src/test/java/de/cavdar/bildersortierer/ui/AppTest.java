@@ -273,6 +273,7 @@ public class AppTest {
         ActivityController<MainActivity> behind = Robolectric.buildActivity(MainActivity.class).setup();
         ActivityController<SettingsActivity> s = Robolectric.buildActivity(SettingsActivity.class).setup();
         LinearLayout looks = s.get().findViewById(R.id.looks);
+        assertEquals(4, looks.getChildCount()); // sieben Kacheln
         ((LinearLayout) looks.getChildAt(1)).getChildAt(0).performClick(); // Blau
         ((android.view.ViewGroup) s.get().findViewById(R.id.sizes)).getChildAt(2).performClick();
         shadowOf(Looper.getMainLooper()).idle();

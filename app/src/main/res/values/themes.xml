@@ -75,6 +75,81 @@
         <item name="cHeadBottom">@color/kontrast_head_bottom</item>
     </style>
 
+    <!-- Spiele-Look wie in Bağlama (Wunsch "Theme wie bei baglama"): immer hell, gemalte Welt dahinter (ui/Welt) -->
+    <style name="Look.Spiel" parent="">
+        <item name="android:fontFamily">@font/spiel</item>
+        <item name="fontFamily">@font/spiel</item>
+        <item name="materialButtonStyle">@style/Spiel.Knopf</item>
+        <item name="materialButtonOutlinedStyle">@style/Spiel.Knopf.Zweit</item>
+    </style>
+
+    <style name="Spiel.Knopf" parent="Widget.Material3.Button">
+        <item name="android:background">@drawable/spiel_knopf</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:fontFamily">@font/spiel</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:shadowColor">#1C6A06</item>
+        <item name="android:shadowDy">3</item>
+        <item name="android:shadowRadius">2</item>
+    </style>
+
+    <style name="Spiel.Knopf.Zweit" parent="Spiel.Knopf">
+        <item name="android:background">@drawable/spiel_knopf_zweit</item>
+        <item name="android:textColor">?attr/cTitle</item>
+        <item name="android:shadowColor">#00000000</item>
+    </style>
+
+    <style name="Look.Kapadokya" parent="">
+        <item name="cBg">#FFFAF2</item>
+        <item name="cPanel">#FFFFFF</item>
+        <item name="cTile">#FFE6CC</item>
+        <item name="cLine">#F0D2B4</item>
+        <item name="cInk">#33203F</item>
+        <item name="cSoft">#675470</item>
+        <item name="cMark">#B3400F</item>
+        <item name="cTitle">#4A2A55</item>
+        <item name="cHeadTop">#7C3357</item>
+        <item name="cHeadBottom">#5A2340</item>
+        <item name="cOnMark">#FFFFFF</item>
+        <item name="cOk">#17692C</item>
+    </style>
+
+    <style name="Look.Bogaz" parent="">
+        <item name="cBg">#F3F8FF</item>
+        <item name="cPanel">#FFFFFF</item>
+        <item name="cTile">#D5E5FF</item>
+        <item name="cLine">#BCD2F5</item>
+        <item name="cInk">#14235A</item>
+        <item name="cSoft">#465480</item>
+        <item name="cMark">#1357C2</item>
+        <item name="cTitle">#14307A</item>
+        <item name="cHeadTop">#1B3A94</item>
+        <item name="cHeadBottom">#0B1C55</item>
+        <item name="cOnMark">#FFFFFF</item>
+        <item name="cOk">#17692C</item>
+    </style>
+
+    <style name="Look.Yayla" parent="">
+        <item name="cBg">#FBFFF2</item>
+        <item name="cPanel">#FFFFFF</item>
+        <item name="cTile">#DCF3C0</item>
+        <item name="cLine">#C6E2A6</item>
+        <item name="cInk">#123D33</item>
+        <item name="cSoft">#426054</item>
+        <item name="cMark">#1A7030</item>
+        <item name="cTitle">#125038</item>
+        <item name="cHeadTop">#0F5A3C</item>
+        <item name="cHeadBottom">#0B452E</item>
+        <item name="cOnMark">#FFFFFF</item>
+        <item name="cOk">#17692C</item>
+    </style>
+
     <style name="Rund">
         <item name="cornerSize">50%</item>
     </style>

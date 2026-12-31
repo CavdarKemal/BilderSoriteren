@@ -143,6 +143,14 @@ const WEB = __dirname;
   errors.splice(0, errors.length, ...errors.filter(e => !/ERR_FAILED/.test(e)));
   await page.screenshot({ path: path.join(require('os').tmpdir(), 'wishes.png') }); await page.click('#wishes [data-close]');
   await page.click('#navStart'); await page.screenshot({ path: path.join(require('os').tmpdir(), 'start.png') });
+  // Spiele-Look: Welt und Schrift sind da, Gruppen bleiben bedienbar, zurück zu Klassisch räumt auf
+  await page.click('#navSettings'); await page.click('#looks >> text=Kapadokien'); await page.click('#settings [data-close]');
+  assert.ok(await page.isVisible('#welt') && await page.evaluate(() => document.querySelector('#welt').children.length > 3));
+  assert.ok(await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check('16px "Baloo 2"'))));
+  await page.evaluate(() => pickQueue.push('foto')); await page.click('#navGroups').catch(() => {}); await page.evaluate(() => { root = null; }); await page.click('#navStart'); await page.click('#open1'); await idle();
+  await page.waitForSelector('.pic'); await page.screenshot({ path: path.join(require('os').tmpdir(), 'spiel.png') });
+  await page.click('#navSettings'); await page.click('#looks >> text=Klassisch'); await page.click('#settings [data-close]');
+  assert.ok(!await page.isVisible('#welt') && !await page.getAttribute('html', 'data-spiel'));
   assert.deepStrictEqual(errors, []); console.log('Alles ok');
   await browser.close(); server.close();
 })().catch(e => { console.error(e); process.exit(1); });

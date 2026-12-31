@@ -389,6 +389,16 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
                 () -> findViewById(R.id.navHelp).performClick()));
         list.add(card("ℹ️", "Über", "Über das Projekt.", true, () -> findViewById(R.id.about).performClick()));
 
+        if (Ui.spiel(this)) {
+            for (int i = 0; i < list.size(); i++) {
+                View c = list.get(i);
+                Ui.kachel(c, i, c.findViewById(R.id.cardTitle), c.findViewById(R.id.cardText));
+                if (!c.isEnabled()) c.setAlpha(0.65f); // blasser scheint die Welt durch die Schrift
+            }
+            Ui.schild(findViewById(R.id.startTitle));
+            Ui.schild(findViewById(R.id.startText));
+            Ui.schild(findViewById(R.id.credit));
+        }
         int columns = getResources().getConfiguration().screenWidthDp >= 600 ? 4 : 2;
         for (int i = 0; i < list.size(); i += columns) {
             LinearLayout row = new LinearLayout(this);
@@ -398,6 +408,11 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
             }
             cards.addView(row, new LinearLayout.LayoutParams(-1, -2));
         }
+    }
+
+    @Override
+    protected View freeArea() {
+        return findViewById(R.id.start);
     }
 
     private View card(String icon, String title, String info, boolean on, Runnable run) {

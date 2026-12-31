@@ -32,6 +32,7 @@ public class SettingsActivity extends Seite {
         for (int i = 0; i < Ui.LOOKS.length; i++) {
             if (i % 2 == 0) {
                 row = new LinearLayout(this);
+                row.setWeightSum(2); // eine einzelne letzte Kachel bleibt halb breit
                 looks.addView(row, -1, -2);
             }
             LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(0, -1, 1);
@@ -71,8 +72,9 @@ public class SettingsActivity extends Seite {
     private View tile(int look) {
         Context app = getApplicationContext();
         Configuration config = new Configuration(app.getResources().getConfiguration());
-        if (look == 1) {
-            config.uiMode = config.uiMode & ~Configuration.UI_MODE_NIGHT_MASK | Configuration.UI_MODE_NIGHT_YES;
+        if (look == 1 || look >= Ui.SPIEL) {
+            config.uiMode = config.uiMode & ~Configuration.UI_MODE_NIGHT_MASK
+                    | (look == 1 ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
         }
         Context colors = new ContextThemeWrapper(app.createConfigurationContext(config), R.style.Thema);
         colors.getTheme().applyStyle(Ui.style(look), true);
@@ -89,7 +91,8 @@ public class SettingsActivity extends Seite {
 
         LinearLayout picture = new LinearLayout(this);
         picture.setOrientation(LinearLayout.VERTICAL);
-        picture.setBackground(box(Ui.color(colors, R.attr.cBg), Ui.color(colors, R.attr.cLine), 1));
+        picture.setBackground(look >= Ui.SPIEL ? Ui.welt(this, look, 0.28f)
+                : box(Ui.color(colors, R.attr.cBg), Ui.color(colors, R.attr.cLine), 1));
         picture.setPadding(dp(1), dp(1), dp(1), dp(1));
         picture.addView(bar(Ui.color(colors, R.attr.cHeadTop)), -1, dp(12));
         LinearLayout card = new LinearLayout(this);

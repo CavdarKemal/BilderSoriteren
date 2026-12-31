@@ -29,6 +29,17 @@ public class Seite extends AppCompatActivity {
     }
 
     @Override
+    protected void onPostCreate(Bundle state) {
+        super.onPostCreate(state);
+        Ui.tafeln(this, freeArea());
+    }
+
+    /** Teil der Seite, der im Spiele-Look ohne Tafel direkt auf der Welt liegt. */
+    protected android.view.View freeArea() {
+        return null;
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         if (shown != chosen()) recreate();

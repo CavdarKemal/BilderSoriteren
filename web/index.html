@@ -14,20 +14,22 @@
   --bg:#1b1510; --panel:#261e17; --tile:#342a20; --line:#47392b; --ink:#f1e8dc; --soft:#b6a48e;
   --mark:#e0a060; --on-mark:#251405; --ok:#7fca97; --head:#3d2410; --head-ink:#f1ddc2;
 }}
+.look-bild[data-look="0"]{--bg:#f7f1e8; --panel:#fffdf9; --line:#e2d5c1; --mark:#8a4b16; --head:#6b3a12}
+@media (prefers-color-scheme:dark){.look-bild[data-look="0"]{--bg:#1b1510; --panel:#261e17; --line:#47392b; --mark:#e0a060; --head:#3d2410}}
 /* Die wählbaren Aussehen; "klassisch" sind die Farben oben und folgt dem System */
-:root[data-look="1"]{color-scheme:dark;
+:root[data-look="1"],.look-bild[data-look="1"]{color-scheme:dark;
   --bg:#1b1510; --panel:#261e17; --tile:#342a20; --line:#47392b; --ink:#f1e8dc; --soft:#b6a48e;
   --mark:#e0a060; --on-mark:#251405; --ok:#7fca97; --head:#3d2410; --head-ink:#f1ddc2}
-:root[data-look="2"]{
+:root[data-look="2"],.look-bild[data-look="2"]{
   --bg:#f2f6fb; --panel:#fff; --tile:#e3ecf7; --line:#c9d8ea; --ink:#1b2430; --soft:#53657c;
   --mark:#1557a0; --on-mark:#fff; --ok:#157a5b; --head:#0f457f; --head-ink:#e3ecf7}
-:root[data-look="3"]{
+:root[data-look="3"],.look-bild[data-look="3"]{
   --bg:#fff; --panel:#fff; --tile:#eee; --line:#000; --ink:#000; --soft:#222;
   --mark:#000; --on-mark:#fff; --ok:#005a2b; --head:#000; --head-ink:#fff}
 @media (prefers-color-scheme:dark){
-  :root[data-look="2"]{--bg:#10151c; --panel:#182029; --tile:#222d3a; --line:#35465a; --ink:#e5ecf5; --soft:#9fb1c7;
+  :root[data-look="2"],.look-bild[data-look="2"]{--bg:#10151c; --panel:#182029; --tile:#222d3a; --line:#35465a; --ink:#e5ecf5; --soft:#9fb1c7;
     --mark:#86b8f0; --on-mark:#06233f; --ok:#7fca97; --head:#163a5f; --head-ink:#e5ecf5}
-  :root[data-look="3"]{--bg:#000; --panel:#000; --tile:#1a1a1a; --line:#fff; --ink:#fff; --soft:#f0f0f0;
+  :root[data-look="3"],.look-bild[data-look="3"]{--bg:#000; --panel:#000; --tile:#1a1a1a; --line:#fff; --ink:#fff; --soft:#f0f0f0;
     --mark:#ffd600; --on-mark:#000; --ok:#6cff9e; --head:#000; --head-ink:#fff}
 }
 *{box-sizing:border-box}
@@ -58,6 +60,16 @@ nav button:hover:not(:disabled),header>button:hover:not(:disabled){border-color:
 dialog.page{max-width:min(720px,94vw);width:720px;max-height:90vh;white-space:normal}
 dialog.page p{white-space:normal}
 dialog.page img{width:88px;height:88px;border-radius:50%;object-fit:cover;float:left;margin:0 14px 8px 0}
+#looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+button.look{display:flex;flex-direction:column;align-items:stretch;text-align:left;padding:10px;border-radius:10px}
+button.look[aria-checked="true"]{border-color:var(--mark);box-shadow:0 0 0 2px var(--mark)}
+button.look small{color:var(--soft)}
+.look-bild{display:block;background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:6px}
+.look-bild i{display:block}
+.look-bild>i{height:12px;background:var(--head)}
+.look-bild>span{display:block;margin:6px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:5px}
+.look-bild>span i{width:48px;height:5px;background:var(--mark)}
+.look-bild>span i+i{width:30px;height:10px;margin-top:6px;border-radius:3px}
 .wish{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:8px}
 .wish p{white-space:pre-wrap;margin:6px 0;overflow-wrap:anywhere}
 #wishText{width:100%;height:90px;resize:vertical}
@@ -141,7 +153,7 @@ dialog .row{justify-content:flex-end}
 </head>
 <body>
 <header>
-  <h1>Bilder-Sortierer <small>Web 1.4</small></h1>
+  <h1>Bilder-Sortierer <small>Web 1.5</small></h1>
   <nav>
     <button id="navStart">Start</button>
     <button id="navGroups">🖼 Gruppen</button>
@@ -244,9 +256,11 @@ dialog .row{justify-content:flex-end}
 <dialog id="settings" class="page">
   <h2>⚙️ Einstellungen</h2>
   <p><b>Aussehen</b></p>
-  <div class="row" id="looks"></div>
+  <div id="looks" role="radiogroup" aria-label="Aussehen"></div>
+  <p style="margin-top:14px"><b>Schriftgröße</b></p>
+  <div class="row" id="sizes" style="justify-content:flex-start"></div>
   <p style="margin-top:14px"><b>Wunsch-Kennwort</b></p>
-  <div class="row"><button id="password">Kennwort eingeben</button></div>
+  <div class="row" style="justify-content:flex-start"><button id="password">Kennwort eingeben</button></div>
   <div class="row" style="margin-top:14px"><button data-close class="main">Schließen</button></div>
 </dialog>
 <dialog id="wishes" class="page">
@@ -993,16 +1007,26 @@ $("#wishSave").onclick=()=>{
   const text=$("#wishText").value.trim(); if(text.length<3){$("#wishText").focus();return}
   const old=wishes.find(w=>w.id===editing);
   if(old){ if(old.text!==text){old.text=text; old.delivered=0; old.number=0} saveWishes(); endEdit(); return }
-  const w={id:Date.now(),created:Date.now(),version:"Web 1.4",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
+  const w={id:Date.now(),created:Date.now(),version:"Web 1.5",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
 };
 addEventListener("online",flush); flush();
 
 /* ---------- Einstellungen ---------- */
-const LOOKS=["Klassisch","Dunkel","Blau","Kontrast"];
+const LOOKS=[["Klassisch","die Farben der App"],["Dunkel","angenehm am Abend"],["Blau","hell, mit Türkisblau"],["Kontrast","schwarz auf weiß, gut lesbar"]];
+const SIZES=[["Normal",1],["Groß",1.15],["Sehr groß",1.3]];
 const look=()=>+localStorage.getItem("bs-look")||0;
+const size=()=>SIZES[+localStorage.getItem("bs-groesse")]?+localStorage.getItem("bs-groesse"):0;
 function applyLook(){
-  document.documentElement.dataset.look=look();
-  $("#looks").replaceChildren(...LOOKS.map((name,i)=>el("button",{className:i===look()?"main":"",textContent:name,onclick:()=>{localStorage.setItem("bs-look",i);applyLook()}})));
+  const root=document.documentElement;
+  root.dataset.look=look(); root.style.zoom=SIZES[size()][1];
+  $("#looks").replaceChildren(...LOOKS.map(([name,text],i)=>{
+    const picture=el("span",{className:"look-bild"},el("i"),el("span",{},el("i"),el("i")));
+    picture.dataset.look=i; picture.setAttribute("aria-hidden","true");
+    const tile=el("button",{className:"look",onclick:()=>{localStorage.setItem("bs-look",i);applyLook()}},picture,el("b",{textContent:name}),el("small",{textContent:text}));
+    tile.setAttribute("role","radio"); tile.setAttribute("aria-checked",i===look());
+    return tile;
+  }));
+  $("#sizes").replaceChildren(...SIZES.map(([name],i)=>el("button",{className:i===size()?"main":"",textContent:name,onclick:()=>{localStorage.setItem("bs-groesse",i);applyLook()}})));
 }
 applyLook();
 $("#navSettings").onclick=()=>$("#settings").showModal();

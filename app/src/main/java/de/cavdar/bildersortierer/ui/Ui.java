@@ -18,6 +18,15 @@ import de.cavdar.bildersortierer.R;
 final class Ui {
     static final String[] LOOKS = {"Klassisch", "Dunkel", "Blau", "Kontrast"};
 
+    static final String[] LOOK_TEXTS = {"die Farben der App", "angenehm am Abend", "hell, mit Türkisblau",
+            "schwarz auf weiß, gut lesbar"};
+    static final String[] SIZES = {"Normal", "Groß", "Sehr groß"};
+    static final float[] ZOOM = {1f, 1.15f, 1.3f};
+
+    static int chosenSize(Context c) {
+        return c.getSharedPreferences("einstellungen", Context.MODE_PRIVATE).getInt("groesse", 0);
+    }
+
     static int chosenLook(Context c) {
         return c.getSharedPreferences("einstellungen", Context.MODE_PRIVATE).getInt("look", 0);
     }
@@ -27,8 +36,11 @@ final class Ui {
         int look = chosenLook(a);
         AppCompatDelegate.setDefaultNightMode(look == 1 ? AppCompatDelegate.MODE_NIGHT_YES
                 : AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
-        a.getTheme().applyStyle(look == 2 ? R.style.Look_Blau : look == 3 ? R.style.Look_Kontrast
-                : R.style.Look_Klassisch, true);
+        a.getTheme().applyStyle(style(look), true);
+    }
+
+    static int style(int look) {
+        return look == 2 ? R.style.Look_Blau : look == 3 ? R.style.Look_Kontrast : R.style.Look_Klassisch;
     }
 
     static int color(Context c, int attr) {

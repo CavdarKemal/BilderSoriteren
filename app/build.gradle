@@ -15,8 +15,8 @@ android {
         applicationId 'de.cavdar.bildersortierer'
         minSdk 30
         targetSdk 37
-        versionCode 14
-        versionName '1.11'
+        versionCode 15
+        versionName '1.12'
     }
     signingConfigs {
         if (keyFile.exists()) {
@@ -62,3 +62,12 @@ androidComponents {
         }
     }
 }
+
+// Wunsch für alle Apps: die fertige APK liegt nach jedem Release-Bau auch in ~/Downloads
+def apkNachDownloads = tasks.register('apkNachDownloads', Copy) {
+    def downloads = new File(System.getProperty('user.home'), 'Downloads')
+    onlyIf { downloads.isDirectory() }
+    from(layout.buildDirectory.dir('outputs/apk/release')) { include '*.apk' }
+    into downloads
+}
+tasks.configureEach { if (name == 'assembleRelease') finalizedBy apkNachDownloads }

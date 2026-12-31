@@ -107,9 +107,11 @@ const WEB = __dirname;
   console.log('Bildwerkzeuge ok');
 
   // Aussehen bleibt nach Neuladen
-  await page.click('#navSettings'); await page.click('#looks >> text=Blau'); await page.screenshot({ path: path.join(require('os').tmpdir(), 'blau.png') });
+  await page.click('#navSettings'); await page.click('#looks >> text=Blau'); await page.click('#sizes >> text=Sehr groß'); await page.screenshot({ path: path.join(require('os').tmpdir(), 'blau.png') });
   await page.click('#settings [data-close]'); await page.reload(); await mockAgain();
   assert.strictEqual(await page.getAttribute('html', 'data-look'), '2');
+  assert.strictEqual(await page.evaluate(() => document.documentElement.style.zoom), '1.3');
+  await page.click('#navSettings'); await page.screenshot({ path: path.join(require('os').tmpdir(), 'gross.png') }); await page.click('#settings [data-close]');
 
   // Wünsche: ein Klick sendet (Server hier nachgestellt), ohne Netz bleibt er vorgemerkt
   const sent = [];

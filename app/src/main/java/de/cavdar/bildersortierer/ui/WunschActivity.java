@@ -23,7 +23,7 @@ import de.cavdar.bildersortierer.R;
 import de.cavdar.bildersortierer.core.Wuensche;
 
 /** Wunschliste wie bei Baglama: schreiben, einmal "Senden" tippen, fertig. */
-public class WunschActivity extends AppCompatActivity {
+public class WunschActivity extends Seite {
     private static final int OPEN = 0, DONE = 1, ALL = 2;
     private static final int[] FILTERS = {R.id.filterOpen, R.id.filterDone, R.id.filterAll};
     private static final String[] NAMES = {"Offen", "Erledigt", "Alle"};
@@ -37,7 +37,6 @@ public class WunschActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle state) {
-        Ui.look(this);
         super.onCreate(state);
         setContentView(R.layout.activity_wunsch);
         Ui.header(this);

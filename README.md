@@ -15,6 +15,8 @@ Benötigt JDK 17 oder neuer und ein Android SDK mit Plattform 37. `local.propert
     export JAVA_HOME=/snap/android-studio/current/jbr
     ./gradlew testDebugUnitTest assembleRelease
 
+Die fertige APK liegt danach auch in `~/Downloads`.
+
 APK: `app/build/outputs/apk/release/Bilder-Sortierer-<Version>.apk`
 
 ## Signierschlüssel

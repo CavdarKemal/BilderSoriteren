@@ -10,7 +10,6 @@ import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.WindowCompat;
 
 import de.cavdar.bildersortierer.R;
@@ -23,7 +22,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /** Ordner-Browser ab dem internen Speicher. */
-public class FolderActivity extends AppCompatActivity {
+public class FolderActivity extends Seite {
     static final String PATH = "path";
     /** Wofür gewählt wird, z. B. "Quelle" */
     static final String PURPOSE = "purpose";
@@ -36,7 +35,6 @@ public class FolderActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle state) {
-        Ui.look(this);
         super.onCreate(state);
         setContentView(R.layout.activity_folder);
         Ui.insets(findViewById(R.id.root));

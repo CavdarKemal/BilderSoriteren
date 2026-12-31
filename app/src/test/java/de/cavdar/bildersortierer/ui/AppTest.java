@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
+import android.widget.LinearLayout;
 import android.app.Application;
 import android.content.Intent;
 import android.os.Environment;
@@ -263,6 +264,21 @@ public class AppTest {
             laidOut(l.get());
             l.pause().stop().destroy();
         }
+
+        // Einstellungen: Kachel und Schriftgröße wirken auf die offene Seite dahinter
+        app.getSharedPreferences("einstellungen", 0).edit().putInt("look", 0).apply();
+        ActivityController<MainActivity> behind = Robolectric.buildActivity(MainActivity.class).setup();
+        ActivityController<SettingsActivity> s = Robolectric.buildActivity(SettingsActivity.class).setup();
+        LinearLayout looks = s.get().findViewById(R.id.looks);
+        ((LinearLayout) looks.getChildAt(1)).getChildAt(0).performClick(); // Blau
+        ((android.view.ViewGroup) s.get().findViewById(R.id.sizes)).getChildAt(2).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(2, Ui.chosenLook(app));
+        assertEquals(2, Ui.chosenSize(app));
+        behind.pause().resume();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(1.3f, behind.get().getResources().getConfiguration().fontScale, 0.01f);
+        app.getSharedPreferences("einstellungen", 0).edit().clear().apply();
 
         // ähnliche Bilder: nichts ist vorab markiert
         File like = new File(Environment.getExternalStorageDirectory(), "Aehnlich");

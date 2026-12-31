@@ -8,17 +8,15 @@ import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
 
 import de.cavdar.bildersortierer.R;
 
 /** "Über das Projekt" und "Anleitung". */
-public class InfoActivity extends AppCompatActivity {
+public class InfoActivity extends Seite {
     static final String HELP = "help";
 
     @Override
     protected void onCreate(Bundle state) {
-        Ui.look(this);
         super.onCreate(state);
         setContentView(R.layout.activity_info);
         Ui.header(this);

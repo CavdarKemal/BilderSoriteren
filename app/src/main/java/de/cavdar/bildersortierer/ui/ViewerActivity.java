@@ -21,7 +21,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 
@@ -38,7 +37,7 @@ import de.cavdar.bildersortierer.core.Bild;
 
 import java.util.List;
 
-public class ViewerActivity extends AppCompatActivity {
+public class ViewerActivity extends Seite {
     static final String INDEX = "index";
     private static final int MOVE = 1;
     private ViewPager2 pager;
@@ -64,7 +63,6 @@ public class ViewerActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle state) {
-        Ui.look(this);
         super.onCreate(state);
         store = Store.get(this);
         list = new ArrayList<>(store.viewerList);

@@ -29,7 +29,6 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -55,7 +54,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 
-public class MainActivity extends AppCompatActivity implements ItemAdapter.Clicks {
+public class MainActivity extends Seite implements ItemAdapter.Clicks {
     private static final int COLUMNS = 3;
     private Store store;
     private ItemAdapter adapter;
@@ -98,7 +97,6 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
 
     @Override
     protected void onCreate(Bundle state) {
-        Ui.look(this);
         super.onCreate(state);
         store = Store.get(this);
         setContentView(R.layout.activity_main);
@@ -379,7 +377,7 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
             store.scan();
         }));
         list.add(card("✏️", "Eigene Namen", "Namen, die beim Erkennen Vorrang haben.", !store.busy, this::editNames));
-        list.add(card("⚙️", "Einstellungen", "Aussehen: " + Ui.LOOKS[Ui.chosenLook(this)], true, this::settings));
+        list.add(card("⚙️", "Einstellungen", "Aussehen und Schriftgröße", true, this::settings));
         list.add(card("💬", "Wünsche", "Ideen und Fehler aufschreiben.", true,
                 () -> findViewById(R.id.navWishes).performClick()));
         list.add(card("📖", "Anleitung", "Schritt für Schritt erklärt.", true,
@@ -509,24 +507,7 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Click
     }
 
     private void settings() {
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("Aussehen")
-                .setSingleChoiceItems(Ui.LOOKS, Ui.chosenLook(this), (d, i) -> {
-                    d.dismiss();
-                    if (i == Ui.chosenLook(this)) return;
-                    getSharedPreferences("einstellungen", MODE_PRIVATE).edit().putInt("look", i).apply();
-                    recreate();
-                })
-                .setNeutralButton("Wunsch-Kennwort", (d, i) -> {
-                    try {
-                        WunschActivity.askPassword(this, WunschPost.get(this), () -> {});
-                    } catch (java.io.IOException x) {
-                        store.message = "Wunschliste nicht lesbar: " + x.getMessage();
-                        render();
-                    }
-                })
-                .setNegativeButton("Schließen", null)
-                .show();
+        startActivity(new Intent(this, SettingsActivity.class));
     }
 
     private void askThreshold() {

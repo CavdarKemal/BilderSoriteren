@@ -1,0 +1,28 @@
+# Veröffentlicht die Web-Version (nur index.html und das Foto) über GitHub Pages.
+name: Web veröffentlichen
+on:
+  push:
+    branches: [main]
+    paths: ['web/index.html', 'web/kemal_cavdar.jpg', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir seite && cp web/index.html web/kemal_cavdar.jpg seite/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: seite
+      - id: deploy
+        uses: actions/deploy-pages@v4

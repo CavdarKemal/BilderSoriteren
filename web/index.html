@@ -138,7 +138,7 @@ dialog .row{justify-content:flex-end}
 </head>
 <body>
 <header>
-  <h1>Bilder-Sortierer <small>Web 1.1</small></h1>
+  <h1>Bilder-Sortierer <small>Web 1.2</small></h1>
   <nav>
     <button id="navStart">Start</button>
     <button id="navGroups">🖼 Gruppen</button>
@@ -231,7 +231,10 @@ dialog .row{justify-content:flex-end}
   <h2>Über das Projekt</h2>
   <p><img src="kemal_cavdar.jpg" alt="Dipl.-Ing. Kemal ÇAVDAR">Entwickelt von Dipl.-Ing. Kemal ÇAVDAR. Hoş geldin! 📷</p>
   <p>Es wird nichts überschrieben. Gelöscht wird nur beim Zusammenführen, und dort nur die zweite identische Kopie. Alles bleibt auf deinem Rechner.</p>
-  <p style="clear:both">Auch von Kemal: <a href="https://baglamaturkuler.kemal-a67.workers.dev/" target="_blank" rel="noopener">🎵 Bağlama</a> · <a href="https://namaz-tutor.kemal-a67.workers.dev/" target="_blank" rel="noopener">🕌 Namaz Tutor</a></p>
+  <p style="clear:both"><b>Weitere Apps</b></p>
+  <p>Bilder-Sortierer für Android: <a href="https://github.com/CavdarKemal/BilderSoriteren/releases/latest/download/Bilder-Sortierer.apk" target="_blank" rel="noopener">APK laden</a><br>
+🎵 Bağlama: <a href="https://baglamaturkuler.kemal-a67.workers.dev/" target="_blank" rel="noopener">im Browser öffnen</a> · <a href="https://baglama-apk.kemal-a67.workers.dev/Baglama.apk" target="_blank" rel="noopener">für Android laden</a><br>
+🕌 Namaz Tutor: <a href="https://namaz-tutor.kemal-a67.workers.dev/" target="_blank" rel="noopener">im Browser öffnen</a></p>
   <div class="row"><button data-close class="main">Schließen</button></div>
 </dialog>
 <dialog id="settings" class="page">
@@ -863,7 +866,7 @@ $("#wishSave").onclick=()=>{
   const text=$("#wishText").value.trim(); if(text.length<3){$("#wishText").focus();return}
   const old=wishes.find(w=>w.id===editing);
   if(old){ if(old.text!==text){old.text=text; old.delivered=0; old.number=0} saveWishes(); endEdit(); return }
-  const w={id:Date.now(),created:Date.now(),version:"Web 1.1",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
+  const w={id:Date.now(),created:Date.now(),version:"Web 1.2",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
 };
 addEventListener("online",flush); flush();
 

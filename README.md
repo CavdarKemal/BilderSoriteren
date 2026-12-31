@@ -58,6 +58,12 @@ zusätzlich ein GitHub-Issue an, wenn das Secret `GITHUB_TOKEN` gesetzt ist. Er 
     cd wunsch-worker && npx wrangler deploy
     npx wrangler kv key list --binding WUENSCHE --remote    # eingegangene Wünsche
 
+## Veröffentlichung
+
+- Web: https://cavdarkemal.github.io/BilderSoriteren/ (`.github/workflows/pages.yml`, bei jeder Änderung an `web/`).
+- APK: https://github.com/CavdarKemal/BilderSoriteren/releases/latest/download/Bilder-Sortierer.apk
+  Neue Version: `gh release create v<Version> <APK> <Kopie namens Bilder-Sortierer.apk>`.
+
 ## Web-Version
 
 `web/index.html` in Google Chrome oder Microsoft Edge am PC oder Mac öffnen (Doppelklick genügt, der Ordner `web`

@@ -31,6 +31,8 @@ public class InfoActivity extends AppCompatActivity {
             finish();
         });
         findViewById(R.id.close).setOnClickListener(v -> finish());
+        link(R.id.web, "https://cavdarkemal.github.io/BilderSoriteren/");
+        link(R.id.baglamaApk, "https://baglama-apk.kemal-a67.workers.dev/Baglama.apk");
         link(R.id.baglama, "https://baglamaturkuler.kemal-a67.workers.dev/");
         link(R.id.namaz, "https://namaz-tutor.kemal-a67.workers.dev/");
         ((TextView) findViewById(R.id.build)).setText("Bilder-Sortierer v" + Ui.version(this) + " · Android");

@@ -23,6 +23,7 @@
     </LinearLayout>
 
     <ScrollView
+        android:id="@+id/scroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
@@ -67,6 +68,14 @@
                 android:layout_weight="1"
                 android:text="@string/credit" />
         </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:baselineAligned="false">
+            <Button android:id="@+id/toHelp" style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="8dp" android:paddingHorizontal="8dp" android:text="📖 Bedienungs-\nAnleitung" />
+            <Button android:id="@+id/toApps" style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:paddingHorizontal="8dp" android:text="📲 Weitere Apps" />
+        </LinearLayout>
         <TextView style="@style/Abschnitt" android:text="Hoş geldin! 📷" />
         <TextView style="@style/Absatz" android:text="Die App liest aus den Dateinamen, wer auf einem Bild ist, zeigt dir die Gruppen und räumt sie in Ordner. Verschoben wird erst, wenn du es bestätigst." />
         <TextView style="@style/Abschnitt" android:text="Erst ansehen, dann verschieben" />
@@ -75,7 +84,7 @@
         <TextView style="@style/Absatz" android:text="Es wird nichts überschrieben. Gelöscht wird nur beim Zusammenführen, und dort nur die zweite identische Kopie. Jede Aktion lässt sich rückgängig machen, auch nach einem Neustart." />
         <TextView style="@style/Abschnitt" android:text="Alles bleibt auf dem Gerät" />
         <TextView style="@style/Absatz" android:text="Kein Bild und kein Dateiname verlässt dein Handy. Die Internet-Berechtigung nutzt die App nur, wenn du einen Wunsch sendest; dabei werden Text und Versionsnummer übertragen." />
-        <TextView style="@style/Abschnitt" android:text="Weitere Apps" />
+        <TextView android:id="@+id/apps" style="@style/Abschnitt" android:text="Weitere Apps" />
         <TextView style="@style/Absatz" android:text="Bilder-Sortierer im Browser, für PC und Mac (Chrome oder Edge)." />
         <Button android:id="@+id/web" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🖼 Im Browser öffnen" />
         <TextView style="@style/Absatz" android:text="Bağlama: Stücke üben, Noten erkennen und die Saz stimmen." />

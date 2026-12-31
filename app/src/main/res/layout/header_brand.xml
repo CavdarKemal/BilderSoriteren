@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="48dp"
     android:gravity="center_vertical">
@@ -17,7 +18,8 @@
         android:layout_marginStart="4dp"
         android:text="@string/app_name"
         android:textColor="#FFFFFF"
-        android:textSize="18sp"
+        android:textSize="18dp"
+        tools:ignore="SpUsage"
         android:textStyle="bold" />
 
     <TextView

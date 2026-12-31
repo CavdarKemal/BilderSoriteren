@@ -57,7 +57,7 @@ nav button:hover:not(:disabled),header>button:hover:not(:disabled){border-color:
 #cards button{text-align:left;padding:14px;border-radius:10px}
 #cards b{display:block;margin:6px 0 2px}
 #cards span{font-size:13px;color:var(--soft)}
-dialog.page{max-width:min(720px,94vw);width:720px;max-height:90vh;white-space:normal}
+dialog.page{max-width:min(720px,calc(94vw / var(--z,1)));width:720px;max-height:calc(90vh / var(--z,1));white-space:normal}
 dialog.page p{white-space:normal}
 dialog.page img{width:88px;height:88px;border-radius:50%;object-fit:cover;float:left;margin:0 14px 8px 0}
 #looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
@@ -70,6 +70,8 @@ button.look small{color:var(--soft)}
 .look-bild>span{display:block;margin:6px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:5px}
 .look-bild>span i{width:48px;height:5px;background:var(--mark)}
 .look-bild>span i+i{width:30px;height:10px;margin-top:6px;border-radius:3px}
+.two{justify-content:flex-start;flex-wrap:nowrap;margin-bottom:12px}
+.two button{flex:1;min-width:0}
 .wish{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:8px}
 .wish p{white-space:pre-wrap;margin:6px 0;overflow-wrap:anywhere}
 #wishText{width:100%;height:90px;resize:vertical}
@@ -128,13 +130,13 @@ main{overflow:auto;padding:16px;min-width:0}
 #msg span{flex:1;white-space:pre-line;max-height:30vh;overflow:auto}
 #msg button{background:none;color:inherit;border-color:currentColor}
 
-dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:22px;max-width:min(480px,92vw)}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:22px;max-width:min(480px,calc(92vw / var(--z,1)))}
 dialog::backdrop{background:#000a}
 dialog h2{margin:0 0 8px;font-size:19px}
 dialog p{white-space:pre-line;margin:0 0 14px}
 dialog input[type=text]{width:100%;margin-bottom:14px}
 dialog .row{justify-content:flex-end}
-#big{padding:0;border:0;border-radius:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#111;color:#eee}
+#big{padding:0;border:0;border-radius:0;width:calc(100vw / var(--z,1));height:calc(100dvh / var(--z,1));max-width:none;max-height:none;background:#111;color:#eee}
 #big[open]{display:flex;flex-direction:column}
 #big img{flex:1;min-height:0;object-fit:contain;width:100%}
 #big .row{padding:10px 14px;justify-content:center}
@@ -153,7 +155,7 @@ dialog .row{justify-content:flex-end}
 </head>
 <body>
 <header>
-  <h1>Bilder-Sortierer <small>Web 1.5</small></h1>
+  <h1>Bilder-Sortierer <small>Web 1.6</small></h1>
   <nav>
     <button id="navStart">Start</button>
     <button id="navGroups">🖼 Gruppen</button>
@@ -246,8 +248,9 @@ dialog .row{justify-content:flex-end}
 <dialog id="about" class="page">
   <h2>Über das Projekt</h2>
   <p><img src="kemal_cavdar.jpg" alt="Dipl.-Ing. Kemal ÇAVDAR">Entwickelt von Dipl.-Ing. Kemal ÇAVDAR. Hoş geldin! 📷</p>
+  <div class="row two" style="clear:both"><button id="toHelp">📖 Bedienungs-Anleitung</button><button id="toApps">📲 Weitere Apps</button></div>
   <p>Es wird nichts überschrieben. Gelöscht wird nur beim Zusammenführen, und dort nur die zweite identische Kopie. Alles bleibt auf deinem Rechner.</p>
-  <p style="clear:both"><b>Weitere Apps</b></p>
+  <p id="apps"><b>Weitere Apps</b></p>
   <p>Bilder-Sortierer für Android: <a href="https://github.com/CavdarKemal/BilderSoriteren/releases/latest/download/Bilder-Sortierer.apk" target="_blank" rel="noopener">APK laden</a><br>
 🎵 Bağlama: <a href="https://baglamaturkuler.kemal-a67.workers.dev/" target="_blank" rel="noopener">im Browser öffnen</a> · <a href="https://baglama-apk.kemal-a67.workers.dev/Baglama.apk" target="_blank" rel="noopener">für Android laden</a><br>
 🕌 Namaz Tutor: <a href="https://namaz-tutor.kemal-a67.workers.dev/" target="_blank" rel="noopener">im Browser öffnen</a> · <a href="https://namaz-apk.kemal-a67.workers.dev/NamazTutor.apk" target="_blank" rel="noopener">für Android laden</a></p>
@@ -946,7 +949,9 @@ function renderDups(){
 function go(v){ if(!root){$("#cardCompare").scrollIntoView();return} view=v; showWork(); render() }
 $("#navStart").onclick=()=>{$("#work").hidden=true;$("#selbar").hidden=true;$("#start").hidden=false};
 $("#navGroups").onclick=()=>go("groups"); $("#navDups").onclick=()=>go("dups");
-$("#navHelp").onclick=()=>$("#help").showModal(); $("#navAbout").onclick=()=>$("#about").showModal();
+$("#navHelp").onclick=()=>$("#help").showModal();
+$("#toHelp").onclick=()=>{$("#about").close();$("#help").showModal()};
+$("#toApps").onclick=()=>$("#apps").scrollIntoView({behavior:"smooth"}); $("#navAbout").onclick=()=>$("#about").showModal();
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
 
 /* ---------- Wünsche ---------- */
@@ -1007,7 +1012,7 @@ $("#wishSave").onclick=()=>{
   const text=$("#wishText").value.trim(); if(text.length<3){$("#wishText").focus();return}
   const old=wishes.find(w=>w.id===editing);
   if(old){ if(old.text!==text){old.text=text; old.delivered=0; old.number=0} saveWishes(); endEdit(); return }
-  const w={id:Date.now(),created:Date.now(),version:"Web 1.5",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
+  const w={id:Date.now(),created:Date.now(),version:"Web 1.6",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
 };
 addEventListener("online",flush); flush();
 
@@ -1018,7 +1023,7 @@ const look=()=>+localStorage.getItem("bs-look")||0;
 const size=()=>SIZES[+localStorage.getItem("bs-groesse")]?+localStorage.getItem("bs-groesse"):0;
 function applyLook(){
   const root=document.documentElement;
-  root.dataset.look=look(); root.style.zoom=SIZES[size()][1];
+  root.dataset.look=look(); root.style.zoom=SIZES[size()][1]; root.style.setProperty("--z",SIZES[size()][1]);
   $("#looks").replaceChildren(...LOOKS.map(([name,text],i)=>{
     const picture=el("span",{className:"look-bild"},el("i"),el("span",{},el("i"),el("i")));
     picture.dataset.look=i; picture.setAttribute("aria-hidden","true");

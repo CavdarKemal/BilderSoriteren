@@ -106,6 +106,11 @@ const WEB = __dirname;
   assert.ok((await names()).includes('klein.png'));
   console.log('Bildwerkzeuge ok');
 
+  // Über: Anleitung und Weitere Apps nebeneinander
+  await page.click('#navAbout'); const [h, w] = [await page.locator('#toHelp').boundingBox(), await page.locator('#toApps').boundingBox()];
+  assert.strictEqual(Math.round(h.y), Math.round(w.y)); await page.click('#toApps'); await page.click('#toHelp');
+  assert.ok(await page.isVisible('#help') && !await page.isVisible('#about')); await page.click('#help [data-close]');
+
   // Aussehen bleibt nach Neuladen
   await page.click('#navSettings'); await page.click('#looks >> text=Blau'); await page.click('#sizes >> text=Sehr groß'); await page.screenshot({ path: path.join(require('os').tmpdir(), 'blau.png') });
   await page.click('#settings [data-close]'); await page.reload(); await mockAgain();

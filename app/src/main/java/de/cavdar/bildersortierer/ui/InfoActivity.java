@@ -2,12 +2,13 @@ package de.cavdar.bildersortierer.ui;
 
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-
 
 import de.cavdar.bildersortierer.R;
 
@@ -29,6 +30,15 @@ public class InfoActivity extends Seite {
             finish();
         });
         findViewById(R.id.close).setOnClickListener(v -> finish());
+        findViewById(R.id.toHelp).setOnClickListener(v ->
+                startActivity(new Intent(this, InfoActivity.class).putExtra(HELP, true)));
+        findViewById(R.id.toApps).setOnClickListener(v -> {
+            View apps = findViewById(R.id.apps);
+            Rect r = new Rect(0, 0, apps.getWidth(), apps.getHeight());
+            ScrollView scroll = findViewById(R.id.scroll);
+            scroll.offsetDescendantRectToMyCoords(apps, r);
+            scroll.smoothScrollTo(0, r.top);
+        });
         link(R.id.namazApk, "https://namaz-apk.kemal-a67.workers.dev/NamazTutor.apk");
         link(R.id.web, "https://cavdarkemal.github.io/BilderSoriteren/");
         link(R.id.baglamaApk, "https://baglama-apk.kemal-a67.workers.dev/Baglama.apk");

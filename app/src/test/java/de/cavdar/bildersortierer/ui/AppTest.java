@@ -206,6 +206,9 @@ public class AppTest {
         Intent about = shadowOf(app).getNextStartedActivity();
         ActivityController<InfoActivity> info = Robolectric.buildActivity(InfoActivity.class, about).setup();
         assertEquals(View.VISIBLE, info.get().findViewById(R.id.aboutPage).getVisibility());
+        info.get().findViewById(R.id.toApps).performClick();
+        info.get().findViewById(R.id.toHelp).performClick();
+        assertTrue(shadowOf(app).getNextStartedActivity().getBooleanExtra(InfoActivity.HELP, false));
         a.findViewById(R.id.navHelp).performClick();
         Intent help = shadowOf(app).getNextStartedActivity();
         info = Robolectric.buildActivity(InfoActivity.class, help).setup();

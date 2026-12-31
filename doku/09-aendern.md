@@ -38,6 +38,7 @@ Vorab: [Grundregeln](01-ueberblick.md#grundregeln). Und fast jede Änderung brau
 
 ## Fallstricke
 
+- `render()` läuft bei jedem Tastendruck im Suchfeld: Listen und Gruppen dort **einmal** berechnen (`seen`, `whole`), nie je Gruppe neu. Version 1.17 brauchte sonst bei 5.000 Bildern über 40 Sekunden.
 - Android benutzt eine andere Regex-Bibliothek als der PC: Flags wie `(?U)` gibt es dort nicht, der Unit-Test merkt das nicht.
 - `Arrays.equals` mit Bereich gibt es erst ab Android 13, minSdk ist 30.
 - Im Web skaliert die Schriftgröße per CSS `zoom`; Breiten in `vw` müssen durch `var(--z)` geteilt werden.
@@ -49,8 +50,6 @@ Vorab: [Grundregeln](01-ueberblick.md#grundregeln). Und fast jede Änderung brau
 
 Beim Schreiben dieser Doku aus dem Code abgelesen, **nicht nachgemessen oder nachgestellt**:
 
-1. **App, Tempo bei vielen Bildern:** `render()` läuft bei jedem Tastendruck im Suchfeld, ruft `visible()` mehrfach auf und in `groupItem` für jede Gruppe `allGroups()`. Bei einigen tausend Bildern und vielen Gruppen dürfte das Tippen stocken. Abhilfe: `visible()` und `allGroups()` einmal je `render()` berechnen.
-2. **Web, Auswahl und Zeitraumfilter:** Wählt man zum ersten Mal einen Zeitraum, ist das Datum noch nicht gelesen. `render()` hält die Bilder solange für ausgeblendet und hebt die Auswahl auf.
-3. **WhatsApp-Dateien:** Aus „WhatsApp“ werden durch die CamelCase-Trennung die Wörter „Whats“ und „App“. Ohne erkannten Vornamen kann so eine Gruppe „Whats App“ entstehen.
-4. **Web:** Handzuordnungen überleben das Neueinlesen nicht.
-5. **Duplikate-Ansicht:** hat weder Suche noch Filter.
+1. **WhatsApp-Dateien:** Aus „WhatsApp“ werden durch die CamelCase-Trennung die Wörter „Whats“ und „App“. Ohne erkannten Vornamen kann so eine Gruppe „Whats App“ entstehen.
+2. **Web:** Handzuordnungen überleben das Neueinlesen nicht.
+3. **Duplikate-Ansicht:** hat weder Suche noch Filter.

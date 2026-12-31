@@ -139,7 +139,11 @@ const WEB = __dirname;
   assert.match(await page.textContent('#ask p'), /Nur die gefundenen/); await ok(); await page.waitForFunction(() => /verschoben\./.test(document.querySelector('#msg').textContent)); await idle();
   const left = await page.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('such'), out = []; for await (const [n] of d.entries()) out.push(n); return out.sort().join(); });
   assert.strictEqual(left, 'Anna,anna_1.png,berta_1.jpg,berta_2.jpg');
-  await page.click('#showAll'); await page.click('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle(); console.log('Suchen ok');
+  // Zeitraum zum ersten Mal gewählt: das Datum wird erst gelesen, die Auswahl bleibt
+  await page.click('#showAll'); await page.evaluate(() => { entries.forEach(e => delete e.mod); entries.find(e => !e.trashed).sel = true; render(); });
+  await page.selectOption('#period', '1'); await page.waitForFunction(() => entries.every(e => e.mod !== undefined));
+  assert.strictEqual(await page.evaluate(() => live().filter(e => e.sel).length), 1); await page.selectOption('#period', '0'); await page.click('#unsel');
+  await page.click('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle(); console.log('Suchen ok');
 
   // Aussehen bleibt nach Neuladen
   await page.click('#navSettings'); await page.click('#looks >> text=Blau'); await page.click('#sizes >> text=Sehr groß'); await page.screenshot({ path: path.join(require('os').tmpdir(), 'blau.png') });

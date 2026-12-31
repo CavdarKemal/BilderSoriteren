@@ -196,7 +196,7 @@ dialog .row{justify-content:flex-end}
 <body>
 <svg id="welt" preserveAspectRatio="xMidYMax slice" viewBox="0 0 400 800" aria-hidden="true"></svg>
 <header>
-  <h1>Bilder-Sortierer <small>Web 1.10</small></h1>
+  <h1>Bilder-Sortierer <small>Web 1.11</small></h1>
   <nav>
     <button id="navStart">Start</button>
     <button id="navGroups">🖼 Gruppen</button>
@@ -492,7 +492,7 @@ const where=e=>(compared?(e.second?root2.name:root.name)+"/":"")+(e.path||"Haupt
 function render(){
   document.querySelectorAll("#views button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===view));
   if(needStats()) readStats();
-  for(const e of live()) if(e.sel&&!matches(e)) e.sel=false;          // was ausgeblendet ist, ist auch nicht ausgewählt
+  for(const e of live()) if(e.sel&&!(find.period&&e.mod===undefined)&&!matches(e)) e.sel=false;          // was ausgeblendet ist, ist auch nicht ausgewählt
   const whole=groupMap(), shownList=visible(), m=groupMap(shownList), names=groupOrder(m);
   if(cur!=="*"&&!whole.has(cur)) cur="*";
   $("#finder").hidden=view!=="groups"; $("#found").hidden=!narrowed();
@@ -1117,7 +1117,7 @@ $("#wishSave").onclick=()=>{
   const text=$("#wishText").value.trim(); if(text.length<3){$("#wishText").focus();return}
   const old=wishes.find(w=>w.id===editing);
   if(old){ if(old.text!==text){old.text=text; old.delivered=0; old.number=0} saveWishes(); endEdit(); return }
-  const w={id:Date.now(),created:Date.now(),version:"Web 1.10",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
+  const w={id:Date.now(),created:Date.now(),version:"Web 1.11",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
 };
 addEventListener("online",flush); flush();
 

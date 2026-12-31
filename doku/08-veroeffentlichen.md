@@ -13,7 +13,7 @@
 node web/test.js
 git commit …            # ohne Hinweise auf KI-Werkzeuge in der Nachricht
 git push origin main
-V=1.17
+V=1.18
 cp app/build/outputs/apk/release/Bilder-Sortierer-$V.apk /tmp/Bilder-Sortierer.apk
 gh release create v$V app/build/outputs/apk/release/Bilder-Sortierer-$V.apk /tmp/Bilder-Sortierer.apk \
   --title "Bilder-Sortierer $V" --notes "…"

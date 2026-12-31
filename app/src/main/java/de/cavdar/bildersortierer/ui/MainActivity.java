@@ -52,6 +52,7 @@ import de.cavdar.bildersortierer.core.Zusammenfuehren;
 import java.io.File;
 import java.text.Collator;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -330,8 +331,10 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         // was Suche oder Filter ausblenden, ist auch nicht mehr ausgewählt
         long now = System.currentTimeMillis();
         for (Bild e : store.live()) if (e.selected && !store.view.matches(e, now)) e.selected = false;
-        Map<String, List<Bild>> groups = groups();
-        if (store.current != null && !store.current.equals("*") && !allGroups().containsKey(store.current)) {
+        seen = visible();
+        whole = allGroups();
+        Map<String, List<Bild>> groups = grouped(seen);
+        if (store.current != null && !store.current.equals("*") && !whole.containsKey(store.current)) {
             store.current = null;
         }
         renderFinder();
@@ -353,7 +356,7 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         text(R.id.selcount, selected + " ausgewählt");
         boolean movable = false;
         int found = 0;
-        for (Bild e : visible()) {
+        for (Bild e : seen) {
             if (!e.group.isEmpty() && !Ordner.isDone(e)) {
                 movable = true;
                 found++;
@@ -386,7 +389,7 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         if (!search.getText().toString().equals(store.view.query)) search.setText(store.view.query);
         int n = store.view.filters();
         text(R.id.filter, n == 0 ? "Filter" : "Filter (" + n + ")");
-        text(R.id.foundText, visible().size() + " von " + store.live().size() + " Bildern");
+        text(R.id.foundText, seen.size() + " von " + store.live().size() + " Bildern");
     }
 
     private Spinner choice(LinearLayout box, String label, String[] values, int chosen) {
@@ -515,6 +518,10 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         bar.addView(b);
     }
 
+    /** Stand des laufenden render(): einmal berechnet, sonst stockt das Suchen bei vielen Bildern */
+    private List<Bild> seen = new ArrayList<>();
+    private Map<String, List<Bild>> whole;
+
     /** Die Bilder, die Suche und Filter übrig lassen. */
     private List<Bild> visible() {
         return store.view.apply(store.live(), System.currentTimeMillis());
@@ -532,11 +539,14 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
 
     private Map<String, List<Bild>> grouped(List<Bild> files) {
         Collator de = Collator.getInstance(Locale.GERMAN);
+        Map<String, List<Bild>> found = new HashMap<>();
+        for (Bild e : files) found.computeIfAbsent(e.group, k -> new ArrayList<>()).add(e);
+        // erst jetzt sortieren: so wird je Gruppe verglichen, nicht je Bild
         Map<String, List<Bild>> out = new TreeMap<>((a, b) -> {
             int c = de.compare(a, b);
             return c != 0 ? c : a.compareTo(b);
         });
-        for (Bild e : files) out.computeIfAbsent(e.group, k -> new ArrayList<>()).add(e);
+        out.putAll(found);
         return out;
     }
 
@@ -546,8 +556,8 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         item.key = key;
         item.title = title;
         item.done = !key.isEmpty() && !key.equals("*");
-        List<Bild> whole = item.done ? allGroups().get(key) : files;
-        for (Bild e : whole) item.done &= Ordner.isDone(e);
+        List<Bild> all = item.done ? whole.get(key) : files;
+        for (Bild e : all) item.done &= Ordner.isDone(e);
         item.info = (item.done ? "✓ " : "") + files.size();
         return item;
     }
@@ -570,7 +580,7 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
     }
 
     private void renderGroups(Map<String, List<Bild>> groups) {
-        List<Bild> all = visible();
+        List<Bild> all = seen;
         show(R.id.title, false);
         if (all.isEmpty() && store.view.narrowed() && !store.live().isEmpty()) {
             header("Nichts gefunden. „Alles zeigen“ hebt Suche und Filter auf.");
@@ -593,7 +603,7 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
     private void renderImages(Map<String, List<Bild>> groups, ViewGroup actions) {
         String current = store.current;
         boolean all = current.equals("*");
-        List<Bild> found = all ? visible() : groups.get(current);
+        List<Bild> found = all ? seen : groups.get(current);
         List<Bild> files = found == null ? new ArrayList<>() : new ArrayList<>(found);
         files.sort(store.view.images());
         show(R.id.title, true);

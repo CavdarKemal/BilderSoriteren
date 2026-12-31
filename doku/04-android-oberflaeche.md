@@ -56,6 +56,7 @@ Wo man gerade ist, steht im `Store`:
 **Zwei Gruppenlisten auseinanderhalten:**
 
 - `groups()` – nur die sichtbaren Bilder. Für Anzeigen und **Verschieben**.
+- `seen` und `whole` – dasselbe, einmal je `render()` berechnet.
 - `allGroups()` – alle Bilder. Für Umbenennen, Zusammenlegen, Auflösen, Zuordnen und den Haken „fertig“.
 
 ## Gespeicherte Daten

@@ -14,6 +14,13 @@ public final class Sicht {
     public static final String[] TYPES = {"Alle Dateiarten", "JPG", "PNG", "GIF", "WEBP", "HEIC", "Andere"};
     public static final String[] PERIODS = {"Jeder Zeitraum", "Heute", "Dieser Monat", "Dieses Jahr"};
 
+    /** Vergleichsschlüssel merken: sie werden bei jedem Tastendruck wieder gebraucht */
+    private final java.util.Map<String, String> folded = new java.util.HashMap<>();
+
+    private String fold(String s) {
+        return folded.computeIfAbsent(s, Namen::fold);
+    }
+
     public String query = "";
     public int order;
     public int type;
@@ -38,9 +45,9 @@ public final class Sicht {
     }
 
     public boolean matches(Bild e, long now) {
-        String q = Namen.fold(query);
-        if (!q.isEmpty() && !Namen.fold(e.name()).contains(q) && !Namen.fold(e.group).contains(q)
-                && !Namen.fold(e.path).contains(q)) return false;
+        String q = query.isEmpty() ? "" : fold(query);
+        if (!q.isEmpty() && !fold(e.name()).contains(q) && !fold(e.group).contains(q)
+                && !fold(e.path).contains(q)) return false;
         if (type != 0 && type(e.name()) != type) return false;
         if (unassigned && !e.group.isEmpty()) return false;
         return period == 0 || e.modified >= since(period, now);

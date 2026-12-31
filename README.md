@@ -4,9 +4,11 @@ Native Android-App (Java, Material 3), die Bilder anhand der Namen im Dateinamen
 verschiebt, Duplikate findet (exakt gleich oder ab einer einstellbaren Ähnlichkeit, in einem Ordner oder im
 Vergleich zweier Ordner), zwei Ordner zusammenführt und jede Verschiebung rückgängig machen kann. In der
 Bildansicht: drehen, ausschneiden, verkleinern (immer als Kopie), verschieben, nach „_Papierkorb“ löschen. Auch auf
-USB-Sticks, mit vier Designs (Klassisch, Dunkel, Blau, Kontrast) und einer Wunschliste mit „Senden“ per Tipp.
+USB-Sticks, mit sieben Designs (Klassisch, Dunkel, Blau, Kontrast, Kapadokien, Bosporus, Yayla) und einer Wunschliste mit „Senden“ per Tipp.
 Die Internet-Berechtigung dient nur diesem Versand: übertragen werden Text und Version eines Wunsches, keine
 Bilder und keine Dateinamen. Vorlage: `Bilder-Sortierer.html`, Auftrag: `Prompt-Android-App.txt`.
+
+Ausführlich für Entwickler: [doku/](doku/README.md).
 
 ## Bauen
 

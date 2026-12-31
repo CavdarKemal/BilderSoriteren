@@ -69,5 +69,12 @@ def apkNachDownloads = tasks.register('apkNachDownloads', Copy) {
     onlyIf { downloads.isDirectory() }
     from(layout.buildDirectory.dir('outputs/apk/release')) { include '*.apk' }
     into downloads
+    // erst kopieren, dann ältere Fassungen dieser App dort entfernen; andere Dateien bleiben
+    doLast {
+        def neu = source.files*.name
+        if (!neu) return
+        downloads.listFiles()?.findAll { it.name ==~ /Bilder-Sortierer-\d+(\.\d+)*\.apk/ && !(it.name in neu) }
+                ?.each { it.delete() }
+    }
 }
 tasks.configureEach { if (name == 'assembleRelease') finalizedBy apkNachDownloads }

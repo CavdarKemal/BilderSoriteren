@@ -47,12 +47,17 @@ export default {
     const wish = { text, version, platform, received: new Date().toISOString(), number: null };
     await env.WUENSCHE.put(key, JSON.stringify(wish));
 
-    if (env.GITHUB_TOKEN) {
+    // beim Einfügen ins Terminal geraten leicht unsichtbare Zeichen mit ins Secret
+    const token = (env.GITHUB_TOKEN || '').replace(/[^A-Za-z0-9_]/g, '');
+    if (env.GITHUB_TOKEN !== undefined && !token.startsWith('github_pat_')) {
+      console.error(`Token sieht falsch aus: Länge ${env.GITHUB_TOKEN.length}, davon brauchbar ${token.length}`);
+    }
+    if (token) {
       const first = text.split('\n')[0];
       const res = await fetch(`https://api.github.com/repos/${REPO}/issues`, {
         method: 'POST',
         headers: {
-          Authorization: 'Bearer ' + env.GITHUB_TOKEN,
+          Authorization: 'Bearer ' + token,
           Accept: 'application/vnd.github+json',
           'User-Agent': 'bildersortierer-wunsch',
         },
@@ -65,7 +70,9 @@ export default {
         wish.number = (await res.json()).number;
         await env.WUENSCHE.put(key, JSON.stringify(wish));
       } else {
-        console.error('GitHub ' + res.status);  // gespeichert ist der Wunsch trotzdem
+        // gespeichert ist der Wunsch trotzdem; vom Token nur die Form protokollieren, nie den Wert
+        console.error(`GitHub ${res.status} ${(await res.text()).slice(0, 200)} | Token: Länge ${token.length}, ` +
+          `entfernt ${env.GITHUB_TOKEN.length - token.length}, Form ${token.startsWith('github_pat_') ? 'ok' : 'falsch'}`);
       }
     }
     return json({ ok: true, number: wish.number });

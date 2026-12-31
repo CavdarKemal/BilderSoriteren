@@ -83,6 +83,7 @@
         <Button android:id="@+id/baglamaApk" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🎵 Für Android laden" />
         <TextView style="@style/Absatz" android:text="Namaz Tutor: erklärt das Gebet Schritt für Schritt, auf Türkisch oder Deutsch." />
         <Button android:id="@+id/namaz" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🕌 Im Browser öffnen" />
+        <Button android:id="@+id/namazApk" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🕌 Für Android laden" />
         <TextView style="@style/Abschnitt" android:text="Technik" />
         <TextView style="@style/Absatz" android:text="Native Android-App in Java mit Material 3. Die Vorschaubilder lädt Glide. Entwickelt von Dipl.-Ing. Kemal ÇAVDAR." />
         <TextView style="@style/Absatz" android:layout_marginTop="18dp" android:textStyle="italic" android:text="Iyi eğlenceler — viel Freude beim Sortieren!&#10;— Dipl.-Ing. Kemal ÇAVDAR" />

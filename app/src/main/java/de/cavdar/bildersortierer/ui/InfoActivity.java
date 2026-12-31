@@ -31,6 +31,7 @@ public class InfoActivity extends AppCompatActivity {
             finish();
         });
         findViewById(R.id.close).setOnClickListener(v -> finish());
+        link(R.id.namazApk, "https://namaz-apk.kemal-a67.workers.dev/NamazTutor.apk");
         link(R.id.web, "https://cavdarkemal.github.io/BilderSoriteren/");
         link(R.id.baglamaApk, "https://baglama-apk.kemal-a67.workers.dev/Baglama.apk");
         link(R.id.baglama, "https://baglamaturkuler.kemal-a67.workers.dev/");

@@ -266,10 +266,28 @@ public class AppTest {
         assertEquals(4, store.entries.size());
         store.message = null;
 
+        // Einsortieren: Vorschau, Bestätigung, Gruppe des Ordners
+        File muse = new File(Environment.getExternalStorageDirectory(), "Muse");
+        File braut = new File(muse, "brautfotos");
+        Testbilder.write(new File(braut, "anna"), "freundin-1-anna.png", 11);
+        store.planSort(braut);
+        runJob(store);
+        shadowOf(Looper.getMainLooper()).idle();
+        ((androidx.appcompat.app.AlertDialog) ShadowDialog.getLatestDialog())
+                .getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        runJob(store);
+        File sorted = new File(muse, "anna/freundin-1-anna.png");
+        assertTrue(sorted.isFile());
+        assertEquals("Anna", a.getSharedPreferences("hand", 0).getString(sorted.getPath(), null));
+        if (store.busy) runJob(store); // die Liste wird neu gelesen
+        assertEquals(4, store.entries.size());
+        store.message = null;
+
         // Menü, Startkarten, Über und Anleitung
         a.findViewById(R.id.navStart).performClick();
         laidOut(a);
-        assertEquals(6, ((ViewGroup) a.findViewById(R.id.cards)).getChildCount());
+        assertEquals(6, ((ViewGroup) a.findViewById(R.id.cards)).getChildCount()); // Reihen zu je zwei Karten
         a.findViewById(R.id.about).performClick();
         Intent about = shadowOf(app).getNextStartedActivity();
         ActivityController<InfoActivity> info = Robolectric.buildActivity(InfoActivity.class, about).setup();

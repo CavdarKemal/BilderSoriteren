@@ -469,4 +469,46 @@ public class DateienTest {
         assertEquals("↓ neueste", view.direction());
     }
 
+    @Test
+    public void unterordnerEinsortieren() throws IOException {
+        File muse = tmp.newFolder("muse");
+        File source = new File(muse, "brautfotos");
+        File anna = new File(source, "anna");
+        File berta = new File(source, "berta");
+        assertTrue(new File(anna, "tief").mkdirs());
+        assertTrue(berta.mkdirs());
+        assertTrue(new File(muse, "Anna").mkdir());
+        Testbilder.write(anna, "a.png", 1);
+        Testbilder.write(new File(anna, "tief"), "t.png", 2);
+        Testbilder.write(berta, "b.png", 3);
+        Testbilder.write(source, "bleibt.png", 4);
+        Testbilder.write(new File(muse, "Anna"), "a.png", 1); // gleiche Datei: umbenennen, nicht löschen
+
+        List<de.cavdar.bildersortierer.core.Einsortieren.Ziel> plan =
+                de.cavdar.bildersortierer.core.Einsortieren.plan(source, () -> false);
+        assertEquals(2, plan.size());
+        assertFalse(plan.get(0).fresh);
+        assertTrue(plan.get(1).fresh);
+        assertEquals("Berta", plan.get(1).group());
+        List<Verschieben.Auftrag> jobs = new ArrayList<>(plan.get(0).jobs());
+        jobs.addAll(plan.get(1).jobs());
+        Journal journal = new Journal(log);
+        Verschieben.Ergebnis r = Verschieben.run(journal, muse, jobs, Dateien.RENAME, () -> false, i -> {});
+
+        assertTrue(r.errors.toString(), r.errors.isEmpty());
+        assertTrue(r.removed.isEmpty());
+        assertEquals(1, r.renamed);
+        assertTrue(new File(muse, "Anna/a.png").isFile());
+        assertTrue(new File(muse, "Anna/a (2).png").isFile());
+        assertTrue(new File(muse, "Anna/tief/t.png").isFile());
+        assertTrue(new File(muse, "berta/b.png").isFile());
+        assertTrue(new File(source, "bleibt.png").isFile());
+
+        undo(journal);
+        assertTrue(new File(anna, "a.png").isFile());
+        assertTrue(new File(anna, "tief/t.png").isFile());
+        assertTrue(new File(berta, "b.png").isFile());
+        assertFalse(new File(muse, "berta").exists());
+    }
+
 }

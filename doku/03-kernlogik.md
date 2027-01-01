@@ -121,6 +121,10 @@ Behalten wird vorgeschlagen, was die kleinste Punktzahl hat: nicht im Gruppenord
 
 `suggest` schlägt nur vor. Jedes Bild ohne Zuordnung wird mit allen zugeordneten verglichen; ab der gewählten Schwelle (90, 85, 75 %) gewinnt die Gruppe des ähnlichsten. Der Rest wird untereinander zu „Ähnlich 1“, „Ähnlich 2“ … gruppiert. Zugeordnet wird erst nach Bestätigung, verschoben wird nichts. **Es ist keine Gesichtserkennung.**
 
+## Unterordner einsortieren: `Einsortieren`
+
+`plan(quelle)` liefert je Unterordner mit Bildern ein Ziel **neben** der Quelle (`brautfotos/anna` → `anna`), vorhandene Ordner auch bei anderer Schreibweise. Verschoben wird mit `Auftrag.into`: fehlende Ordner entstehen, gleiche Namen werden umbenannt, **nichts wird gelöscht**, auch keine identische Datei. Die Bilder werden der Gruppe ihres Ordners zugeordnet. Bilder direkt in der Quelle bleiben.
+
 ## Suchen, Filtern, Sortieren: `Sicht`
 
 | Feld | Werte |

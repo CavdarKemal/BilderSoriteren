@@ -176,6 +176,21 @@ const WEB = __dirname;
   await page.click('#refresh'); await page.waitForFunction(() => !busy && entries.length === 6);
   assert.strictEqual(await page.evaluate(() => live().filter(e => e.group === 'Ähnlich 1').length), 2); console.log('Aussehen und Neu einlesen ok');
 
+  // Einsortieren: Unterordner eine Ebene höher, gleiche Namen umbenennen, Rückgängig
+  await page.evaluate(async () => { const top = await navigator.storage.getDirectory(), muse = await top.getDirectoryHandle('muse', { create: true });
+    const put = async (p, text) => { const parts = p.split('/'); let d = muse; for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x, { create: true });
+      const w = await (await d.getFileHandle(parts.at(-1), { create: true })).createWritable(); await w.write(text); await w.close(); };
+    await put('brautfotos/anna/a.png', 'eins'); await put('brautfotos/berta/b.png', 'zwei'); await put('brautfotos/bleibt.png', 'x'); await put('Anna/a.png', 'eins');
+    pickQueue.push('muse'); });
+  const muse = async () => (await tree()).filter(x => x.startsWith('muse/'));
+  const museBefore = await muse();
+  await page.click('#navStart'); await page.click('#cardSort'); await page.waitForSelector('#sortin[open]');
+  assert.strictEqual(await page.$$eval('#sortlist label', l => l.map(x => x.textContent.trim()).join('|')), 'anna → Anna (vorhanden): 1 Bild|berta → berta (neu): 1 Bild');
+  await page.click('#sortgo'); await page.waitForFunction(() => /einsortiert/.test(document.querySelector('#msg').textContent)); await idle();
+  assert.deepStrictEqual(await muse(), ['muse/Anna/a (2).png=eins', 'muse/Anna/a.png=eins', 'muse/berta/b.png=zwei', 'muse/brautfotos/bleibt.png=x']);
+  await page.click('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
+  assert.deepStrictEqual(await muse(), museBefore); console.log('Einsortieren ok');
+
   // Aussehen bleibt nach Neuladen
   await page.click('#navSettings'); await page.click('#looks >> text=Blau'); await page.click('#sizes >> text=Sehr groß'); await page.screenshot({ path: path.join(require('os').tmpdir(), 'blau.png') });
   await page.click('#settings [data-close]'); await page.reload(); await mockAgain();

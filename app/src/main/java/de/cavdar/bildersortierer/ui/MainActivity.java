@@ -45,6 +45,7 @@ import com.google.android.material.slider.Slider;
 
 import com.bumptech.glide.Glide;
 import de.cavdar.bildersortierer.R;
+import de.cavdar.bildersortierer.core.Einsortieren;
 import de.cavdar.bildersortierer.core.Sicht;
 import de.cavdar.bildersortierer.core.Bild;
 import de.cavdar.bildersortierer.core.Duplikate;
@@ -101,6 +102,12 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
                     store.planMerge(store.mergeOne, new File(result.getData().getStringExtra(FolderActivity.PATH)));
                 }
             });
+    private final ActivityResultLauncher<Intent> sortPicker = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    store.planSort(new File(result.getData().getStringExtra(FolderActivity.PATH)));
+                }
+            });
     private final ActivityResultLauncher<Intent> movePicker = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK && result.getData() != null) {
@@ -115,6 +122,7 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
             });
     private AlertDialog mergeDialog;
     private AlertDialog proposalDialog;
+    private AlertDialog sortDialog;
     private final ActivityResultLauncher<String> notifications =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {});
 
@@ -310,6 +318,10 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
             mergeDialog.setOnDismissListener(null);
             mergeDialog.dismiss();
         }
+        if (sortDialog != null) {
+            sortDialog.setOnDismissListener(null);
+            sortDialog.dismiss();
+        }
         if (proposalDialog != null) {
             proposalDialog.setOnDismissListener(null);
             proposalDialog.dismiss();
@@ -383,6 +395,7 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         enable(R.id.navUndo, allowed && !store.busy && store.lastBatch() != null);
         showMessage();
         showMergePlan();
+        showSortPlan();
         showProposals();
 
         if (home) {
@@ -556,6 +569,9 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         }));
         list.add(card("🔀", "Zusammenführen", "Zwei Ordner in einen neuen Ordner „Merged“.", !store.busy,
                 this::pickMergeFirst));
+        list.add(card("📂", "Einsortieren", "Unterordner eine Ebene höher: „brautfotos/anna“ nach „anna“ daneben.",
+                !store.busy, () -> sortPicker.launch(folderIntent(store.root,
+                        "Ordner mit den Unterordnern wählen"))));
         list.add(card("🔄", "Neu einlesen", "Den Ordner noch einmal lesen.", ready && !store.busy, () -> {
             navigate(false, false);
             store.scan();
@@ -970,6 +986,43 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
 
     private void pickMergeSecond() {
         secondMergePicker.launch(folderIntent(store.mergeOne.getParentFile(), "Als ZWEITEN Ordner wählen"));
+    }
+
+    /** Vorschau: je Unterordner ein Haken; erst „Verschieben“ bewegt etwas. */
+    private void showSortPlan() {
+        List<Einsortieren.Ziel> plan = store.sorting;
+        if (plan == null || store.busy || (sortDialog != null && sortDialog.isShowing())) return;
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        list.setPadding(pad, 0, pad, 0);
+        TextView intro = new TextView(this);
+        intro.setText("Nach „" + shortPath(plan.get(0).dir.getParentFile()) + "“. Gleiche Dateinamen werden "
+                + "umbenannt, nichts wird überschrieben oder gelöscht.");
+        list.addView(intro);
+        List<CheckBox> boxes = new ArrayList<>();
+        for (Einsortieren.Ziel ziel : plan) {
+            CheckBox box = new CheckBox(this);
+            int n = ziel.files.size();
+            box.setText(ziel.name + " → " + ziel.dir.getName() + (ziel.fresh ? " (neu)" : " (vorhanden)")
+                    + ": " + n + (n == 1 ? " Bild" : " Bilder"));
+            box.setChecked(true);
+            boxes.add(box);
+            list.addView(box);
+        }
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(list);
+        sortDialog = new MaterialAlertDialogBuilder(this)
+                .setTitle("Unterordner einsortieren?")
+                .setView(scroll)
+                .setNegativeButton("Abbrechen", null)
+                .setPositiveButton("Verschieben", (d, w) -> {
+                    List<Einsortieren.Ziel> chosen = new ArrayList<>();
+                    for (int i = 0; i < boxes.size(); i++) if (boxes.get(i).isChecked()) chosen.add(plan.get(i));
+                    store.runSort(chosen);
+                })
+                .setOnDismissListener(d -> store.sorting = null)
+                .show();
     }
 
     private void showMergePlan() {

@@ -12,6 +12,7 @@ import de.cavdar.bildersortierer.core.Sicht;
 import de.cavdar.bildersortierer.core.Bild;
 import de.cavdar.bildersortierer.core.Dateien;
 import de.cavdar.bildersortierer.core.Duplikate;
+import de.cavdar.bildersortierer.core.Einsortieren;
 import de.cavdar.bildersortierer.core.Gruppieren;
 import de.cavdar.bildersortierer.core.Journal;
 import de.cavdar.bildersortierer.core.Namen;
@@ -69,6 +70,9 @@ public final class Store {
     public File mergeOne;
     public Zusammenfuehren.Plan merge;
     public boolean scanned;
+    /** Einsortieren: die Quelle und die Vorschau, die auf Bestätigung wartet */
+    File sortSource;
+    public List<Einsortieren.Ziel> sorting;
 
     /** Ansicht: Reiter Duplikate; geöffnete Gruppe (null = Liste, "*" = alle, "" = ohne Zuordnung). */
     public boolean showDups;
@@ -399,6 +403,64 @@ public final class Store {
                     entries = new ArrayList<>();
                     scanned = false;
                     message += "\n„" + root.getName() + "“ ist jetzt der gewählte Ordner.";
+                }
+            };
+        });
+    }
+
+    public void planSort(File source) {
+        if (busy || journal == null) return;
+        sorting = null;
+        if (Speicher.all(app).containsKey(source)) {
+            message = "Ein ganzer Speicher lässt sich nicht einsortieren. Wähle bitte einen Ordner darauf.";
+            changed();
+            return;
+        }
+        start(() -> {
+            progress(0, 0, "Unterordner werden gelesen");
+            List<Einsortieren.Ziel> found = Einsortieren.plan(source, stop::get);
+            return () -> {
+                sortSource = source;
+                sorting = found;
+                if (found == null) message = "Abgebrochen.";
+                else if (found.isEmpty()) {
+                    sorting = null;
+                    message = "In „" + source.getName() + "“ gibt es keine Unterordner mit Bildern.";
+                }
+            };
+        });
+    }
+
+    public void runSort(List<Einsortieren.Ziel> chosen) {
+        if (busy || journal == null || chosen.isEmpty()) return;
+        sorting = null;
+        List<Verschieben.Auftrag> jobs = new ArrayList<>();
+        java.util.Map<File, String> groups = new java.util.HashMap<>();
+        for (Einsortieren.Ziel ziel : chosen) {
+            jobs.addAll(ziel.jobs());
+            for (Bild e : ziel.files) groups.put(e.file, ziel.group());
+        }
+        File base = sortSource.getParentFile();
+        start(() -> {
+            Verschieben.Ergebnis r = Verschieben.run(journal, base, jobs, Dateien.RENAME, stop::get,
+                    i -> progress(i, jobs.size(), "Einsortieren: " + i + " von " + jobs.size()));
+            mediaScan(r);
+            return () -> {
+                // die Bilder gehören zur Gruppe ihres Ordners; eine Zuordnung von Hand geht vor
+                SharedPreferences.Editor edit = byHand.edit();
+                for (Verschieben.Schritt s : r.moved) {
+                    String group = byHand.getString(s.from.getPath(), groups.get(s.from));
+                    edit.remove(s.from.getPath()).putString(s.to.getPath(), group);
+                }
+                edit.apply();
+                report(r, "einsortiert", "Nicht verschoben");
+                if (r.renamed > 0) message += "\nDavon umbenannt: " + r.renamed;
+                // die Liste neu lesen, sobald die App sichtbar ist
+                if (!r.moved.isEmpty()) {
+                    current = null;
+                    dups = null;
+                    entries = new ArrayList<>();
+                    scanned = false;
                 }
             };
         });

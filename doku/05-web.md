@@ -46,6 +46,7 @@ Browserdaten löschen entfernt auch das Protokoll.
 
 | Thema | App | Web |
 |---|---|---|
+| Einsortieren | Ordner mit den Unterordnern wählen | übergeordneten Ordner wählen, dann die Quelle (der Browser darf nicht nach oben) |
 | Zuordnung von Hand | bleibt gespeichert | bleibt beim Neueinlesen, **geht beim Neuladen der Seite verloren** |
 | „Unterordner einbeziehen“, Wortzahl | gespeichert | nach Neuladen zurückgesetzt |
 | Dateiarten | ohne SVG und TIFF | auch `svg`, `tif`, `tiff` |

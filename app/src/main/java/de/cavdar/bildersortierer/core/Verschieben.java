@@ -21,10 +21,19 @@ public final class Verschieben {
         final File root;
         /** beim Zusammenführen: Unterordner unter {@link #root}, sonst null */
         String into;
+        /** nur mit {@link #into}: auch gleiche Dateien behalten und umbenennen statt löschen */
+        boolean keep;
 
         static Auftrag merge(Bild bild, File target, String path) {
             Auftrag a = new Auftrag(bild, "", target);
             a.into = path;
+            return a;
+        }
+
+        /** in einen Unterordner von {@code base}, der bei Bedarf angelegt wird; nichts wird gelöscht */
+        static Auftrag into(Bild bild, File base, String path) {
+            Auftrag a = merge(bild, base, path);
+            a.keep = true;
             return a;
         }
 
@@ -84,7 +93,7 @@ public final class Verschieben {
                 File dir = job.into != null ? Zusammenfuehren.resolve(base, job.into) : dirs.get(key);
                 if (job.into != null) {
                     // erst im Ausführen prüfen, das Ziel kann sich seit der Vorschau geändert haben
-                    File same = Zusammenfuehren.findSame(dir, from);
+                    File same = job.keep ? null : Zusammenfuehren.findSame(dir, from);
                     if (same != null) {
                         remove(journal, batch, job.bild, same, result);
                         continue;

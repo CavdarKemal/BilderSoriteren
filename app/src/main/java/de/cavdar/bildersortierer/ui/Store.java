@@ -496,6 +496,7 @@ public final class Store {
         start(() -> {
             Verschieben.Ergebnis r = Verschieben.run(journal, base, jobs, Dateien.RENAME, stop::get,
                     i -> progress(i, jobs.size(), "Einsortieren: " + i + " von " + jobs.size()));
+            Verschieben.removeEmptied(base, r);
             mediaScan(r);
             return () -> {
                 // die Bilder gehören zur Gruppe ihres Ordners; eine Zuordnung von Hand geht vor
@@ -516,6 +517,12 @@ public final class Store {
                                 .append(s.to.getParentFile().getName()).append(")");
                     }
                     message += names;
+                }
+                if (r.emptied > 0) message += "\nLeere Verzeichnisse gelöscht: " + r.emptied;
+                // war der gewählte Ordner selbst leer geworden, gilt jetzt der übergeordnete
+                if (root != null && !root.isDirectory()) {
+                    root = base;
+                    prefs.edit().putString("folder", root.getPath()).apply();
                 }
                 // die Liste neu lesen, sobald die App sichtbar ist
                 if (!r.moved.isEmpty() || !r.removed.isEmpty()) {

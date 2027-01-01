@@ -15,8 +15,8 @@ android {
         applicationId 'de.cavdar.bildersortierer'
         minSdk 30
         targetSdk 37
-        versionCode 27
-        versionName '2.4'
+        versionCode 28
+        versionName '2.5'
     }
     signingConfigs {
         if (keyFile.exists()) {

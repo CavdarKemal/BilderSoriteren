@@ -123,7 +123,7 @@ Behalten wird vorgeschlagen, was die kleinste Punktzahl hat: nicht im Gruppenord
 
 ## Unterordner einsortieren: `Einsortieren`
 
-`plan(quelle)` liefert je Unterordner mit Bildern ein Ziel **neben** der Quelle (`brautfotos/anna` → `anna`), vorhandene Ordner auch bei anderer Schreibweise. Verschoben wird mit `Auftrag.into`: fehlende Ordner entstehen, gleiche Namen werden umbenannt, **nichts wird gelöscht**, auch keine identische Datei. Die Bilder werden der Gruppe ihres Ordners zugeordnet. Bilder direkt in der Quelle bleiben.
+`plan(quelle)` liefert je Unterordner mit Bildern ein Ziel **neben** der Quelle (`brautfotos/anna` → `anna`), vorhandene Ordner auch bei anderer Schreibweise. Verschoben wird mit `Auftrag.into`: fehlende Ordner entstehen, gleiche Namen werden umbenannt, **nichts wird gelöscht**, auch keine identische Datei. Die Bilder werden der Gruppe ihres Ordners zugeordnet. Bilder direkt in der Quelle bleiben. Nach dem Einsortieren und Einordnen löscht `Verschieben.removeEmptied` die dadurch **ganz leeren** Ordner unterhalb der Basis (im Web `pruneEmpty`); Rückgängig legt sie wieder an.
 
 ## Neue Bilder einordnen: `Einordnen`
 

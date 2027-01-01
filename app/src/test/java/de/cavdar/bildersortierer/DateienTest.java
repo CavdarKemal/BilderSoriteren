@@ -503,6 +503,10 @@ public class DateienTest {
         assertTrue(new File(muse, "Anna/tief/t.png").isFile());
         assertTrue(new File(muse, "berta/b.png").isFile());
         assertTrue(new File(source, "bleibt.png").isFile());
+        Verschieben.removeEmptied(muse, r);
+        assertEquals(3, r.emptied); // anna/tief, anna, berta
+        assertFalse(anna.exists() || berta.exists());
+        assertTrue(source.isDirectory());
 
         undo(journal);
         assertTrue(new File(anna, "a.png").isFile());

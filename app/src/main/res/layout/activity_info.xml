@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -16,10 +17,14 @@
 
         <include layout="@layout/header_brand" />
 
-        <TextView
+        <Button
             android:id="@+id/close"
-            style="@style/Menue"
-            android:text="‹ Zurück" />
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="‹ Zurück"
+            android:textColor="@color/head_text"
+            app:strokeColor="@color/head_text" />
     </LinearLayout>
 
     <ScrollView
@@ -125,7 +130,7 @@
         <TextView style="@style/Abschnitt" android:text="6. Zwei Ordner zusammenführen" />
         <TextView style="@style/Absatz" android:text="Auf der Startseite „Zusammenführen“, dann zwei Ordner wählen. Neben dem ersten entsteht der neue Ordner „Merged“, alle Dateien beider Ordner (auch Videos) wandern samt Unterordnern hinein. Gleicher Name, anderer Inhalt: die Datei wird umbenannt, etwa „bild (2).jpg“. Gleicher Name, gleicher Inhalt: eine Datei kommt nach „Merged“, die zweite wird gelöscht. „Rückgängig“ stellt sie wieder her, solange die Datei in „Merged“ unverändert ist. Nur versteckte Dateien und die leeren Ordner bleiben zurück." />
         <TextView style="@style/Abschnitt" android:text="7. Unterordner einsortieren" />
-        <TextView style="@style/Absatz" android:text="Auf der Startseite „Einsortieren“ und den Ordner wählen, der die Unterordner enthält, etwa „brautfotos“. Die Bilder aus „brautfotos/anna“ kommen nach „anna“ neben „brautfotos“; fehlt der Ordner, wird er angelegt. Vorher siehst du die Liste und kannst Ordner abwählen. Gleiche Namen werden umbenannt. Bilder direkt in „brautfotos“, Videos und die leeren Unterordner bleiben." />
+        <TextView style="@style/Absatz" android:text="Auf der Startseite „Einsortieren“ und den Ordner wählen, der die Unterordner enthält, etwa „brautfotos“. Die Bilder aus „brautfotos/anna“ kommen nach „anna“ neben „brautfotos“; fehlt der Ordner, wird er angelegt. Vorher siehst du die Liste und kannst Ordner abwählen. Gleiche Namen werden umbenannt. Bilder direkt in „brautfotos“ und Videos bleiben. Verzeichnisse, die dabei ganz leer werden, werden gelöscht, auch beim Einordnen neuer Bilder." />
         <TextView style="@style/Abschnitt" android:text="8. Neue Bilder einordnen" />
         <TextView style="@style/Absatz" android:text="Auf der Startseite „Neue Bilder einordnen“ und den Hauptordner wählen. Zuerst hakst du an, welche Unterordner Gruppen sind. Neue Bilder sucht die App direkt im Hauptordner und in den übrigen Unterordnern. Ein Bild passt, wenn sein Dateiname den Ordnernamen enthält, auf Wunsch auch nach dem Aussehen (keine Personenerkennung). In der Vorschau nimmt ein Tipp ein Bild aus. Liegt dieselbe Datei schon im Ziel, wird die Quelldatei gelöscht und gemeldet; „Rückgängig“ holt sie zurück. Gleicher Name, anderer Inhalt: umbenannt." />
         <TextView style="@style/Abschnitt" android:text="9. Rückgängig" />

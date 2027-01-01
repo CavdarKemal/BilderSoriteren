@@ -183,13 +183,17 @@ const WEB = __dirname;
     await put('brautfotos/anna/a.png', 'eins'); await put('brautfotos/berta/b.png', 'zwei'); await put('brautfotos/bleibt.png', 'x'); await put('Anna/a.png', 'eins');
     pickQueue.push('muse'); });
   const muse = async () => (await tree()).filter(x => x.startsWith('muse/'));
+  const dirs = () => page.evaluate(async () => { const out = []; const walk = async (d, p) => { for await (const [n, h] of d.entries()) if (h.kind === 'directory') { out.push(p + n); await walk(h, p + n + '/'); } };
+    await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle('muse'), ''); return out.sort().join(); });
+  const dirsBefore = await dirs();
   const museBefore = await muse();
   await page.click('#navStart'); await page.click('#cardSort'); await page.waitForSelector('#sortin[open]');
   assert.strictEqual(await page.$$eval('#sortlist label', l => l.map(x => x.textContent.trim()).join('|')), 'anna → Anna (vorhanden): 1 Bild|berta → berta (neu): 1 Bild');
   await page.click('#sortgo'); await page.waitForFunction(() => /einsortiert/.test(document.querySelector('#msg').textContent)); await idle();
   assert.deepStrictEqual(await muse(), ['muse/Anna/a (2).png=eins', 'muse/Anna/a.png=eins', 'muse/berta/b.png=zwei', 'muse/brautfotos/bleibt.png=x']);
+  assert.strictEqual(await dirs(), 'Anna,berta,brautfotos');
   await page.click('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
-  assert.deepStrictEqual(await muse(), museBefore); console.log('Einsortieren ok');
+  assert.deepStrictEqual(await muse(), museBefore); assert.strictEqual(await dirs(), dirsBefore); console.log('Einsortieren ok');
 
   // Neue Bilder einordnen: Name oder Aussehen, doppelte Quelle löschen, Rückgängig
   await page.evaluate(async () => { const top = await navigator.storage.getDirectory(), m = await top.getDirectoryHandle('neu', { create: true });

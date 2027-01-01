@@ -73,6 +73,8 @@ public final class Verschieben {
         public final List<String> errors = new ArrayList<>();
         public boolean stopped;
         public int renamed;
+        /** danach gelöschte, leer gewordene Ordner */
+        public int emptied;
         /** beim Zusammenführen gelöscht, weil inhaltsgleich vorhanden: from = gelöscht, to = behalten */
         public final List<Schritt> removed = new ArrayList<>();
     }
@@ -134,6 +136,25 @@ public final class Verschieben {
             result.errors.add("Protokoll: " + x.getMessage());
         }
         return result;
+    }
+
+    /**
+     * Löscht die Ordner unterhalb von {@code base}, die durch das Verschieben ganz leer geworden sind. Ein Ordner
+     * mit irgendeiner Datei bleibt, auch mit einer versteckten. Rückgängig legt die Ordner wieder an.
+     */
+    public static void removeEmptied(File base, Ergebnis result) {
+        List<Schritt> steps = new ArrayList<>(result.moved);
+        steps.addAll(result.removed);
+        String prefix = base.getPath() + "/";
+        for (Schritt s : steps) {
+            File dir = s.from.getParentFile();
+            while (dir != null && dir.getPath().startsWith(prefix)) {
+                String[] left = dir.list();
+                if (left == null || left.length > 0 || !dir.delete()) break;
+                result.emptied++;
+                dir = dir.getParentFile();
+            }
+        }
     }
 
     /** Löscht die zweite Kopie. {@code kept} wurde unmittelbar davor Byte für Byte verglichen. */

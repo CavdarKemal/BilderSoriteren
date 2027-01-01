@@ -199,7 +199,7 @@ dialog .row{justify-content:flex-end}
 <body>
 <svg id="welt" preserveAspectRatio="xMidYMax slice" viewBox="0 0 400 800" aria-hidden="true"></svg>
 <header>
-  <h1>Bilder-Sortierer <small>Web 2.4</small></h1>
+  <h1>Bilder-Sortierer <small>Web 2.5</small></h1>
   <nav>
     <button id="navStart">Start</button>
     <button id="navGroups">🖼 Gruppen</button>
@@ -940,6 +940,7 @@ async function moveGroups(labels){
 $("#moveAll").onclick=()=>moveGroups([...groupMap(visible()).keys()].filter(Boolean));
 
 async function undoRecord(r,needed,errs){
+  if(r.kind==="rmdir"){await r.parent.getDirectoryHandle(r.name,{create:true}); await logDrop(r.key); return 0}
   if(r.kind==="dir"){try{await r.parent.removeEntry(r.name)}catch{} await logDrop(r.key); return 0}   // nur leere Ordner
   const to=await fileOf(r.toDir,r.toName), from=await fileOf(r.fromDir,r.fromName);
   const changed=to&&r.toTime!==null&&(to.size!==r.size||to.lastModified!==r.toTime);
@@ -962,7 +963,7 @@ async function undoRecord(r,needed,errs){
 }
 $("#undo").onclick=async()=>{
   const b=lastBatch; if(!b||busy) return;
-  const n=b.recs.filter(r=>r.kind!=="dir").length;
+  const n=b.recs.filter(r=>r.kind!=="dir"&&r.kind!=="rmdir").length;
   if(!await ask("Letzte Aktion rückgängig machen?",`${n} ${n===1?"Datei wird":"Dateien werden"} zurückgeholt.`,"Rückgängig")) return;
   try{for(const h of b.roots) if(await h.requestPermission({mode:"readwrite"})!=="granted") throw new Error("Zugriff auf „"+h.name+"“ nicht erlaubt")}
   catch(x){say(x.message);return}
@@ -992,6 +993,7 @@ async function planSort(top,step){
     for await(const [name,h] of source.entries()){
       if(h.kind!=="directory"||ownFolder(name)||fold(name)===fold(from)) continue;
       const files=(await allFiles(h,"",[])).filter(f=>EXT.test(f.name)); if(!files.length) continue;
+      files.forEach(f=>f.chain=[from,name,...f.path.split("/").filter(Boolean)]);
       step(0,(seen+=files.length)+" Bilder gefunden");
       targets.push({name,files,there:(await childDir(top,name))?.name});
     }
@@ -1006,6 +1008,21 @@ function showSortList(){
     return label;
   }));
 }
+/* Ordner unter top, die durch das Verschieben leer wurden, entfernen (innerste zuerst) und fürs Rückgängig merken */
+async function pruneEmpty(batch,top,files){
+  const chains=new Map(); for(const f of files) for(let n=(f.chain||[]).length;n>0;n--){const c=f.chain.slice(0,n); chains.set(c.join("/"),c)}
+  let removed=0;
+  for(const chain of [...chains.values()].sort((a,b)=>b.length-a.length)){
+    try{
+      let parent=top; for(const part of chain.slice(0,-1)) parent=await parent.getDirectoryHandle(part);
+      const name=chain.at(-1), dir=await parent.getDirectoryHandle(name);
+      if(!(await dir.keys().next()).done) continue;
+      const key=await logAdd({batch:batch.id,roots:batch.roots,kind:"rmdir",parent,name});
+      try{await parent.removeEntry(name); removed++}catch(x){await logDrop(key); throw x}
+    }catch{}
+  }
+  return removed;
+}
 async function runSort(top,targets){
   await work("Einsortieren",targets.reduce((n,t)=>n+t.files.length,0),async step=>{
     const batch={id:Date.now(),roots:[top],done:0}, errs=[]; let i=0, renamed=0;
@@ -1017,8 +1034,9 @@ async function runSort(top,targets){
         const name=await freeName(dir,f.name); await logMove(batch,f,dir,name); if(name!==f.name) renamed++;
       }catch(x){errs.push(f.name+": "+(x.message||x))}
     }
+    const emptied=await pruneEmpty(batch,top,targets.flatMap(t=>t.files));
     await refreshLast();
-    say(`${batch.done} ${batch.done===1?"Bild":"Bilder"} einsortiert.`+(renamed?`\nDavon umbenannt: ${renamed}`:"")+(stopFlag?" Abgebrochen, der Rest bleibt liegen.":"")+(errs.length?`\nNicht verschoben (${errs.length}):\n`+errs.join("\n"):""));
+    say(`${batch.done} ${batch.done===1?"Bild":"Bilder"} einsortiert.`+(renamed?`\nDavon umbenannt: ${renamed}`:"")+(emptied?`\nLeere Verzeichnisse gelöscht: ${emptied}`:"")+(stopFlag?" Abgebrochen, der Rest bleibt liegen.":"")+(errs.length?`\nNicht verschoben (${errs.length}):\n`+errs.join("\n"):""));
   });
   if(root) await scan();
 }
@@ -1056,7 +1074,7 @@ $("#cardArrange").onclick=async()=>{
 };
 async function planArrange(top,folders,min,step){
   const groups=folders.filter(f=>f.box.checked), sources=await directImages(top);
-  for(const f of folders) if(!f.box.checked) sources.push(...await deepImages(f.dir));
+  for(const f of folders) if(!f.box.checked){const found=await deepImages(f.dir); found.forEach(x=>x.chain=[f.name,...x.path.split("/").filter(Boolean)]); sources.push(...found)}
   const targets=new Map(), rest=[]; let unmatched=0;
   const add=async(group,f,byLook)=>{
     const file=await fileOf(f.dir,f.name); let same=false;
@@ -1109,9 +1127,10 @@ $("#arrgo").onclick=async()=>{
         else{const name=await freeName(g.dir,f.name); await logMove(batch,f,g.dir,name); if(name!==f.name) renamed++}
       }catch(x){errs.push(f.name+": "+(x.message||x))}
     }
+    const emptied=await pruneEmpty(batch,top,jobs.map(j=>j.f));
     await refreshLast();
     const moved=batch.done-gone.length;
-    say(`${moved} ${moved===1?"Bild":"Bilder"} einsortiert.`+(renamed?`\nDavon umbenannt: ${renamed}`:"")+(gone.length?`\nSchon im Ziel vorhanden, Quelldatei gelöscht: ${gone.length}\n• `+gone.join("\n• "):"")+(stopFlag?" Abgebrochen, der Rest bleibt liegen.":"")+(errs.length?`\nNicht verschoben (${errs.length}):\n`+errs.join("\n"):""));
+    say(`${moved} ${moved===1?"Bild":"Bilder"} einsortiert.`+(renamed?`\nDavon umbenannt: ${renamed}`:"")+(emptied?`\nLeere Verzeichnisse gelöscht: ${emptied}`:"")+(gone.length?`\nSchon im Ziel vorhanden, Quelldatei gelöscht: ${gone.length}\n• `+gone.join("\n• "):"")+(stopFlag?" Abgebrochen, der Rest bleibt liegen.":"")+(errs.length?`\nNicht verschoben (${errs.length}):\n`+errs.join("\n"):""));
   });
   if(root) await scan();
 };
@@ -1399,7 +1418,7 @@ $("#wishSave").onclick=()=>{
   const text=$("#wishText").value.trim(); if(text.length<3){$("#wishText").focus();return}
   const old=wishes.find(w=>w.id===editing);
   if(old){ if(old.text!==text){old.text=text; old.delivered=0; old.number=0} saveWishes(); endEdit(); return }
-  const w={id:Date.now(),created:Date.now(),version:"Web 2.4",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
+  const w={id:Date.now(),created:Date.now(),version:"Web 2.5",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
 };
 addEventListener("online",flush); flush();
 

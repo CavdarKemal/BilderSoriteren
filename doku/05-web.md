@@ -58,3 +58,7 @@ Browserdaten löschen entfernt auch das Protokoll.
 ## Browser
 
 Nötig ist `showDirectoryPicker` (Chrome, Edge). Ohne ihn zeigt die Seite einen Hinweis. iPhone und iPad gehen nicht.
+
+## Grundgerüst (ab 2.6)
+
+Wie in der App: Kopf mit Schildchen „WEB“, Felder Start/Menü/Einstellungen (bis 680px unten), Menü als Liste, gleich große Kacheln. „Beenden“ erscheint nur, wenn die Seite als installierte App läuft. Im Test öffnet `inMenu(id)` zuerst das Menü.

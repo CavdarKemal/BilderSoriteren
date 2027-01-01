@@ -15,6 +15,7 @@ import de.cavdar.bildersortierer.R;
 /** "Über das Projekt" und "Anleitung". */
 public class InfoActivity extends Seite {
     static final String HELP = "help";
+    static final String APPS = "apps";
 
     @Override
     protected void onCreate(Bundle state) {
@@ -24,11 +25,6 @@ public class InfoActivity extends Seite {
         boolean help = getIntent().getBooleanExtra(HELP, false);
         findViewById(R.id.aboutPage).setVisibility(help ? View.GONE : View.VISIBLE);
         findViewById(R.id.helpPage).setVisibility(help ? View.VISIBLE : View.GONE);
-        findViewById(R.id.about).setVisibility(help ? View.VISIBLE : View.GONE);
-        findViewById(R.id.about).setOnClickListener(v -> {
-            startActivity(new Intent(this, InfoActivity.class));
-            finish();
-        });
         findViewById(R.id.close).setOnClickListener(v -> finish());
         findViewById(R.id.toHelp).setOnClickListener(v ->
                 startActivity(new Intent(this, InfoActivity.class).putExtra(HELP, true)));
@@ -39,6 +35,9 @@ public class InfoActivity extends Seite {
             scroll.offsetDescendantRectToMyCoords(apps, r);
             scroll.smoothScrollTo(0, r.top);
         });
+        if (getIntent().getBooleanExtra(APPS, false)) {
+            findViewById(R.id.toApps).post(() -> findViewById(R.id.toApps).performClick());
+        }
         link(R.id.namazApk, "https://namaz-apk.kemal-a67.workers.dev/NamazTutor.apk");
         link(R.id.digital, "https://digital-simulator.kemal-a67.workers.dev/");
         link(R.id.digitalApk, "https://digital-simulator-apk.kemal-a67.workers.dev/digital-simulator.apk");

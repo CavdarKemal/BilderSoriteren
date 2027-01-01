@@ -190,6 +190,29 @@
         <item name="android:layout_height">wrap_content</item>
     </style>
 
+    <style name="Feld" parent="Menue">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginHorizontal">3dp</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingHorizontal">2dp</item>
+        <item name="android:paddingVertical">4dp</item>
+    </style>
+
+    <style name="Zeile">
+        <item name="android:textColor">?attr/cInk</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingHorizontal">16dp</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
     <style name="Thema.Viewer" parent="Theme.Material3.Dark.NoActionBar">
         <item name="android:colorBackground">#111111</item>
         <item name="colorSurface">#111111</item>

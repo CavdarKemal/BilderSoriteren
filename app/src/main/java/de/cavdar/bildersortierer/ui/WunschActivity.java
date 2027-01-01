@@ -41,7 +41,6 @@ public class WunschActivity extends Seite {
         setContentView(R.layout.activity_wunsch);
         Ui.header(this);
         input = findViewById(R.id.wishText);
-        findViewById(R.id.about).setVisibility(View.GONE);
         findViewById(R.id.close).setOnClickListener(v -> finish());
         try {
             post = WunschPost.get(this);

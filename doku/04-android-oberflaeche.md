@@ -102,3 +102,14 @@ Die Auswahlleiste (`selbar`, `selacts`) bietet Zuordnen, Verschieben, Kopieren u
 - Ändert sich Aussehen oder Größe, baut sich jede Seite in `onResume` neu auf.
 
 Schriftlizenz: `app/src/main/assets/Baloo2-OFL.txt` und `web/Baloo2-OFL.txt`.
+
+## Grundgerüst (ab 2.6, für alle Apps von Kemal gleich)
+
+Vorbild ist `App-Template` (`app/geruest.css`, `geruest.js`, Abschnitt „Grundgerüst“ in `ENTWICKLER.md`).
+
+- Kopf (`header_brand.xml`): Titel, darunter Version und Schildchen „Android“, rechts „Beenden“ (`finishAffinity`).
+- Drei Felder Start, Menü, Einstellungen (`@id/nav`): bis 680dp Breite unten, darüber in der Kopfzeile.
+- Menü (`@id/menu`) als Liste: Gruppen, Duplikate, Rückgängig, dann Wünsche, Anleitung, Weitere Apps, Über.
+- Startseite: gleich große Kacheln, 2, 3 (ab 680dp) oder 4 Spalten (ab 1000dp); am Handy ohne Beschreibung.
+- Solange Bilder ausgewählt sind, steht die Auswahlleiste anstelle der Felder. „Löschen“ ist rot umrandet.
+- In einer geöffneten Gruppe sind die Felder ausgeblendet (Arbeitsseite).

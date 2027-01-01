@@ -17,49 +17,61 @@
 
         <include layout="@layout/header_brand" />
 
-        <com.google.android.material.chip.ChipGroup
-            android:id="@+id/nav"
+    </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/menu"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:visibility="gone">
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:chipSpacingHorizontal="2dp"
-            app:chipSpacingVertical="2dp">
-
-            <TextView
-                android:id="@+id/navStart"
-                style="@style/Menue"
-                android:text="Start" />
+            android:orientation="vertical">
 
             <TextView
                 android:id="@+id/navGroups"
-                style="@style/Menue"
-                android:text="🖼 Gruppen" />
+                style="@style/Zeile"
+                android:text="🖼  Gruppen" />
 
             <TextView
                 android:id="@+id/navDups"
-                style="@style/Menue"
-                android:text="📑 Duplikate" />
+                style="@style/Zeile"
+                android:text="📑  Duplikate" />
 
             <TextView
                 android:id="@+id/navUndo"
-                style="@style/Menue"
-                android:text="↩ Rückgängig" />
+                style="@style/Zeile"
+                android:text="↩  Rückgängig" />
 
             <TextView
-                android:id="@+id/navHelp"
-                style="@style/Menue"
-                android:text="📖 Anleitung" />
+                style="@style/Abschnitt"
+                android:paddingHorizontal="16dp"
+                android:text="Allgemein" />
 
             <TextView
                 android:id="@+id/navWishes"
-                style="@style/Menue"
-                android:text="💬 Wünsche" />
+                style="@style/Zeile"
+                android:text="💬  Wünsche" />
 
             <TextView
-                android:id="@+id/navSettings"
-                style="@style/Menue"
-                android:text="⚙️ Einstellungen" />
-        </com.google.android.material.chip.ChipGroup>
-    </LinearLayout>
+                android:id="@+id/navHelp"
+                style="@style/Zeile"
+                android:text="📖  Anleitung" />
+
+            <TextView
+                android:id="@+id/navApps"
+                style="@style/Zeile"
+                android:text="📲  Weitere Apps" />
+
+            <TextView
+                android:id="@+id/about"
+                style="@style/Zeile"
+                android:text="ℹ️  Über" />
+        </LinearLayout>
+    </ScrollView>
 
     <ScrollView
         android:id="@+id/start"
@@ -359,6 +371,8 @@
             <Button
                 android:id="@+id/deleteSel"
                 style="?attr/materialButtonOutlinedStyle"
+                android:textColor="?attr/colorError"
+                app:strokeColor="?attr/colorError"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="4dp"
@@ -408,5 +422,30 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
             android:text="Abbrechen" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/nav"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/header"
+        android:baselineAligned="false"
+        android:paddingHorizontal="6dp"
+        android:paddingVertical="4dp">
+
+        <TextView
+            android:id="@+id/navStart"
+            style="@style/Feld"
+            android:text="🏠\nStart" />
+
+        <TextView
+            android:id="@+id/navMenu"
+            style="@style/Feld"
+            android:text="☰\nMenü" />
+
+        <TextView
+            android:id="@+id/navSettings"
+            style="@style/Feld"
+            android:text="⚙️\nEinstellungen" />
     </LinearLayout>
 </LinearLayout>

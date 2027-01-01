@@ -13,6 +13,7 @@ import android.provider.Settings;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
@@ -76,6 +77,7 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
     private AlertDialog messageDialog;
     private OnBackPressedCallback back;
     private String shownKey = "";
+    private boolean menu;
     private List<ItemAdapter.Item> items = new ArrayList<>();
 
     private final ActivityResultLauncher<Intent> folderPicker = registerForActivityResult(
@@ -158,13 +160,29 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         list.setItemAnimator(null);
 
         click(R.id.navStart, () -> navigate(true, false));
+        click(R.id.navMenu, () -> {
+            menu = !menu;
+            render();
+        });
+        // breite Bildschirme: die Felder stehen in der Kopfzeile statt unten
+        if (getResources().getConfiguration().screenWidthDp > 680) {
+            View nav = findViewById(R.id.nav);
+            ((ViewGroup) nav.getParent()).removeView(nav);
+            nav.setBackground(null);
+            ViewGroup brand = findViewById(R.id.brand); // eine Zeile: Titel, Felder, Beenden
+            brand.addView(nav, brand.getChildCount() - 1, new LinearLayout.LayoutParams(
+                    (int) (360 * getResources().getDisplayMetrics().density), -2));
+        }
         click(R.id.navGroups, () -> navigate(false, false));
         click(R.id.navDups, () -> navigate(false, true));
-        click(R.id.navUndo, this::confirmUndo);
-        click(R.id.navHelp, () -> startActivity(new Intent(this, InfoActivity.class)
-                .putExtra(InfoActivity.HELP, true)));
-        click(R.id.about, () -> startActivity(new Intent(this, InfoActivity.class)));
-        click(R.id.navWishes, () -> startActivity(new Intent(this, WunschActivity.class)));
+        click(R.id.navUndo, () -> {
+            closeMenu();
+            confirmUndo();
+        });
+        click(R.id.navHelp, () -> open(new Intent(this, InfoActivity.class).putExtra(InfoActivity.HELP, true)));
+        click(R.id.about, () -> open(new Intent(this, InfoActivity.class)));
+        click(R.id.navApps, () -> open(new Intent(this, InfoActivity.class).putExtra(InfoActivity.APPS, true)));
+        click(R.id.navWishes, () -> open(new Intent(this, WunschActivity.class)));
         click(R.id.choose, this::chooseFolder);
         click(R.id.navSettings, this::settings);
         if (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
@@ -269,7 +287,9 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         back = new OnBackPressedCallback(false) {
             @Override
             public void handleOnBackPressed() {
-                if (!selected().isEmpty()) {
+                if (menu) {
+                    closeMenu();
+                } else if (!selected().isEmpty()) {
                     clearSelection();
                     render();
                 } else if (!store.showDups && store.current != null) {
@@ -394,14 +414,16 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         boolean allowed = Environment.isExternalStorageManager();
         boolean ready = allowed && store.root != null && store.root.isDirectory();
         boolean home = !ready || store.home;
-        show(R.id.start, home);
-        show(R.id.work, !home);
+        show(R.id.menu, menu);
+        show(R.id.start, home && !menu);
+        show(R.id.work, !home && !menu);
         show(R.id.busy, store.busy);
         renderProgress();
 
         boolean inGroup = !home && !store.showDups && store.current != null;
-        show(R.id.nav, !inGroup); // in einer Gruppe den Platz für die Bilder frei machen
-        findViewById(R.id.navStart).setSelected(home);
+        show(R.id.nav, !inGroup || menu); // in einer Gruppe den Platz für die Bilder frei machen
+        findViewById(R.id.navMenu).setSelected(menu);
+        findViewById(R.id.navStart).setSelected(home && !menu);
         findViewById(R.id.navGroups).setSelected(!home && !store.showDups);
         findViewById(R.id.navDups).setSelected(!home && store.showDups);
         enable(R.id.navGroups, ready);
@@ -416,7 +438,7 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
 
         if (home) {
             renderStart(allowed, ready);
-            back.setEnabled(false);
+            back.setEnabled(menu);
             return;
         }
 
@@ -453,6 +475,8 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         else renderImages(groups, actions);
 
         int selected = selected().size();
+        // die Auswahlleiste steht anstelle der Felder
+        if (selected > 0 && !store.showDups && !menu) show(R.id.nav, false);
         adapter.show(items, selected > 0);
         String key = store.showDups + "|" + store.current + "|" + store.view.narrowed();
         if (!key.equals(shownKey)) {
@@ -482,7 +506,19 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         v.setAlpha(on ? 1f : 0.4f);
     }
 
+    private void open(Intent intent) {
+        closeMenu();
+        startActivity(intent);
+    }
+
+    private void closeMenu() {
+        if (!menu) return;
+        menu = false;
+        render();
+    }
+
     private void navigate(boolean home, boolean dups) {
+        menu = false;
         store.home = home;
         store.showDups = dups;
         store.current = null;
@@ -596,12 +632,8 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
             store.scan();
         }));
         list.add(card("✏️", "Eigene Namen", "Namen, die beim Erkennen Vorrang haben.", !store.busy, this::editNames));
-        list.add(card("⚙️", "Einstellungen", "Aussehen und Schriftgröße", true, this::settings));
-        list.add(card("💬", "Wünsche", "Ideen und Fehler aufschreiben.", true,
-                () -> findViewById(R.id.navWishes).performClick()));
-        list.add(card("📖", "Anleitung", "Schritt für Schritt erklärt.", true,
-                () -> findViewById(R.id.navHelp).performClick()));
-        list.add(card("ℹ️", "Über", "Über das Projekt.", true, () -> findViewById(R.id.about).performClick()));
+        list.add(card("↩", "Rückgängig", "Die letzte Aktion zurücknehmen.",
+                !store.busy && store.lastBatch() != null, this::confirmUndo));
 
         if (Ui.spiel(this)) {
             for (int i = 0; i < list.size(); i++) {
@@ -613,12 +645,14 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
             Ui.schild(findViewById(R.id.startText));
             Ui.schild(findViewById(R.id.credit));
         }
-        int columns = getResources().getConfiguration().screenWidthDp >= 600 ? 4 : 2;
+        int width = getResources().getConfiguration().screenWidthDp;
+        int columns = width > 1000 ? 4 : width > 680 ? 3 : 2;
         for (int i = 0; i < list.size(); i += columns) {
             LinearLayout row = new LinearLayout(this);
             for (int k = i; k < i + columns; k++) {
                 if (k < list.size()) row.addView(list.get(k));
-                else row.addView(new View(this), new LinearLayout.LayoutParams(0, 0, 1));
+                // am Handy füllt eine übrige Kachel die Zeile
+                else if (columns > 2) row.addView(new View(this), new LinearLayout.LayoutParams(0, 0, 1));
             }
             cards.addView(row, new LinearLayout.LayoutParams(-1, -2));
         }
@@ -634,6 +668,11 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         ((TextView) v.findViewById(R.id.icon)).setText(icon);
         ((TextView) v.findViewById(R.id.cardTitle)).setText(title);
         ((TextView) v.findViewById(R.id.cardText)).setText(info);
+        if (getResources().getConfiguration().screenWidthDp <= 680) {
+            v.findViewById(R.id.cardText).setVisibility(View.GONE);
+            ((LinearLayout) v).setGravity(Gravity.CENTER);
+            ((TextView) v.findViewById(R.id.cardTitle)).setGravity(Gravity.CENTER);
+        }
         v.setEnabled(on);
         v.setAlpha(on ? 1f : 0.45f);
         v.setOnClickListener(x -> run.run());

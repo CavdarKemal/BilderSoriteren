@@ -302,7 +302,7 @@ public class AppTest {
         // Menü, Startkarten, Über und Anleitung
         a.findViewById(R.id.navStart).performClick();
         laidOut(a);
-        assertEquals(7, ((ViewGroup) a.findViewById(R.id.cards)).getChildCount()); // Reihen zu je zwei Karten
+        assertEquals(5, ((ViewGroup) a.findViewById(R.id.cards)).getChildCount()); // Reihen zu je zwei Karten
         a.findViewById(R.id.about).performClick();
         Intent about = shadowOf(app).getNextStartedActivity();
         ActivityController<InfoActivity> info = Robolectric.buildActivity(InfoActivity.class, about).setup();

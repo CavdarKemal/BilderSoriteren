@@ -85,14 +85,31 @@ input[type=text],select,textarea{background:var(--bg);border:1px solid var(--lin
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 
 header{background:var(--head);color:var(--head-ink);padding:10px 16px;display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap}
-header h1{font-size:18px;margin:0;color:#fff}
-header h1 small{font-weight:400;font-size:12px;color:var(--head-ink)}
-nav{display:flex;gap:2px;flex-wrap:wrap}
-nav button,header>button{background:none;border-color:transparent;color:var(--head-ink)}
-nav button:hover:not(:disabled),header>button:hover:not(:disabled){border-color:var(--head-ink)}
-#folder{color:var(--head-ink)}
-#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:18px}
-#cards button{text-align:left;padding:14px;border-radius:10px}
+header h1{font-size:18px;margin:0;color:#fff;line-height:1.25}
+header small{font-size:12px;color:var(--head-ink)}
+#brand{margin-right:auto}#brand div{display:flex;gap:8px;align-items:center}
+.fass{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:10px;font-size:11.5px;font-weight:600;color:#fff;background:#2b66a6;border:1px solid #fff8}
+.fass svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round}
+#felder{display:flex;gap:8px}
+#felder button,#ende{min-height:42px;border-radius:10px;color:#fff;background:#0003;border:1px solid #fff6;white-space:nowrap}
+#felder button[aria-current],#felder button[aria-expanded=true]{font-weight:700;border:2px solid #fff}
+#menue{position:fixed;z-index:30;top:var(--oben,60px);right:8px;width:300px;max-height:calc(100dvh - var(--oben,60px) - 8px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 34px #0006}
+#menue button{display:block;width:100%;min-height:48px;text-align:left;padding:8px 16px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0}
+#menue b{display:block;padding:8px 16px 6px;background:var(--tile)}
+#bar{padding:6px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+#bar .check{margin:0}
+.gefahr{color:#b3261e;border-color:#b3261e}
+@media (prefers-color-scheme:dark){.gefahr{color:#ffb4ab;border-color:#ffb4ab}}
+#cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:14px;margin-top:18px}
+#cards button{text-align:center;padding:14px;border-radius:10px;min-height:128px}
+@media (max-width:1000px){#cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:680px){
+  #cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#cards span{display:none!important}#cards button{min-height:108px;padding:10px 6px}#cards>button:last-child:nth-child(odd){grid-column:1/-1}
+  header{padding:8px 10px}
+  #felder{position:fixed;z-index:20;left:0;right:0;bottom:0;padding:6px 8px;background:var(--head)}#felder button{flex:1;min-width:0;min-height:52px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13.5px;line-height:1.2}#felder span{font-size:20px}
+  body{padding-bottom:66px}body:has(#selbar:not([hidden])){padding-bottom:0}body:has(#selbar:not([hidden])) #felder{display:none}
+  #menue{left:0;right:0;width:auto;bottom:66px;max-height:none;border-radius:0;border-width:0}
+}
 #cards b{display:block;margin:6px 0 2px}
 #cards span{font-size:13px;color:var(--soft)}
 dialog.page{max-width:min(720px,calc(94vw / var(--z,1)));width:720px;max-height:calc(90vh / var(--z,1));white-space:normal}
@@ -199,23 +216,31 @@ dialog .row{justify-content:flex-end}
 <body>
 <svg id="welt" preserveAspectRatio="xMidYMax slice" viewBox="0 0 400 800" aria-hidden="true"></svg>
 <header>
-  <h1>Bilder-Sortierer <small>Web 2.5</small></h1>
-  <nav>
-    <button id="navStart">Start</button>
-    <button id="navGroups">🖼 Gruppen</button>
-    <button id="navDups">📑 Duplikate</button>
-    <button id="undo" disabled>↩ Rückgängig</button>
-    <button id="navHelp">📖 Anleitung</button>
-    <button id="navWishes">💬 Wünsche</button>
-    <button id="navSettings">⚙️ Einstellungen</button>
-    <button id="navAbout">Über</button>
+  <div id="brand"><h1>Bilder-Sortierer</h1><div><small>Web 2.6</small><span class="fass"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c-3.6 3.4-3.6 9 0 12.4M8 1.8c3.6 3.4 3.6 9 0 12.4"/></svg>WEB</span></div></div>
+  <nav id="felder" aria-label="Schnellzugriff">
+    <button id="navStart" aria-current="page"><span aria-hidden="true">🏠</span> Start</button>
+    <button id="menueKnopf" aria-controls="menue" aria-expanded="false"><span aria-hidden="true">☰</span> Menü</button>
+    <button id="navSettings"><span aria-hidden="true">⚙️</span> Einstellungen</button>
   </nav>
+  <button id="ende" hidden>✕ Beenden</button>
+</header>
+<nav id="menue" aria-label="Menü" hidden>
+  <button id="navGroups">🖼 Gruppen</button>
+  <button id="navDups">📑 Duplikate</button>
+  <button id="undo" disabled>↩ Rückgängig</button>
+  <b>Allgemein</b>
+  <button id="navWishes">💬 Wünsche</button>
+  <button id="navHelp">📖 Anleitung</button>
+  <button id="navApps">📲 Weitere Apps</button>
+  <button id="navAbout">ℹ️ Über</button>
+</nav>
+<div id="bar" class="row">
   <div id="folder"></div>
   <label class="check"><input type="checkbox" id="sub"> Unterordner einbeziehen</label>
   <label class="check"><input type="checkbox" id="dots"> Versteckte Ordner einbeziehen</label>
   <button id="rescan" hidden>Neu einlesen</button>
   <button id="open2" hidden>Anderer Ordner</button>
-</header>
+</div>
 
 <section id="start">
   <h2>Bilder nach Namen in Ordner sortieren</h2>
@@ -223,10 +248,13 @@ dialog .row{justify-content:flex-end}
   <p id="nosup" class="warn" hidden>Dieser Browser erlaubt keinen Zugriff auf Ordner. Öffne die Datei am PC oder Mac in Google Chrome oder Microsoft Edge.</p>
   <div id="cards">
     <button id="open1">📁<b>Ordner wählen</b><span>Hier geht es los.</span></button>
+    <button id="cardGroups">🖼<b>Gruppen</b><span>Bilder nach Namen ansehen und verschieben.</span></button>
+    <button id="cardDups">📑<b>Duplikate</b><span>Gleiche Bilder in einem Ordner finden.</span></button>
     <button id="cardMerge">🔀<b>Zusammenführen</b><span>Zwei Ordner in einen neuen Ordner „Merged“.</span></button>
     <button id="cardCompare">⚖️<b>Zwei Ordner vergleichen</b><span>Was liegt in beiden Ordnern?</span></button>
     <button id="cardArrange">🧲<b>Neue Bilder einordnen</b><span>In die vorhandenen Gruppenordner, nach Name oder Aussehen.</span></button>
     <button id="cardSort">📂<b>Einsortieren</b><span>Unterordner eine Ebene höher: „brautfotos/anna“ nach „anna“ daneben.</span></button>
+    <button id="cardUndo" disabled>↩<b>Rückgängig</b><span>Die letzte Aktion zurücknehmen.</span></button>
   </div>
 </section>
 
@@ -269,13 +297,13 @@ dialog .row{justify-content:flex-end}
 
 <div id="selbar" class="row" hidden>
   <strong id="selcount"></strong>
+  <button id="unsel">Auswahl aufheben</button>
   <input type="text" id="assignTo" list="glist" placeholder="Name der Gruppe" aria-label="Name der Gruppe">
   <datalist id="glist"></datalist>
   <button class="main" id="assign">Zuordnen</button>
   <button id="moveSel">Verschieben …</button>
   <button id="copySel">Kopieren …</button>
-  <button id="deleteSel">Löschen</button>
-  <button id="unsel">Auswahl aufheben</button>
+  <button id="deleteSel" class="gefahr">Löschen</button>
 </div>
 <div id="busy" class="row" hidden><span id="busytext" role="status"></span><progress id="prog"></progress><button id="stop">Abbrechen</button></div>
 <div id="msg" role="status" hidden><span></span><button>Schließen</button></div>
@@ -284,7 +312,7 @@ dialog .row{justify-content:flex-end}
   <p>Erkannt werden nur fast gleich aussehende Bilder, keine Personen.</p>
   <label>Wie ähnlich? <select id="alikelevel"><option value="90">Streng: fast identisch (90 %)</option><option value="85">Mittel (85 %)</option><option value="75">Locker: auch nur ungefähr (75 %)</option></select></label>
   <div id="alikelist"></div>
-  <div class="row"><button class="main" id="alikesearch">Suchen</button><button class="main" id="alikeok" hidden>Zuordnen</button><button id="alikeno">Schließen</button></div>
+  <div class="row"><button id="alikeno">Schließen</button><button class="main" id="alikesearch">Suchen</button><button class="main" id="alikeok" hidden>Zuordnen</button></div>
 </dialog>
 <dialog id="ask"><form method="dialog">
   <h2></h2><p></p><input type="text" hidden aria-label="Name">
@@ -355,7 +383,7 @@ dialog .row{justify-content:flex-end}
   <p>Ein Klick auf „Senden“ genügt. Übertragen werden nur Text und Version, nie Bilder oder Dateinamen. Schreib nichts Privates hinein: Wünsche können öffentlich auf GitHub erscheinen.</p>
   <p id="wishProblem" hidden></p>
   <textarea id="wishText" maxlength="1500" placeholder="Dein Änderungswunsch …" aria-label="Wunsch"></textarea>
-  <div class="row"><button class="main" id="wishSave">✉️ Senden</button><button id="wishCancel" hidden>Abbrechen</button></div>
+  <div class="row"><button id="wishCancel" hidden>Abbrechen</button><button class="main" id="wishSave">✉️ Senden</button></div>
   <div class="row" id="wishFilter" style="margin-top:14px"></div>
   <div id="wishList"></div>
   <div class="row" style="margin-top:14px"><button data-close>Schließen</button></div>
@@ -520,7 +548,7 @@ async function work(label,total,fn){
 }
 $("#stop").onclick=()=>stopFlag=true;
 function controls(){
-  $("#undo").disabled=busy||!lastBatch;
+  $("#undo").disabled=$("#cardUndo").disabled=busy||!lastBatch;
   $("#recent").disabled=busy||$("#recent").length<2;
   const open=visible().filter(e=>e.group&&!isDone(e)).length;
   $("#moveAll").disabled=busy||!open;
@@ -796,7 +824,7 @@ async function scan(){
     if(stopFlag) say("Einlesen abgebrochen. Die Liste ist unvollständig.");
   });
 }
-function showWork(){$("#start").hidden=true; $("#work").hidden=false; $("#rescan").hidden=$("#open2").hidden=false}
+function showWork(){$("#navStart").removeAttribute("aria-current"); $("#start").hidden=true; $("#work").hidden=false; $("#rescan").hidden=$("#open2").hidden=false}
 $("#open1").onclick=$("#open2").onclick=pick; $("#rescan").onclick=scan; $("#sub").onchange=()=>root&&scan();
 $("#dots").checked=localStorage.getItem("bs-versteckt")==="1";
 $("#dots").onchange=()=>{localStorage.setItem("bs-versteckt",$("#dots").checked?"1":"0"); if(root) scan()};
@@ -1353,7 +1381,16 @@ function renderDups(){
   main.scrollTop=top;
 }
 function go(v){ if(!root){$("#cardCompare").scrollIntoView();return} view=v; showWork(); render() }
-$("#navStart").onclick=()=>{$("#work").hidden=true;$("#selbar").hidden=true;$("#start").hidden=false};
+$("#navStart").onclick=()=>{$("#work").hidden=true;$("#selbar").hidden=true;$("#start").hidden=false;$("#navStart").setAttribute("aria-current","page")};
+$("#cardGroups").onclick=()=>go("groups"); $("#cardDups").onclick=()=>go("dups"); $("#cardUndo").onclick=()=>$("#undo").onclick();
+/* Menü: klappt unter dem Kopf auf, jeder Klick schließt es wieder */
+function menu(open){ $("#menue").hidden=!open; $("#menueKnopf").setAttribute("aria-expanded",open); if(open) document.documentElement.style.setProperty("--oben",$("header").getBoundingClientRect().bottom+"px") }
+$("#menueKnopf").onclick=()=>menu($("#menue").hidden);
+document.addEventListener("click",e=>{ if(!e.target.closest("#menueKnopf")&&(!e.target.closest("#menue")||e.target.closest("button"))) menu(false) });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") menu(false) });
+$("#navApps").onclick=()=>{$("#about").showModal();$("#apps").scrollIntoView()};
+/* Beenden nur in der installierten App: ein normaler Tab darf sich nicht selbst schließen */
+$("#ende").hidden=!matchMedia("(display-mode: standalone)").matches; $("#ende").onclick=()=>window.close();
 $("#navGroups").onclick=()=>go("groups"); $("#navDups").onclick=()=>go("dups");
 $("#navHelp").onclick=()=>$("#help").showModal();
 $("#toHelp").onclick=()=>{$("#about").close();$("#help").showModal()};
@@ -1418,7 +1455,7 @@ $("#wishSave").onclick=()=>{
   const text=$("#wishText").value.trim(); if(text.length<3){$("#wishText").focus();return}
   const old=wishes.find(w=>w.id===editing);
   if(old){ if(old.text!==text){old.text=text; old.delivered=0; old.number=0} saveWishes(); endEdit(); return }
-  const w={id:Date.now(),created:Date.now(),version:"Web 2.5",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
+  const w={id:Date.now(),created:Date.now(),version:"Web 2.6",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
 };
 addEventListener("online",flush); flush();
 

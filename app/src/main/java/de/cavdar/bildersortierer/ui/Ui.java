@@ -166,6 +166,7 @@ final class Ui {
         });
         WindowCompat.getInsetsController(a.getWindow(), root).setAppearanceLightStatusBars(false);
         ((TextView) a.findViewById(R.id.version)).setText("v" + version(a));
+        a.findViewById(R.id.ende).setOnClickListener(v -> a.finishAffinity());
     }
 
     /** Abstand zu Statusleiste, Navigationsleiste, Kamera-Aussparung und Tastatur. */

@@ -24,7 +24,6 @@ public class SettingsActivity extends Seite {
         super.onCreate(state);
         setContentView(R.layout.activity_settings);
         Ui.header(this);
-        findViewById(R.id.about).setVisibility(View.GONE);
         findViewById(R.id.close).setOnClickListener(v -> finish());
 
         LinearLayout looks = findViewById(R.id.looks);

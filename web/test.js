@@ -23,6 +23,7 @@ const WEB = __dirname;
   });
   const tree = () => page.evaluate(async () => { const out = []; const walk = async (d, p) => { for await (const [n, h] of d.entries()) h.kind === 'file' ? out.push(p + n + '=' + await (await h.getFile()).text()) : await walk(h, p + n + '/'); };
     await walk(await navigator.storage.getDirectory(), ''); return out.sort(); });
+  const inMenu = async id => { await page.click('#menueKnopf'); await page.click(id); };
   const idle = () => page.waitForFunction(() => document.querySelector('#busy').hidden);
   const ok = () => page.click('#ask button[value=ok]');
   const mockAgain = () => page.evaluate(async () => { const top = await navigator.storage.getDirectory(); window.pickQueue = []; window.showDirectoryPicker = async () => top.getDirectoryHandle(window.pickQueue.shift()); FileSystemHandle.prototype.requestPermission = async () => 'granted'; });
@@ -40,7 +41,7 @@ const WEB = __dirname;
   // Rückgängig nach Neuladen der Seite
   await page.reload(); await mockAgain();
   await page.waitForFunction(() => !document.querySelector('#undo').disabled);
-  await page.click('#undo'); await page.waitForSelector('#ask[open]'); await ok();
+  await inMenu('#undo'); await page.waitForSelector('#ask[open]'); await ok();
   await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
   assert.deepStrictEqual(await tree(), before); console.log('Rückgängig nach Neuladen ok:', await page.textContent('#msg span'));
 
@@ -50,21 +51,21 @@ const WEB = __dirname;
   await page.click('text=1 überzählige verschieben'); await page.waitForSelector('#ask[open]'); await ok();
   await page.waitForFunction(() => /verschoben\./.test(document.querySelector('#msg').textContent)); await idle();
   assert.ok((await tree()).includes('q2/_Duplikate/anna_1.png=eins')); await page.screenshot({ path: path.join(require('os').tmpdir(), 'dups.png') });
-  await page.click('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
+  await inMenu('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
   assert.deepStrictEqual(await tree(), before); console.log('Vergleich ok');
 
   // Gruppen verschieben und zurück
   await page.evaluate(() => pickQueue.push('q1')); await page.click('#open2'); await idle();
-  await page.click('#navGroups'); await page.click('#moveAll'); await ok(); await page.waitForFunction(() => /verschoben\./.test(document.querySelector('#msg').textContent)); await idle();
+  await inMenu('#navGroups'); await page.click('#moveAll'); await ok(); await page.waitForFunction(() => /verschoben\./.test(document.querySelector('#msg').textContent)); await idle();
   assert.ok((await tree()).includes('q1/Anna/anna_1.png=eins'), JSON.stringify(await tree())); await page.screenshot({ path: path.join(require('os').tmpdir(), 'groups.png') });
-  await page.click('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
+  await inMenu('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
   assert.deepStrictEqual(await tree(), before); console.log('Gruppen ok');
 
   // Kopierweg ohne move(): gleiches Ergebnis
   await page.evaluate(() => { FileSystemFileHandle.prototype.move = undefined; });
   await page.click('#moveAll'); await ok(); await page.waitForFunction(() => /verschoben\./.test(document.querySelector('#msg').textContent)); await idle();
   assert.ok((await tree()).includes('q1/Anna/anna_2.png=zwei'));
-  await page.click('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
+  await inMenu('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
   assert.deepStrictEqual(await tree(), before); console.log('Kopierweg ok');
 
   // Ähnliche Bilder: verkleinerte Fassung wird gefunden, nichts ist vorab markiert
@@ -79,7 +80,7 @@ const WEB = __dirname;
     }
     pickQueue.push('foto');
   });
-  await page.click('#open2'); await idle(); await page.click('#navDups');
+  await page.click('#open2'); await idle(); await inMenu('#navDups');
   await page.fill('#likeness', '90'); await page.dispatchEvent('#likeness', 'change');
   await page.click('text=In diesem Ordner suchen'); await page.waitForSelector('text=2 ähnliche Bilder'); await idle();
   assert.strictEqual(await page.locator('text=überzählige verschieben').count(), 0, 'nichts vorab markiert');
@@ -88,7 +89,7 @@ const WEB = __dirname;
   console.log('Ähnlich ok');
 
   // Bildwerkzeuge: drehen und verkleinern speichert eine Kopie, Löschen geht in den Papierkorb, alles zurückholbar
-  await page.click('#navGroups'); await page.click('#groups button'); await page.click('.pic[title="gross.png"]');
+  await inMenu('#navGroups'); await page.click('#groups button'); await page.click('.pic[title="gross.png"]');
   await page.click('#turnR'); await page.selectOption('#size', '50'); await page.click('#saveCopy'); await page.waitForSelector('text=Gespeichert als gross (bearbeitet).png');
   const names = () => page.evaluate(async () => { const top = await navigator.storage.getDirectory(), out = [];
     const walk = async (d, p) => { for await (const [n, h] of d.entries()) h.kind === 'file' ? out.push(p + n) : await walk(h, p + n + '/'); };
@@ -97,17 +98,17 @@ const WEB = __dirname;
   await page.click('#cut'); await page.screenshot({ path: path.join(require('os').tmpdir(), 'viewer.png') }); await page.click('#discard');
   await page.click('#delOne'); await page.waitForFunction(() => /Rückgängig/.test(document.querySelector('#bigmsg').textContent)); await idle();
   assert.ok((await names()).some(n => n.startsWith('_Papierkorb/')), String(await names()));
-  await page.click('#bigx'); await page.click('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
+  await page.click('#bigx'); await inMenu('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
   assert.ok(!(await names()).some(n => n.startsWith('_Papierkorb/')));
   await page.evaluate(() => pickQueue.push('ziel')); await page.click('.pic[title="klein.png"]'); await page.click('#moveOne');
   await page.waitForFunction(() => /Rückgängig/.test(document.querySelector('#bigmsg').textContent)); await idle();
   assert.ok(!(await names()).includes('klein.png'));
-  await page.click('#bigx'); await page.click('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
+  await page.click('#bigx'); await inMenu('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
   assert.ok((await names()).includes('klein.png'));
   console.log('Bildwerkzeuge ok');
 
   // Über: Anleitung und Weitere Apps nebeneinander
-  await page.click('#navAbout'); const [h, w] = [await page.locator('#toHelp').boundingBox(), await page.locator('#toApps').boundingBox()];
+  await inMenu('#navAbout'); const [h, w] = [await page.locator('#toHelp').boundingBox(), await page.locator('#toApps').boundingBox()];
   assert.strictEqual(Math.round(h.y), Math.round(w.y)); await page.click('#toApps'); await page.click('#toHelp');
   assert.ok(await page.isVisible('#help') && !await page.isVisible('#about')); await page.click('#help [data-close]');
 
@@ -143,7 +144,7 @@ const WEB = __dirname;
   await page.click('#showAll'); await page.evaluate(() => { entries.forEach(e => delete e.mod); entries.find(e => !e.trashed).sel = true; render(); });
   await page.selectOption('#period', '1'); await page.waitForFunction(() => entries.every(e => e.mod !== undefined));
   assert.strictEqual(await page.evaluate(() => live().filter(e => e.sel).length), 1); await page.selectOption('#period', '0'); await page.click('#unsel');
-  await page.click('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle(); console.log('Suchen ok');
+  await inMenu('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle(); console.log('Suchen ok');
 
   // Gefundenes kopieren und löschen; die letzten Suchen werden gemerkt
   const files = dir => page.evaluate(async dir => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(dir), out = []; for await (const [n, h] of d.entries()) if (h.kind === 'file') out.push(n); return out.sort().join(); }, dir);
@@ -156,7 +157,7 @@ const WEB = __dirname;
   await page.getByRole('button', { name: 'Alle auswählen' }).click();
   await page.click('#deleteSel'); await ok(); await page.waitForFunction(() => /verschoben\./.test(document.querySelector('#msg').textContent)); await idle();
   assert.strictEqual(await files('such'), 'anna_1.png,anna_2.png');
-  await page.click('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
+  await inMenu('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
   assert.strictEqual(await files('such'), 'anna_1.png,anna_2.png,berta_1.jpg,berta_2.jpg');
   await page.click('#showAll'); await page.selectOption('#recent', { label: '„berta“' });
   assert.strictEqual(await page.inputValue('#search'), 'berta'); assert.strictEqual(await tiles(), 'berta_1.jpg,berta_2.jpg');
@@ -192,7 +193,7 @@ const WEB = __dirname;
   await page.click('#sortgo'); await page.waitForFunction(() => /einsortiert/.test(document.querySelector('#msg').textContent)); await idle();
   assert.deepStrictEqual(await muse(), ['muse/Anna/a (2).png=eins', 'muse/Anna/a.png=eins', 'muse/berta/b.png=zwei', 'muse/brautfotos/bleibt.png=x']);
   assert.strictEqual(await dirs(), 'Anna,berta,brautfotos');
-  await page.click('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
+  await inMenu('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
   assert.deepStrictEqual(await muse(), museBefore); assert.strictEqual(await dirs(), dirsBefore); console.log('Einsortieren ok');
 
   // Neue Bilder einordnen: Name oder Aussehen, doppelte Quelle löschen, Rückgängig
@@ -210,7 +211,7 @@ const WEB = __dirname;
   assert.strictEqual(await page.$$eval('#arrlist figcaption', l => l.map(x => x.textContent).sort().join()), 'Aussehen,Name,doppelt');
   await page.click('#arrgo'); await page.waitForFunction(() => /einsortiert/.test(document.querySelector('#msg').textContent)); await idle();
   assert.strictEqual(await neu(), 'anna/IMG_5.png,anna/x-anna-1.png,anna/y-anna-2.png,berta/berta_1.png,rest.png');
-  await page.click('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
+  await inMenu('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
   assert.strictEqual(await neu(), neuBefore); console.log('Einordnen ok');
 
   // Aussehen bleibt nach Neuladen
@@ -224,7 +225,7 @@ const WEB = __dirname;
   const sent = [];
   await context.route('https://bildersortierer-wunsch.kemal-a67.workers.dev/**', r => r.abort());
   await page.evaluate(() => localStorage.setItem('bs-kennwort', 'test'));
-  await page.click('#navWishes'); await page.fill('#wishText', 'Bitte <b>Videos</b> & Töne'); await page.click('#wishSave');
+  await inMenu('#navWishes'); await page.fill('#wishText', 'Bitte <b>Videos</b> & Töne'); await page.click('#wishSave');
   await page.waitForSelector('text=Der Wunsch bleibt vorgemerkt'); 
   assert.match(await page.textContent('#wishFilter'), /Offen \(1\)/); assert.match(await page.textContent('#wishList'), /<b>Videos<\/b> & Töne/);
   await context.unroute('https://bildersortierer-wunsch.kemal-a67.workers.dev/**');
@@ -239,7 +240,7 @@ const WEB = __dirname;
   await page.click('#navSettings'); await page.click('#looks >> text=Kapadokien'); await page.click('#settings [data-close]');
   assert.ok(await page.isVisible('#welt') && await page.evaluate(() => document.querySelector('#welt').children.length > 3));
   assert.ok(await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check('16px "Baloo 2"'))));
-  await page.evaluate(() => pickQueue.push('foto')); await page.click('#navGroups').catch(() => {}); await page.evaluate(() => { root = null; }); await page.click('#navStart'); await page.click('#open1'); await idle();
+  await page.evaluate(() => pickQueue.push('foto')); await inMenu('#navGroups').catch(() => {}); await page.evaluate(() => { root = null; }); await page.click('#navStart'); await page.click('#open1'); await idle();
   await page.waitForSelector('.pic'); await page.screenshot({ path: path.join(require('os').tmpdir(), 'spiel.png') });
   await page.click('#navSettings'); await page.click('#looks >> text=Klassisch'); await page.click('#settings [data-close]');
   assert.ok(!await page.isVisible('#welt') && !await page.getAttribute('html', 'data-spiel'));

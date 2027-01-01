@@ -117,6 +117,10 @@ Behalten wird vorgeschlagen, was die kleinste Punktzahl hat: nicht im Gruppenord
 
 `Aehnlich.Abdruck` besteht aus 256 Bit Helligkeitsverlauf (Raster 17 × 16) und einer Farbverteilung (8 × 8). `percent` ist der kleinere der beiden Werte. `similar` vergleicht jedes Bild mit dem größten Bild seiner Gruppe, so entstehen keine Ketten. **Bei ähnlichen Bildern ist nichts vorab markiert.**
 
+## Nach Aussehen zuordnen: `Gruppieren`
+
+`suggest` schlägt nur vor. Jedes Bild ohne Zuordnung wird mit allen zugeordneten verglichen; ab der gewählten Schwelle (90, 85, 75 %) gewinnt die Gruppe des ähnlichsten. Der Rest wird untereinander zu „Ähnlich 1“, „Ähnlich 2“ … gruppiert. Zugeordnet wird erst nach Bestätigung, verschoben wird nichts. **Es ist keine Gesichtserkennung.**
+
 ## Suchen, Filtern, Sortieren: `Sicht`
 
 | Feld | Werte |

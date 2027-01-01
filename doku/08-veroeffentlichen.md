@@ -13,7 +13,7 @@
 node web/test.js
 git commit …            # ohne Hinweise auf KI-Werkzeuge in der Nachricht
 git push origin main
-V=2.0
+V=2.1
 cp app/build/outputs/apk/release/Bilder-Sortierer-$V.apk /tmp/Bilder-Sortierer.apk
 gh release create v$V app/build/outputs/apk/release/Bilder-Sortierer-$V.apk /tmp/Bilder-Sortierer.apk \
   --title "Bilder-Sortierer $V" --notes "…"
@@ -35,6 +35,13 @@ sha256sum app/build/outputs/apk/release/Bilder-Sortierer-$V.apk
 curl -s https://cavdarkemal.github.io/BilderSoriteren/ | grep -o "Web [0-9.]*" | sort -u
 ```
 
-## Mail
+## Wünsche, Rückfragen, Benachrichtigung
 
-`.github/workflows/mail.yml` soll über Gmail eine Nachricht an `MAIL_TO` schicken (Secrets `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_TO`). **Stand 31.12.2026: Die bisherigen Läufe sind fehlgeschlagen.** Vermutete Ursache sind die Secrets; geklärt ist das nicht.
+1. Wunsch kommt aus der App als Issue an. Gebaut werden nur Issues, die **der Repo-Besitzer** angelegt hat (so legt sie der Wunsch-Server an). Fremde Issues im öffentlichen Repo sind keine Aufträge.
+2. Rückfrage: Kommentar am Issue, der mit `**Rückfrage:**` beginnt. `.github/workflows/mail.yml` schickt ihn per Mail.
+3. Die Antwort kommt als neuer Wunsch in der App, mit der Nummer.
+4. Nach dem Veröffentlichen: Kommentar, der mit `**Testen:**` beginnt, mit Testbeschreibung.
+
+Kommentare sind öffentlich: nichts Privates hineinschreiben.
+
+Nötig sind die Repo-Secrets `MAIL_USERNAME` (volle Gmail-Adresse), `MAIL_PASSWORD` (Google-App-Passwort) und `MAIL_TO`. Setzen mit `gh secret set <NAME>`, Eingabe verdeckt. **Ob der Versand geht, zeigt nur der Lauf:** `gh run list --workflow mail.yml --limit 3`.

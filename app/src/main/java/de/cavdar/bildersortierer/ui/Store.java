@@ -12,6 +12,7 @@ import de.cavdar.bildersortierer.core.Sicht;
 import de.cavdar.bildersortierer.core.Bild;
 import de.cavdar.bildersortierer.core.Dateien;
 import de.cavdar.bildersortierer.core.Duplikate;
+import de.cavdar.bildersortierer.core.Gruppieren;
 import de.cavdar.bildersortierer.core.Journal;
 import de.cavdar.bildersortierer.core.Namen;
 import de.cavdar.bildersortierer.core.Ordner;
@@ -59,6 +60,8 @@ public final class Store {
     public String names;
     public List<Bild> entries = new ArrayList<>();
     public List<Duplikate.Satz> dups;
+    /** Vorschläge „nach Aussehen“, die auf Bestätigung warten */
+    List<Gruppieren.Vorschlag> proposals;
     /** zweiter Ordner, wenn {@link #dups} aus einem Vergleich stammt, sonst null */
     public File compared;
     public File other;
@@ -241,6 +244,7 @@ public final class Store {
         boolean withSub = sub, withHidden = hidden;
         entries = new ArrayList<>();
         dups = null;
+        proposals = null;
         scanned = true;
         File volume = Speicher.rootOf(app, folder);
         start(() -> {
@@ -277,6 +281,25 @@ public final class Store {
                 dups = sets;
                 if (sets == null) message = "Suche abgebrochen.";
                 else if (!errors.isEmpty()) message = "Nicht verglichen:\n" + String.join("\n", errors);
+            };
+        });
+    }
+
+    /** Sucht für die Bilder ohne Zuordnung nach dem Aussehen eine Gruppe; zugeordnet wird erst nach Rückfrage. */
+    void suggest(int threshold) {
+        if (busy) return;
+        List<Bild> list = live();
+        proposals = null;
+        start(() -> {
+            List<Gruppieren.Vorschlag> found = Gruppieren.suggest(list, threshold, Fotos::print, stop::get,
+                    i -> progress(i, list.size(), "Ansehen: " + i + " von " + list.size()));
+            return () -> {
+                proposals = found;
+                if (found == null) message = "Abgebrochen.";
+                else if (found.isEmpty()) {
+                    proposals = null;
+                    message = "Keine Bilder gefunden, die sich zu mindestens " + threshold + " % ähneln.";
+                }
             };
         });
     }

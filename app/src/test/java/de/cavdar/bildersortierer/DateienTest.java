@@ -430,4 +430,29 @@ public class DateienTest {
                 de.cavdar.bildersortierer.core.Sicht.label(view.snapshot()));
     }
 
+    @Test
+    public void nachAussehenZuordnen() throws Exception {
+        java.util.List<Bild> all = new java.util.ArrayList<>();
+        int[] colors = {0xff0000, 0xfa0000, 0x00ff00, 0x00fa00, 0x0000ff};
+        for (int c : colors) {
+            Bild e = new Bild(new File("/nirgends/" + all.size() + ".png"), "");
+            e.size = c;
+            all.add(e);
+        }
+        all.get(0).group = "Anna";
+        java.util.function.Function<Bild, de.cavdar.bildersortierer.core.Aehnlich.Abdruck> read = e -> {
+            int[] pixels = new int[64];
+            java.util.Arrays.fill(pixels, (int) e.size);
+            return new de.cavdar.bildersortierer.core.Aehnlich.Abdruck(pixels, 8, 8, 64);
+        };
+        java.util.List<de.cavdar.bildersortierer.core.Gruppieren.Vorschlag> found =
+                de.cavdar.bildersortierer.core.Gruppieren.suggest(all, 90, read, () -> false, i -> {});
+        assertEquals(2, found.size());
+        assertEquals("Anna", found.get(0).group);
+        assertEquals(all.get(1), found.get(0).files.get(0));
+        assertEquals("Ähnlich 1", found.get(1).group);
+        assertEquals(2, found.get(1).files.size()); // Blau bleibt allein und ohne Vorschlag
+        assertEquals("", all.get(1).group); // nur ein Vorschlag, noch nichts geändert
+    }
+
 }

@@ -46,7 +46,7 @@ Browserdaten löschen entfernt auch das Protokoll.
 
 | Thema | App | Web |
 |---|---|---|
-| Zuordnung von Hand | bleibt gespeichert | **geht beim Neueinlesen verloren** (auch nach Rückgängig) |
+| Zuordnung von Hand | bleibt gespeichert | bleibt beim Neueinlesen, **geht beim Neuladen der Seite verloren** |
 | „Unterordner einbeziehen“, Wortzahl | gespeichert | nach Neuladen zurückgesetzt |
 | Dateiarten | ohne SVG und TIFF | auch `svg`, `tif`, `tiff` |
 | Namenssortierung | deutsche Sortierung | zusätzlich zahlenrichtig (`bild2` vor `bild10`) |

@@ -162,6 +162,20 @@ const WEB = __dirname;
   assert.strictEqual(await page.inputValue('#search'), 'berta'); assert.strictEqual(await tiles(), 'berta_1.jpg,berta_2.jpg');
   await page.click('#showAll'); console.log('Kopieren, Löschen, Verlauf ok');
 
+  // Nach Aussehen zuordnen: nur Vorschlag; Neu einlesen behält die Zuordnung
+  await page.evaluate(async () => { const top = await navigator.storage.getDirectory(), d = await top.getDirectoryHandle('aussehen', { create: true });
+    for (const [name, color] of [['Anna_Schmidt_1.png', '#f00'], ['Anna_Schmidt_2.png', '#f00'], ['IMG_1.png', '#f90000'], ['IMG_2.png', '#0f0'], ['IMG_3.png', '#00f900'], ['IMG_4.png', '#00f']]) {
+      const c = new OffscreenCanvas(40, 40), g = c.getContext('2d'); g.fillStyle = color; g.fillRect(0, 0, 40, 40);
+      const w = await (await d.getFileHandle(name, { create: true })).createWritable(); await w.write(await c.convertToBlob()); await w.close(); }
+    pickQueue.push('aussehen'); });
+  await page.click('#open2'); await page.waitForFunction(() => !busy && entries.length === 6);
+  await page.getByRole('button', { name: 'Nach Aussehen zuordnen' }).click(); await page.click('#alikesearch'); await page.waitForSelector('#alikeok:visible');
+  assert.strictEqual(await page.$$eval('#alikelist label', l => l.map(x => x.textContent.trim()).join('|')), 'Zu „Anna Schmidt“: 1 Bild|Neue Gruppe „Ähnlich 1“: 2 Bilder');
+  assert.strictEqual(await page.evaluate(() => live().filter(e => !e.group).length), 4);
+  await page.click('#alikeok'); assert.strictEqual(await page.evaluate(() => live().filter(e => !e.group).length), 1);
+  await page.click('#refresh'); await page.waitForFunction(() => !busy && entries.length === 6);
+  assert.strictEqual(await page.evaluate(() => live().filter(e => e.group === 'Ähnlich 1').length), 2); console.log('Aussehen und Neu einlesen ok');
+
   // Aussehen bleibt nach Neuladen
   await page.click('#navSettings'); await page.click('#looks >> text=Blau'); await page.click('#sizes >> text=Sehr groß'); await page.screenshot({ path: path.join(require('os').tmpdir(), 'blau.png') });
   await page.click('#settings [data-close]'); await page.reload(); await mockAgain();

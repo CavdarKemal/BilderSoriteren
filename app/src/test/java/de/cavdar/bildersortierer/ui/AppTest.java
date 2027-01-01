@@ -164,6 +164,23 @@ public class AppTest {
         a.findViewById(R.id.showAll).performClick();
         assertEquals(3, laidOut(a).getAdapter().getItemCount());
 
+        // nach Aussehen zuordnen: berta sieht anders aus als Anna, erst eine Kopie davon passt
+        Testbilder.write(root, "IMG_0001.png", 3);
+        a.findViewById(R.id.refresh).performClick();
+        runJob(store);
+        assertEquals(4, store.live().size());
+        store.suggest(90);
+        runJob(store);
+        shadowOf(Looper.getMainLooper()).idle();
+        ((androidx.appcompat.app.AlertDialog) ShadowDialog.getLatestDialog())
+                .getButton(android.content.DialogInterface.BUTTON_NEGATIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertNull(store.proposals);
+        new File(root, "IMG_0001.png").delete();
+        a.findViewById(R.id.refresh).performClick();
+        runJob(store);
+        store.message = null;
+
         a.group("Anna");
         assertEquals(2, laidOut(a).getAdapter().getItemCount());
         assertTrue(buttons(a).toString(), buttons(a).contains("2 verschieben"));

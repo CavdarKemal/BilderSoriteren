@@ -215,6 +215,36 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/sortRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="12dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Sortierung" />
+
+            <Spinner
+                android:id="@+id/order"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:contentDescription="Sortierung"
+                android:minHeight="48dp" />
+
+            <Button
+                android:id="@+id/refresh"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="Ordner neu einlesen"
+                android:text="🔄" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/found"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

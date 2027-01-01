@@ -51,5 +51,5 @@ Vorab: [Grundregeln](01-ueberblick.md#grundregeln). Und fast jede Änderung brau
 Beim Schreiben dieser Doku aus dem Code abgelesen, **nicht nachgemessen oder nachgestellt**:
 
 1. **WhatsApp-Dateien:** Aus „WhatsApp“ werden durch die CamelCase-Trennung die Wörter „Whats“ und „App“. Ohne erkannten Vornamen kann so eine Gruppe „Whats App“ entstehen.
-2. **Web:** Handzuordnungen überleben das Neueinlesen nicht.
+2. **Web:** Handzuordnungen überleben das Neuladen der Seite nicht.
 3. **Duplikate-Ansicht:** hat weder Suche noch Filter.

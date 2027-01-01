@@ -1,9 +1,12 @@
-# Schickt eine kurze Mail, nur an die Adresse im Secret MAIL_TO. Starten kann sie nur, wer Schreibrecht hat:
+# Schickt eine kurze Mail, nur an die Adresse im Secret MAIL_TO. Zwei Wege:
+#   Kommentar des Repo-Besitzers an einem Wunsch, der mit **Rückfrage:** oder **Testen:** beginnt
 #   gh workflow run mail.yml -f betreff="..." -f text="..."
 # Das Repo ist öffentlich: nichts Privates in Betreff oder Text schreiben.
 name: Mail
 
 on:
+  issue_comment:
+    types: [created]
   workflow_dispatch:
     inputs:
       betreff:
@@ -17,6 +20,11 @@ permissions: {}
 
 jobs:
   mail:
+    # fremde Kommentare lösen nichts aus
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.comment.user.login == github.repository_owner &&
+      (startsWith(github.event.comment.body, '**Rückfrage:**') || startsWith(github.event.comment.body, '**Testen:**')))
     runs-on: ubuntu-latest
     steps:
       - name: Verschicken
@@ -34,7 +42,17 @@ jobs:
           if missing:
               sys.exit("Secrets fehlen: " + ", ".join(missing))
           with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
-              inputs = json.load(f)["inputs"]
+              event = json.load(f)
+          if "comment" in event:
+              number = event["issue"]["number"]
+              body = event["comment"]["body"]
+              kind = "Rückfrage" if body.startswith("**Rückfrage:**") else "Bitte testen"
+              inputs = {"betreff": "Bilder-Sortierer: %s zu Wunsch #%d" % (kind, number),
+                        "text": body.replace("**", "") +
+                        "\n\nBitte nicht auf diese Mail antworten. Antworte in der App unter Wünsche"
+                        " und nenne die Nummer #%d.\n\n%s" % (number, event["issue"]["html_url"])}
+          else:
+              inputs = event["inputs"]
           mail = EmailMessage()
           mail["From"] = "Bilder-Sortierer <%s>" % os.environ["MAIL_USERNAME"]
           mail["To"] = os.environ["MAIL_TO"]

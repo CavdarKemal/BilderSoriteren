@@ -21,6 +21,9 @@ import android.widget.AutoCompleteTextView;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
+import android.widget.ScrollView;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
@@ -40,10 +43,12 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.slider.Slider;
 
+import com.bumptech.glide.Glide;
 import de.cavdar.bildersortierer.R;
 import de.cavdar.bildersortierer.core.Sicht;
 import de.cavdar.bildersortierer.core.Bild;
 import de.cavdar.bildersortierer.core.Duplikate;
+import de.cavdar.bildersortierer.core.Gruppieren;
 import de.cavdar.bildersortierer.core.Journal;
 import de.cavdar.bildersortierer.core.Namen;
 import de.cavdar.bildersortierer.core.Ordner;
@@ -109,6 +114,7 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
                 }
             });
     private AlertDialog mergeDialog;
+    private AlertDialog proposalDialog;
     private final ActivityResultLauncher<String> notifications =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {});
 
@@ -185,6 +191,25 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         click(R.id.copySel, () -> copyPicker.launch(folderIntent(store.root, "Hierhin kopieren")));
         click(R.id.deleteSel, this::confirmDelete);
         click(R.id.recent, this::showRecent);
+        click(R.id.refresh, () -> {
+            if (!store.busy) store.scan();
+        });
+        Spinner order = findViewById(R.id.order);
+        order.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, Sicht.ORDERS));
+        order.setSelection(store.view.order);
+        order.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> p, View v, int i, long id) {
+                if (i != store.view.order) {
+                    store.setOrder(i);
+                    render();
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> p) {
+            }
+        });
         click(R.id.filter, this::askFilter);
         click(R.id.showAll, () -> {
             store.remember();
@@ -281,6 +306,10 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
             mergeDialog.setOnDismissListener(null);
             mergeDialog.dismiss();
         }
+        if (proposalDialog != null) {
+            proposalDialog.setOnDismissListener(null);
+            proposalDialog.dismiss();
+        }
         if (messageDialog != null) {
             messageDialog.setOnDismissListener(null);
             messageDialog.dismiss();
@@ -350,6 +379,7 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         enable(R.id.navUndo, allowed && !store.busy && store.lastBatch() != null);
         showMessage();
         showMergePlan();
+        showProposals();
 
         if (home) {
             renderStart(allowed, ready);
@@ -371,7 +401,8 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         seen = visible();
         whole = allGroups();
         Map<String, List<Bild>> groups = grouped(seen);
-        if (store.current != null && !store.current.equals("*") && !whole.containsKey(store.current)) {
+        // während des Neueinlesens ist die Liste leer: dann nicht aus der Gruppe werfen
+        if (!store.busy && store.current != null && !store.current.equals("*") && !whole.containsKey(store.current)) {
             store.current = null;
         }
         renderFinder();
@@ -380,7 +411,12 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         actions.removeAllViews();
         if (store.showDups) renderDups(actions);
         else if (store.current == null && store.view.narrowed()) renderFound(actions);
-        else if (store.current == null) renderGroups(groups);
+        else if (store.current == null) {
+            renderGroups(groups);
+            if (whole.containsKey("")) {
+                action(actions, "Nach Aussehen zuordnen (" + whole.get("").size() + ")", false, this::askLikeness);
+            }
+        }
         else renderImages(groups, actions);
 
         int selected = selected().size();
@@ -423,6 +459,8 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
 
     private void renderFinder() {
         show(R.id.finder, !store.showDups);
+        show(R.id.sortRow, !store.showDups);
+        enable(R.id.refresh, !store.busy);
         show(R.id.found, !store.showDups && store.view.narrowed());
         EditText search = findViewById(R.id.search);
         if (!search.getText().toString().equals(store.view.query)) search.setText(store.view.query);
@@ -462,7 +500,6 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
     private void askFilter() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        Spinner order = choice(box, "Sortierung", Sicht.ORDERS, store.view.order);
         Spinner type = choice(box, "Dateiart", Sicht.TYPES, store.view.type);
         Spinner period = choice(box, "Zeitraum (letzte Änderung)", Sicht.PERIODS, store.view.period);
         CheckBox unassigned = new CheckBox(this);
@@ -470,11 +507,10 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         unassigned.setChecked(store.view.unassigned);
         box.addView(unassigned);
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Sortieren und filtern")
+                .setTitle("Filtern")
                 .setView(padded(box))
                 .setNegativeButton("Abbrechen", null)
                 .setPositiveButton("Übernehmen", (d, w) -> {
-                    store.setOrder(order.getSelectedItemPosition());
                     store.view.type = type.getSelectedItemPosition();
                     store.view.period = period.getSelectedItemPosition();
                     store.view.unassigned = unassigned.isChecked();
@@ -689,6 +725,7 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
                 store.assign(allGroups().get(current), "");
             });
         }
+        if (!all && current.isEmpty()) action(actions, "Nach Aussehen zuordnen", false, this::askLikeness);
         action(actions, "Alle auswählen", false, () -> {
             for (Bild e : files) e.selected = true;
             render();
@@ -961,6 +998,60 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
                 .setMessage(store.message)
                 .setPositiveButton("Schließen", null)
                 .setOnDismissListener(d -> store.message = null)
+                .show();
+    }
+
+    private void askLikeness() {
+        int[] percent = {90, 85, 75};
+        String[] labels = {"Streng: fast identisch (90 %)", "Mittel (85 %)", "Locker: auch nur ungefähr (75 %)"};
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Wie ähnlich müssen die Bilder sein?")
+                .setItems(labels, (d, i) -> store.suggest(percent[i]))
+                .setNegativeButton("Abbrechen", null)
+                .show();
+    }
+
+    /** Die Vorschläge mit kleinen Bildern; jeder lässt sich abwählen. */
+    private void showProposals() {
+        List<Gruppieren.Vorschlag> found = store.proposals;
+        if (found == null || store.busy || (proposalDialog != null && proposalDialog.isShowing())) return;
+        float d = getResources().getDisplayMetrics().density;
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        List<CheckBox> checks = new ArrayList<>();
+        for (Gruppieren.Vorschlag v : found) {
+            CheckBox check = new CheckBox(this);
+            check.setText((v.fresh ? "Neue Gruppe „" + v.group + "“: " : "Zu „" + v.group + "“: ") + v.files.size()
+                    + (v.files.size() == 1 ? " Bild" : " Bilder"));
+            check.setChecked(true);
+            checks.add(check);
+            box.addView(check);
+            HorizontalScrollView scroll = new HorizontalScrollView(this);
+            LinearLayout row = new LinearLayout(this);
+            for (Bild e : v.files.subList(0, Math.min(12, v.files.size()))) {
+                ImageView image = new ImageView(this);
+                image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                image.setContentDescription(e.name());
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams((int) (64 * d), (int) (64 * d));
+                p.setMarginEnd((int) (4 * d));
+                row.addView(image, p);
+                Glide.with(this).load(e.file).override(200, 200).into(image);
+            }
+            scroll.addView(row);
+            box.addView(scroll);
+        }
+        ScrollView all = new ScrollView(this);
+        all.addView(box);
+        proposalDialog = new MaterialAlertDialogBuilder(this)
+                .setTitle("Vorschläge nach Aussehen")
+                .setView(padded(all))
+                .setNegativeButton("Abbrechen", null)
+                .setPositiveButton("Zuordnen", (dialog, w) -> {
+                    for (int i = 0; i < found.size(); i++) {
+                        if (checks.get(i).isChecked()) store.assign(found.get(i).files, found.get(i).group);
+                    }
+                })
+                .setOnDismissListener(dialog -> store.proposals = null)
                 .show();
     }
 

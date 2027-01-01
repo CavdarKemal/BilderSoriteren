@@ -112,6 +112,9 @@ button.look small{color:var(--soft)}
 .two button{flex:1;min-width:0}
 #finder{display:grid;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}
 #finder input[type=text],#finder select{width:100%}
+.sortrow{display:flex;gap:6px}.sortrow select{flex:1}
+#alike .thumbs{display:flex;gap:4px;overflow-x:auto;margin-bottom:8px}#alike .thumbs img{width:64px;height:64px;object-fit:cover}
+#alike label{display:block}#alikelist{max-height:55vh;overflow:auto}
 .wish{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:8px}
 .wish p{white-space:pre-wrap;margin:6px 0;overflow-wrap:anywhere}
 #wishText{width:100%;height:90px;resize:vertical}
@@ -196,7 +199,7 @@ dialog .row{justify-content:flex-end}
 <body>
 <svg id="welt" preserveAspectRatio="xMidYMax slice" viewBox="0 0 400 800" aria-hidden="true"></svg>
 <header>
-  <h1>Bilder-Sortierer <small>Web 2.0</small></h1>
+  <h1>Bilder-Sortierer <small>Web 2.1</small></h1>
   <nav>
     <button id="navStart">Start</button>
     <button id="navGroups">🖼 Gruppen</button>
@@ -234,7 +237,7 @@ dialog .row{justify-content:flex-end}
     <div id="finder">
       <input type="text" id="search" placeholder="🔍 Suchen" aria-label="Suchen nach Datei, Gruppe oder Unterordner">
       <select id="recent" aria-label="Letzte Suchen"></select>
-      <select id="order" aria-label="Sortierung"></select>
+      <div class="sortrow"><select id="order" aria-label="Sortierung"></select><button id="refresh" aria-label="Ordner neu einlesen" title="Ordner neu einlesen">🔄</button></div>
       <select id="type" aria-label="Dateiart"></select>
       <select id="period" aria-label="Zeitraum (letzte Änderung)"></select>
       <label class="check"><input type="checkbox" id="unassigned"> nur ohne Zuordnung</label>
@@ -275,6 +278,12 @@ dialog .row{justify-content:flex-end}
 <div id="busy" class="row" hidden><span id="busytext" role="status"></span><progress id="prog"></progress><button id="stop">Abbrechen</button></div>
 <div id="msg" role="status" hidden><span></span><button>Schließen</button></div>
 
+<dialog id="alike"><h2>Nach Aussehen zuordnen</h2>
+  <p>Erkannt werden nur fast gleich aussehende Bilder, keine Personen.</p>
+  <label>Wie ähnlich? <select id="alikelevel"><option value="90">Streng: fast identisch (90 %)</option><option value="85">Mittel (85 %)</option><option value="75">Locker: auch nur ungefähr (75 %)</option></select></label>
+  <div id="alikelist"></div>
+  <div class="row"><button class="main" id="alikesearch">Suchen</button><button class="main" id="alikeok" hidden>Zuordnen</button><button id="alikeno">Schließen</button></div>
+</dialog>
 <dialog id="ask"><form method="dialog">
   <h2></h2><p></p><input type="text" hidden aria-label="Name">
   <div class="row"><button type="button" id="askno">Abbrechen</button><button class="main" value="ok"></button></div>
@@ -290,7 +299,7 @@ dialog .row{justify-content:flex-end}
 <dialog id="help" class="page">
   <h2>Anleitung</h2>
   <p><b>1. Ordner wählen.</b> Mit „Unterordner einbeziehen“ werden auch die Unterordner gelesen, mit „Versteckte Ordner einbeziehen“ auch die, deren Name mit einem Punkt beginnt. Der Browser fragt, ob die Seite den Ordner ändern darf.</p>
-  <p><b>Suchen und filtern.</b> Über den Gruppen suchst du nach Datei, Gruppe oder Unterordner, sortierst und grenzt nach Dateiart und Zeitraum ein. Ist etwas ausgeblendet, wird nur das Gefundene verschoben. Gesucht oder gefiltert siehst du gleich die passenden Bilder; die markierten kannst du verschieben, kopieren oder löschen. „Letzte Suchen“ merkt sich die zehn jüngsten.</p>
+  <p><b>Suchen und filtern.</b> Über den Gruppen suchst du nach Datei, Gruppe oder Unterordner, sortierst und grenzt nach Dateiart und Zeitraum ein. Ist etwas ausgeblendet, wird nur das Gefundene verschoben. Gesucht oder gefiltert siehst du gleich die passenden Bilder; die markierten kannst du verschieben, kopieren oder löschen. „Letzte Suchen“ merkt sich die zehn jüngsten. 🔄 liest den Ordner neu ein. „Nach Aussehen zuordnen“ schlägt für Bilder ohne Namen eine Gruppe vor, wenn sie fast gleich aussehen; Personen erkennt das nicht.</p>
   <p><b>2. Gruppen prüfen und korrigieren.</b> Umbenennen, auflösen, Bilder ankreuzen und „Zuordnen“. Eigene Namen haben Vorrang.</p>
   <p><b>3. Verschieben.</b> Vorher siehst du Anzahl und Ziel.</p>
   <p><b>4. Duplikate.</b> In diesem Ordner oder im Vergleich mit einem zweiten. Die überzähligen kommen nach „_Duplikate“. Mit dem Regler „Ähnlichkeit“ findest du auch ähnlich aussehende Bilder; dort markierst du selbst, was weg soll.</p>
@@ -439,6 +448,7 @@ async function readStats(){
 function showAll(){Object.assign(find,{query:"",type:0,period:0,unassigned:false});$("#search").value="";$("#type").selectedIndex=$("#period").selectedIndex=0;$("#unassigned").checked=false}
 for(const [id,list] of [["#order",ORDERS],["#type",TYPES],["#period",PERIODS]]) $(id).replaceChildren(...list.map((t,i)=>el("option",{value:i,textContent:t})));
 $("#order").value=order;
+$("#refresh").onclick=()=>{if(!busy&&root) scan()};
 /* die letzten zehn Suchen samt Filtern; gemerkt wird, wenn man fertig ist, nicht bei jedem Buchstaben */
 let history_=[]; try{history_=JSON.parse(localStorage.getItem("bs-verlauf")||"[]")}catch{}
 const findLabel=f=>[f.query&&`„${f.query}“`,f.type&&TYPES[f.type],f.period&&PERIODS[f.period],f.unassigned&&"ohne Zuordnung"].filter(Boolean).join(" · ");
@@ -490,7 +500,7 @@ function controls(){
   const open=visible().filter(e=>e.group&&!isDone(e)).length;
   $("#moveAll").disabled=busy||!open;
   $("#moveAll").textContent=narrowed()?`${open} gefundene in Gruppenordner verschieben`:"Alle Gruppen verschieben";
-  for(const s of ["#rescan","#open1","#open2","#cardMerge","#cardCompare","#sub","#mode","#applyNames","#assign","#moveSel","#copySel","#deleteSel","#search","#order","#type","#period","#unassigned","#showAll"]) $(s).disabled=busy;
+  for(const s of ["#rescan","#open1","#open2","#cardMerge","#cardCompare","#sub","#mode","#applyNames","#assign","#refresh","#moveSel","#copySel","#deleteSel","#search","#order","#type","#period","#unassigned","#showAll"]) $(s).disabled=busy;
   document.querySelectorAll("main .act").forEach(b=>b.disabled=busy);
 }
 
@@ -521,7 +531,7 @@ function render(){
   if(needStats()) readStats();
   for(const e of live()) if(e.sel&&!(find.period&&e.mod===undefined)&&!matches(e)) e.sel=false;          // was ausgeblendet ist, ist auch nicht ausgewählt
   const whole=groupMap(), shownList=visible(), m=groupMap(shownList), names=groupOrder(m);
-  if(cur!=="*"&&!whole.has(cur)) cur="*";
+  if(!busy&&cur!=="*"&&!whole.has(cur)) cur="*";
   $("#finder").hidden=view!=="groups"; $("#found").hidden=!narrowed();
   $("#foundText").textContent=`${shownList.length} von ${live().length} Bildern`;
   const item=(key,label,list)=>{const done=key&&key!=="*"&&(whole.get(key)||list).every(isDone);
@@ -542,6 +552,7 @@ function renderGrid(m){
     el("button",{className:"act",textContent:"Umbenennen",onclick:renameGroup}),
     el("button",{className:"act",textContent:"Gruppe auflösen",onclick:()=>{(groupMap().get(cur)||[]).forEach(e=>{e.group="";e.manual=true});cur="";render()}}),
     el("button",{className:"main act",hidden:!open,textContent:`${open} in Ordner „${folderName(cur)}“ verschieben`,onclick:()=>moveGroups([cur])}));
+  if((cur==="*"||cur==="")&&live().some(e=>!e.group)) act.append(el("button",{className:"act",textContent:"Nach Aussehen zuordnen",onclick:openAlike}));
   const title=cur==="*"?"Alle Bilder":cur||"Ohne Zuordnung";
   const grid=el("div",{className:"grid"});
   shown.forEach((e,i)=>{
@@ -744,12 +755,19 @@ async function walkImages(base,step,second){
   }};
   await walk(base,""); return out;
 }
+let scanned=null;
 async function scan(){
+  // derselbe Ordner noch einmal: Handzuordnungen und offene Gruppe bleiben
+  const same=scanned===root, byHand=new Map(same?entries.filter(e=>e.manual&&!e.trashed&&!e.second).map(e=>[e.path+"/"+e.name,e.group]):[]);
+  scanned=root;
   for(const e of entries) if(e.thumb) URL.revokeObjectURL(e.thumb);
-  entries=[]; dupSets=null; compared=false; cur="*";
+  entries=[]; dupSets=null; compared=false; if(!same) cur="*";
+  const keep=cur;
   showWork(); $("#folder").textContent=root.name;
   await work("Einlesen",0,async step=>{
-    step(0,"Ordner wird gelesen"); entries=await walkImages(root,step,false); regroup();
+    step(0,"Ordner wird gelesen"); entries=await walkImages(root,step,false);
+    for(const e of entries){const g=byHand.get(e.path+"/"+e.name); if(g!==undefined){e.group=g;e.manual=true}}
+    regroup(); cur=keep;
     if(stopFlag) say("Einlesen abgebrochen. Die Liste ist unvollständig.");
   });
 }
@@ -1053,6 +1071,46 @@ async function similarSets(list,two,step,errs){
 }
 const removes=(s,e)=>s.similar?s.remove.has(e):e!==s.keep;
 
+/* ---------- Nach Aussehen zuordnen: nur Vorschläge, zugeordnet wird erst nach Bestätigung ---------- */
+let proposals=[];
+function openAlike(){proposals=[]; $("#alikelist").replaceChildren(); $("#alikeok").hidden=true; $("#alikesearch").hidden=false; $("#alike").showModal()}
+$("#alikeno").onclick=()=>$("#alike").close();
+$("#alikelevel").onchange=()=>{$("#alikelist").replaceChildren(); $("#alikeok").hidden=true; $("#alikesearch").hidden=false};
+async function suggest(min,step){
+  const all=[], list=live(); let i=0;
+  for(const e of list){ if(stopFlag) return null; step(0,`Ansehen: ${++i} von ${list.length}`); try{all.push({e,p:await readPrint(await e.handle.getFile())})}catch{} }
+  const join=new Map(), rest=[];
+  for(const x of all.filter(x=>!x.e.group)){
+    let best=null, most=min-1;
+    for(const o of all) if(o.e.group){const v=percent(x.p,o.p); if(v>most){most=v;best=o.e.group}}
+    if(best===null){rest.push(x);continue}
+    if(!join.has(best)) join.set(best,{group:best,fresh:false,files:[]});
+    join.get(best).files.push(x.e);
+  }
+  const groups=[]; for(const x of rest){const g=groups.find(g=>percent(g[0].p,x.p)>=min); g?g.push(x):groups.push([x])}
+  const names=new Set(list.filter(e=>e.group).map(e=>fold(e.group))), out=[...join.values()]; let n=0;
+  for(const g of groups){ if(g.length<2) continue; let name; do name=`Ähnlich ${++n}`; while(names.has(fold(name))); out.push({group:name,fresh:true,files:g.map(x=>x.e)}) }
+  return out;
+}
+$("#alikesearch").onclick=async()=>{
+  const min=+$("#alikelevel").value; $("#alike").close();
+  let found=null; await work("Ansehen",0,async step=>{found=await suggest(min,step)});
+  if(!found) return;
+  if(!found.length){say(`Keine Bilder gefunden, die sich zu mindestens ${min} % ähneln.`);return}
+  proposals=found;
+  $("#alikelist").replaceChildren(...found.map(v=>{
+    v.box=el("input",{type:"checkbox",checked:true});
+    const row=el("div",{className:"thumbs"});
+    for(const e of v.files.slice(0,12)){const img=el("img",{alt:e.name,title:e.name}); row.append(img); thumb(e).then(u=>u&&(img.src=u))}
+    return el("div",{},el("label",{},v.box,` ${v.fresh?`Neue Gruppe „${v.group}“`:`Zu „${v.group}“`}: ${v.files.length} ${v.files.length===1?"Bild":"Bilder"}`),row);
+  }));
+  $("#alikesearch").hidden=true; $("#alikeok").hidden=false; $("#alike").showModal();
+};
+$("#alikeok").onclick=()=>{
+  for(const v of proposals) if(v.box.checked) for(const e of v.files){e.group=v.group;e.manual=true}
+  $("#alike").close(); render();
+};
+
 /* ---------- Duplikate ---------- */
 const kb=n=>n<1048576?Math.max(1,Math.round(n/1024))+" KB":(n/1048576).toLocaleString("de",{maximumFractionDigits:1})+" MB";
 async function findDups(other){
@@ -1179,7 +1237,7 @@ $("#wishSave").onclick=()=>{
   const text=$("#wishText").value.trim(); if(text.length<3){$("#wishText").focus();return}
   const old=wishes.find(w=>w.id===editing);
   if(old){ if(old.text!==text){old.text=text; old.delivered=0; old.number=0} saveWishes(); endEdit(); return }
-  const w={id:Date.now(),created:Date.now(),version:"Web 2.0",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
+  const w={id:Date.now(),created:Date.now(),version:"Web 2.1",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
 };
 addEventListener("online",flush); flush();
 

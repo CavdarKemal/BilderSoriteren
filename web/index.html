@@ -199,7 +199,7 @@ dialog .row{justify-content:flex-end}
 <body>
 <svg id="welt" preserveAspectRatio="xMidYMax slice" viewBox="0 0 400 800" aria-hidden="true"></svg>
 <header>
-  <h1>Bilder-Sortierer <small>Web 2.1</small></h1>
+  <h1>Bilder-Sortierer <small>Web 2.2</small></h1>
   <nav>
     <button id="navStart">Start</button>
     <button id="navGroups">🖼 Gruppen</button>
@@ -237,7 +237,7 @@ dialog .row{justify-content:flex-end}
     <div id="finder">
       <input type="text" id="search" placeholder="🔍 Suchen" aria-label="Suchen nach Datei, Gruppe oder Unterordner">
       <select id="recent" aria-label="Letzte Suchen"></select>
-      <div class="sortrow"><select id="order" aria-label="Sortierung"></select><button id="refresh" aria-label="Ordner neu einlesen" title="Ordner neu einlesen">🔄</button></div>
+      <div class="sortrow"><select id="order" aria-label="Sortieren nach"></select><button id="dir">↑ A–Z</button><button id="refresh" aria-label="Ordner neu einlesen" title="Ordner neu einlesen">🔄</button></div>
       <select id="type" aria-label="Dateiart"></select>
       <select id="period" aria-label="Zeitraum (letzte Änderung)"></select>
       <label class="check"><input type="checkbox" id="unassigned"> nur ohne Zuordnung</label>
@@ -410,7 +410,10 @@ const folderName=l=>{let s=l.replace(/[\\/:*?"<>|\x00-\x1f]/g,"_").replace(/[. ]
 const isDone=e=>!!e.group&&!e.path.includes("/")&&fold(e.path)===fold(folderName(e.group));
 
 /* ---------- Suchen, Filtern, Sortieren: ändert nur, was zu sehen ist; verschoben wird nur das Sichtbare ---------- */
-const ORDERS=["Name A–Z","Name Z–A","Neueste zuerst","Älteste zuerst","Größte zuerst","Kleinste zuerst","Meiste Bilder zuerst"];
+const ORDERS=["Name A–Z","Name Z–A","Neueste zuerst","Älteste zuerst","Größte zuerst","Kleinste zuerst","Meiste Bilder zuerst","Wenigste Bilder zuerst"];
+/* Oberfläche: wonach, dazu die Richtung (aufwärts, abwärts); gespeichert bleibt die eine Zahl order */
+const BY=["Name","Datum","Größe","Anzahl Bilder"], ORDER=[[0,1],[3,2],[5,4],[7,6]], DIRECTION=[["↑ A–Z","↓ Z–A"],["↑ älteste","↓ neueste"],["↑ kleinste","↓ größte"],["↑ wenigste","↓ meiste"]];
+const by=()=>Math.max(0,ORDER.findIndex(o=>o.includes(order))), descending=()=>ORDER[by()][1]===order;
 const TYPES=["Alle Dateiarten","JPG","PNG","GIF","WEBP","HEIC","Andere"];
 const PERIODS=["Jeder Zeitraum","Heute","Dieser Monat","Dieses Jahr"];
 const find={query:"",type:0,period:0,unassigned:false};
@@ -433,7 +436,7 @@ function imageOrder(a,b){
 }
 function groupOrder(m){
   const max=l=>l.reduce((n,e)=>Math.max(n,e.mod||0),0), min=l=>l.reduce((n,e)=>Math.min(n,e.mod||0),Infinity), sum=l=>l.reduce((n,e)=>n+(e.bytes||0),0);
-  const key={2:l=>-max(l),3:min,4:l=>-sum(l),5:sum,6:l=>-l.length}[order];
+  const key={2:l=>-max(l),3:min,4:l=>-sum(l),5:sum,6:l=>-l.length,7:l=>l.length}[order];
   return [...m.keys()].filter(Boolean).sort((a,b)=>order===1?byName(b,a):key?key(m.get(a))-key(m.get(b))||byName(a,b):byName(a,b));
 }
 /* Datum und Größe werden erst gelesen, wenn Sortierung oder Zeitraum sie brauchen */
@@ -446,8 +449,11 @@ async function readStats(){
   reading=false; render();
 }
 function showAll(){Object.assign(find,{query:"",type:0,period:0,unassigned:false});$("#search").value="";$("#type").selectedIndex=$("#period").selectedIndex=0;$("#unassigned").checked=false}
-for(const [id,list] of [["#order",ORDERS],["#type",TYPES],["#period",PERIODS]]) $(id).replaceChildren(...list.map((t,i)=>el("option",{value:i,textContent:t})));
-$("#order").value=order;
+for(const [id,list] of [["#order",BY],["#type",TYPES],["#period",PERIODS]]) $(id).replaceChildren(...list.map((t,i)=>el("option",{value:i,textContent:t})));
+function showOrder(){$("#order").value=by(); $("#dir").textContent=DIRECTION[by()][descending()?1:0]}
+function setOrder(value){order=value; localStorage.setItem("bs-sortierung",order); showOrder(); render()}
+showOrder();
+$("#dir").onclick=()=>setOrder(ORDER[by()][descending()?0:1]);
 $("#refresh").onclick=()=>{if(!busy&&root) scan()};
 /* die letzten zehn Suchen samt Filtern; gemerkt wird, wenn man fertig ist, nicht bei jedem Buchstaben */
 let history_=[]; try{history_=JSON.parse(localStorage.getItem("bs-verlauf")||"[]")}catch{}
@@ -472,7 +478,7 @@ $("#recent").onchange=()=>{
 $("#search").oninput=()=>{find.query=$("#search").value;changed()};
 $("#search").onchange=remember;
 showRecent();
-$("#order").onchange=()=>{order=+$("#order").value;localStorage.setItem("bs-sortierung",order);render()};
+$("#order").onchange=()=>setOrder(ORDER[+$("#order").value][descending()?1:0]);
 $("#type").onchange=()=>{find.type=+$("#type").value;remember();changed()};
 $("#period").onchange=()=>{find.period=+$("#period").value;remember();changed()};
 $("#unassigned").onchange=()=>{find.unassigned=$("#unassigned").checked;remember();changed()};
@@ -500,7 +506,7 @@ function controls(){
   const open=visible().filter(e=>e.group&&!isDone(e)).length;
   $("#moveAll").disabled=busy||!open;
   $("#moveAll").textContent=narrowed()?`${open} gefundene in Gruppenordner verschieben`:"Alle Gruppen verschieben";
-  for(const s of ["#rescan","#open1","#open2","#cardMerge","#cardCompare","#sub","#mode","#applyNames","#assign","#refresh","#moveSel","#copySel","#deleteSel","#search","#order","#type","#period","#unassigned","#showAll"]) $(s).disabled=busy;
+  for(const s of ["#rescan","#open1","#open2","#cardMerge","#cardCompare","#sub","#mode","#applyNames","#assign","#refresh","#dir","#moveSel","#copySel","#deleteSel","#search","#order","#type","#period","#unassigned","#showAll"]) $(s).disabled=busy;
   document.querySelectorAll("main .act").forEach(b=>b.disabled=busy);
 }
 
@@ -1237,7 +1243,7 @@ $("#wishSave").onclick=()=>{
   const text=$("#wishText").value.trim(); if(text.length<3){$("#wishText").focus();return}
   const old=wishes.find(w=>w.id===editing);
   if(old){ if(old.text!==text){old.text=text; old.delivered=0; old.number=0} saveWishes(); endEdit(); return }
-  const w={id:Date.now(),created:Date.now(),version:"Web 2.1",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
+  const w={id:Date.now(),created:Date.now(),version:"Web 2.2",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
 };
 addEventListener("online",flush); flush();
 

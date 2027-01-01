@@ -195,13 +195,17 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
             if (!store.busy) store.scan();
         });
         Spinner order = findViewById(R.id.order);
-        order.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, Sicht.ORDERS));
-        order.setSelection(store.view.order);
+        order.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, Sicht.BY));
+        order.setSelection(store.view.by());
+        click(R.id.direction, () -> {
+            store.setOrder(Sicht.order(store.view.by(), !store.view.descending()));
+            render();
+        });
         order.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> p, View v, int i, long id) {
-                if (i != store.view.order) {
-                    store.setOrder(i);
+                if (i != store.view.by()) {
+                    store.setOrder(Sicht.order(i, store.view.descending()));
                     render();
                 }
             }
@@ -460,6 +464,7 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
     private void renderFinder() {
         show(R.id.finder, !store.showDups);
         show(R.id.sortRow, !store.showDups);
+        text(R.id.direction, store.view.direction());
         enable(R.id.refresh, !store.busy);
         show(R.id.found, !store.showDups && store.view.narrowed());
         EditText search = findViewById(R.id.search);

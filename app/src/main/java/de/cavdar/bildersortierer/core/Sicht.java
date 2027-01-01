@@ -10,7 +10,29 @@ import java.util.Locale;
 /** Suchen, Filtern, Sortieren. Ändert nur, was zu sehen ist; verschoben wird dann auch nur das Sichtbare. */
 public final class Sicht {
     public static final String[] ORDERS = {"Name A–Z", "Name Z–A", "Neueste zuerst", "Älteste zuerst",
-            "Größte zuerst", "Kleinste zuerst", "Meiste Bilder zuerst"};
+            "Größte zuerst", "Kleinste zuerst", "Meiste Bilder zuerst", "Wenigste Bilder zuerst"};
+    /** Oberfläche: wonach, dazu die Richtung. Gespeichert bleibt die eine Zahl {@link #order}. */
+    public static final String[] BY = {"Name", "Datum", "Größe", "Anzahl Bilder"};
+    private static final int[][] ORDER = {{0, 1}, {3, 2}, {5, 4}, {7, 6}}; // aufwärts, abwärts
+    private static final String[][] DIRECTION = {{"↑ A–Z", "↓ Z–A"}, {"↑ älteste", "↓ neueste"},
+            {"↑ kleinste", "↓ größte"}, {"↑ wenigste", "↓ meiste"}};
+
+    public static int order(int by, boolean descending) {
+        return ORDER[by][descending ? 1 : 0];
+    }
+
+    public int by() {
+        for (int i = 0; i < ORDER.length; i++) if (ORDER[i][0] == order || ORDER[i][1] == order) return i;
+        return 0;
+    }
+
+    public boolean descending() {
+        return ORDER[by()][1] == order;
+    }
+
+    public String direction() {
+        return DIRECTION[by()][descending() ? 1 : 0];
+    }
     public static final String[] TYPES = {"Alle Dateiarten", "JPG", "PNG", "GIF", "WEBP", "HEIC", "Andere"};
     public static final String[] PERIODS = {"Jeder Zeitraum", "Heute", "Dieser Monat", "Dieses Jahr"};
 
@@ -165,6 +187,7 @@ public final class Sicht {
             case 4: by = Comparator.<String>comparingLong(g -> -bytes(groups.get(g))).thenComparing(names); break;
             case 5: by = Comparator.<String>comparingLong(g -> bytes(groups.get(g))).thenComparing(names); break;
             case 6: by = Comparator.<String>comparingInt(g -> -groups.get(g).size()).thenComparing(names); break;
+            case 7: by = Comparator.<String>comparingInt(g -> groups.get(g).size()).thenComparing(names); break;
             default: by = names;
         }
         List<String> out = new ArrayList<>(groups.keySet());

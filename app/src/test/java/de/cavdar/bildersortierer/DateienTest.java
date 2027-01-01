@@ -455,4 +455,18 @@ public class DateienTest {
         assertEquals("", all.get(1).group); // nur ein Vorschlag, noch nichts geändert
     }
 
+    @Test
+    public void sortierenNachUndRichtung() {
+        de.cavdar.bildersortierer.core.Sicht view = new de.cavdar.bildersortierer.core.Sicht();
+        for (int by = 0; by < de.cavdar.bildersortierer.core.Sicht.BY.length; by++) {
+            for (boolean down : new boolean[]{false, true}) {
+                view.order = de.cavdar.bildersortierer.core.Sicht.order(by, down);
+                assertEquals(by, view.by());
+                assertEquals(down, view.descending());
+            }
+        }
+        view.order = 2; // „Neueste zuerst“ aus 2.1 bleibt, was es war
+        assertEquals("↓ neueste", view.direction());
+    }
+
 }

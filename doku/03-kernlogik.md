@@ -126,7 +126,7 @@ Behalten wird vorgeschlagen, was die kleinste Punktzahl hat: nicht im Gruppenord
 | Feld | Werte |
 |---|---|
 | `query` | Suchtext, über Dateiname, Gruppe und Unterordner |
-| `order` | Index in `ORDERS`; „Meiste Bilder“ wirkt nur auf Gruppen |
+| `order` | Index in `ORDERS`; die Oberfläche zeigt ihn als Kriterium (`BY`) plus Richtung (`order(by, descending)`). „Anzahl Bilder“ wirkt nur auf Gruppen |
 | `type` | Index in `TYPES` |
 | `period` | Index in `PERIODS`, nach Änderungsdatum |
 | `unassigned` | nur ohne Zuordnung |

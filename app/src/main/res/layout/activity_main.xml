@@ -224,7 +224,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Sortierung" />
+                android:text="Nach" />
 
             <Spinner
                 android:id="@+id/order"
@@ -232,8 +232,16 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:contentDescription="Sortierung"
+                android:contentDescription="Sortieren nach"
                 android:minHeight="48dp" />
+
+            <Button
+                android:id="@+id/direction"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:text="↑ A–Z" />
 
             <Button
                 android:id="@+id/refresh"

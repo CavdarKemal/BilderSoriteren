@@ -26,7 +26,7 @@ Es gibt zwei Ausgaben mit demselben Verhalten:
 Diese Regeln sind der Kern des Projekts. Keine Änderung darf sie brechen.
 
 1. **Nie überschreiben.** Bei Namensgleichheit bekommt die ankommende Datei „ (2)“, „ (3)“ …
-2. **Nie endgültig löschen.** „Löschen“ heißt: nach `_Papierkorb` verschieben. Überzählige Duplikate gehen nach `_Duplikate`. Einzige Ausnahme: Beim Zusammenführen wird eine zweite, Byte für Byte identische Kopie gelöscht; Rückgängig stellt sie wieder her.
+2. **Nie endgültig löschen.** „Löschen“ heißt: nach `_Papierkorb` verschieben. Überzählige Duplikate gehen nach `_Duplikate`. Ausnahmen: Beim Zusammenführen und beim Einordnen neuer Bilder wird eine zweite, Byte für Byte identische Kopie gelöscht, und beim Einsortieren und Einordnen verschwinden Verzeichnisse, die dabei ganz leer werden. Rückgängig stellt beides wieder her.
 3. **Erst protokollieren, dann handeln.** Jeder Schritt steht im Protokoll, bevor er ausgeführt wird.
 4. **Original erst entfernen, wenn die Kopie geprüft ist.**
 5. **Bearbeiten speichert immer eine Kopie.**

@@ -10,7 +10,7 @@
 | `ViewerActivity` | Bildansicht und Werkzeuge |
 | `SettingsActivity` | Aussehen, Schriftgröße, Wunsch-Kennwort |
 | `WunschActivity`, `WunschPost` | Wunschliste und Versand |
-| `InfoActivity` | „Über“ und Anleitung |
+| `InfoActivity` | „Über“, Weitere Apps und Anleitung |
 | `Store` | Zustand und Aktionen |
 | `JobService` | Vordergrunddienst für lange Arbeiten |
 | `ItemAdapter` | Liste: Gruppe, Überschrift, Kachel |

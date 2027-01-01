@@ -11,9 +11,11 @@
 ```sh
 ./gradlew testDebugUnitTest lintDebug assembleRelease
 node web/test.js
+# Dauerregel (Kemal, 01.01.2027): jetzt Anleitung (activity_info.xml, web/index.html) und doku/
+# aktualisieren; wurde dabei Code geändert, die beiden Zeilen oben wiederholen
 git commit …            # ohne Hinweise auf KI-Werkzeuge in der Nachricht
 git push origin main
-V=2.7
+V=2.8
 cp app/build/outputs/apk/release/Bilder-Sortierer-$V.apk /tmp/Bilder-Sortierer.apk
 gh release create v$V app/build/outputs/apk/release/Bilder-Sortierer-$V.apk /tmp/Bilder-Sortierer.apk \
   --title "Bilder-Sortierer $V" --notes "…"

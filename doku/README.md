@@ -1,6 +1,6 @@
 # Entwickler-Doku: Bilder-Sortierer
 
-Stand: 31.12.2026 · App 2.7 (versionCode 30) · Web 2.7
+Stand: 01.01.2027 · App 2.8 (versionCode 31) · Web 2.8
 
 | Kapitel | Inhalt |
 |---|---|

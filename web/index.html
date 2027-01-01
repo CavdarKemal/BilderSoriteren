@@ -217,7 +217,7 @@ dialog .row{justify-content:flex-end}
 <body>
 <svg id="welt" preserveAspectRatio="xMidYMax slice" viewBox="0 0 400 800" aria-hidden="true"></svg>
 <header>
-  <div id="brand"><h1>Bilder-Sortierer</h1><div><small>Web 2.7</small><span class="fass"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c-3.6 3.4-3.6 9 0 12.4M8 1.8c3.6 3.4 3.6 9 0 12.4"/></svg>WEB</span></div></div>
+  <div id="brand"><h1>Bilder-Sortierer</h1><div><small>Web 2.8</small><span class="fass"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c-3.6 3.4-3.6 9 0 12.4M8 1.8c3.6 3.4 3.6 9 0 12.4"/></svg>WEB</span></div></div>
   <nav id="felder" aria-label="Schnellzugriff">
     <button id="navStart" aria-current="page"><span aria-hidden="true">🏠</span> Start</button>
     <button id="menueKnopf" aria-controls="menue" aria-expanded="false"><span aria-hidden="true">☰</span> Menü</button>
@@ -346,13 +346,16 @@ dialog .row{justify-content:flex-end}
 </dialog>
 <dialog id="help" class="page">
   <h2>Anleitung</h2>
+  <p><b>Zurechtfinden.</b> „Start“, „Menü“ und „Einstellungen“ stehen oben, am Handy unten. Im Menü: Gruppen, Duplikate, Rückgängig, Wünsche, Anleitung, Weitere Apps und Über. Die Kacheln auf der Startseite starten die Aufgaben. Als installierte App hat die Seite oben auch „Beenden“.</p>
   <p><b>1. Ordner wählen.</b> Mit „Unterordner einbeziehen“ werden auch die Unterordner gelesen, mit „Versteckte Ordner einbeziehen“ auch die, deren Name mit einem Punkt beginnt. Der Browser fragt, ob die Seite den Ordner ändern darf.</p>
-  <p><b>Suchen und filtern.</b> Über den Gruppen suchst du nach Datei, Gruppe oder Unterordner, sortierst und grenzt nach Dateiart und Zeitraum ein. Ist etwas ausgeblendet, wird nur das Gefundene verschoben. Gesucht oder gefiltert siehst du gleich die passenden Bilder; die markierten kannst du verschieben, kopieren oder löschen. „Letzte Suchen“ merkt sich die zehn jüngsten. 🔄 liest den Ordner neu ein. „Nach Aussehen zuordnen“ schlägt für Bilder ohne Namen eine Gruppe vor, wenn sie fast gleich aussehen; Personen erkennt das nicht.</p>
-  <p><b>2. Gruppen prüfen und korrigieren.</b> Umbenennen, auflösen, Bilder ankreuzen und „Zuordnen“. Eigene Namen haben Vorrang.</p>
+  <p><b>Suchen und filtern.</b> Über den Gruppen suchst du nach Datei, Gruppe oder Unterordner, sortierst nach Name, Datum, Größe oder Anzahl Bilder (der Knopf daneben dreht die Richtung um) und grenzt nach Dateiart und Zeitraum ein. Ist etwas ausgeblendet, wird nur das Gefundene verschoben. Gesucht oder gefiltert siehst du gleich die passenden Bilder; die markierten kannst du verschieben, kopieren oder löschen. „Letzte Suchen“ merkt sich die zehn jüngsten. 🔄 liest den Ordner neu ein. „Nach Aussehen zuordnen“ schlägt für Bilder ohne Namen eine Gruppe vor, wenn sie fast gleich aussehen; Personen erkennt das nicht.</p>
+  <p><b>2. Gruppen prüfen und korrigieren.</b> Umbenennen, auflösen, Bilder ankreuzen und „Zuordnen“. Eigene Namen haben Vorrang. „Nach Aussehen zuordnen“ schlägt für Bilder ohne Namen eine Gruppe vor, wenn sie fast gleich aussehen; Personen erkennt das nicht.</p>
   <p><b>3. Verschieben.</b> Vorher siehst du Anzahl und Ziel.</p>
   <p><b>4. Duplikate.</b> In diesem Ordner oder im Vergleich mit einem zweiten. Die überzähligen kommen nach „_Duplikate“. Mit dem Regler „Ähnlichkeit“ findest du auch ähnlich aussehende Bilder; dort markierst du selbst, was weg soll.</p>
   <p><b>5. Zusammenführen.</b> Gleicher Name, anderer Inhalt: umbenannt. Gleicher Name, gleicher Inhalt: eine Datei bleibt, die zweite wird gelöscht. Versteckte Dateien bleiben liegen.</p>
-  <p><b>6. Rückgängig.</b> Geht auch noch, nachdem du den Browser geschlossen hast. Browserdaten nicht löschen, dort liegt das Protokoll.</p>
+  <p><b>6. Unterordner einsortieren.</b> „Einsortieren“ wählen, dann den übergeordneten Ordner und darin den Ordner mit den Unterordnern. Die Bilder aus „brautfotos/anna“ kommen nach „anna“ neben „brautfotos“. Vorher siehst du die Liste. Gleiche Namen werden umbenannt.</p>
+  <p><b>7. Neue Bilder einordnen.</b> Den Hauptordner wählen und anhaken, welche Unterordner Gruppen sind. Ein Bild passt, wenn sein Dateiname den Ordnernamen enthält, auf Wunsch auch nach dem Aussehen (keine Personenerkennung). In der Vorschau nimmt ein Klick ein Bild aus. Liegt dieselbe Datei schon im Ziel, wird die Quelldatei gelöscht und gemeldet; „Rückgängig“ holt sie zurück. Verzeichnisse, die dabei ganz leer werden, werden gelöscht, auch beim Einsortieren.</p>
+  <p><b>8. Rückgängig.</b> Geht auch noch, nachdem du den Browser geschlossen hast. Browserdaten nicht löschen, dort liegt das Protokoll.</p>
   <p><b>Bild ansehen.</b> Unten kannst du drehen, ausschneiden, verkleinern, verschieben oder löschen. Drehen, Ausschneiden und Verkleinern speichern eine Kopie mit dem heutigen Datum, das Original bleibt. Gelöschtes liegt in „_Papierkorb“ und kommt mit „Rückgängig“ zurück.</p>
   <p>Muss der Browser eine Datei kopieren statt umzubenennen, trägt sie danach das heutige Datum. Die Angaben im Bild selbst (EXIF) bleiben.</p>
   <div class="row"><button data-close class="main">Schließen</button></div>
@@ -361,7 +364,7 @@ dialog .row{justify-content:flex-end}
   <h2>Über das Projekt</h2>
   <p><img src="kemal_cavdar.jpg" alt="Dipl.-Ing. Kemal ÇAVDAR">Entwickelt von Dipl.-Ing. Kemal ÇAVDAR. Hoş geldin! 📷</p>
   <div class="row two" style="clear:both"><button id="toHelp">📖 Bedienungs-Anleitung</button><button id="toApps">📲 Weitere Apps</button></div>
-  <p>Es wird nichts überschrieben. Gelöscht wird nur beim Zusammenführen, und dort nur die zweite identische Kopie. Alles bleibt auf deinem Rechner.</p>
+  <p>Es wird nichts überschrieben. Gelöscht wird nur eine zweite identische Kopie, beim Zusammenführen und beim Einordnen neuer Bilder, dazu Verzeichnisse, die dabei ganz leer werden. Alles bleibt auf deinem Rechner.</p>
   <p id="apps"><b>Weitere Apps</b></p>
   <p>Bilder-Sortierer für Android: <a href="https://github.com/CavdarKemal/BilderSoriteren/releases/latest/download/Bilder-Sortierer.apk" target="_blank" rel="noopener">APK laden</a><br>
 🎵 Bağlama: <a href="https://baglamaturkuler.kemal-a67.workers.dev/" target="_blank" rel="noopener">im Browser öffnen</a> · <a href="https://baglama-apk.kemal-a67.workers.dev/Baglama.apk" target="_blank" rel="noopener">für Android laden</a><br>
@@ -1456,7 +1459,7 @@ $("#wishSave").onclick=()=>{
   const text=$("#wishText").value.trim(); if(text.length<3){$("#wishText").focus();return}
   const old=wishes.find(w=>w.id===editing);
   if(old){ if(old.text!==text){old.text=text; old.delivered=0; old.number=0} saveWishes(); endEdit(); return }
-  const w={id:Date.now(),created:Date.now(),version:"Web 2.7",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
+  const w={id:Date.now(),created:Date.now(),version:"Web 2.8",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
 };
 addEventListener("online",flush); flush();
 

@@ -110,6 +110,6 @@ Vorbild ist `App-Template` (`app/geruest.css`, `geruest.js`, Abschnitt „Grundg
 - Kopf (`header_brand.xml`): Titel, darunter Version und Schildchen „Android“, rechts „Beenden“ (`finishAffinity`).
 - Drei Felder Start, Menü, Einstellungen (`@id/nav`): bis 680dp Breite unten, darüber in der Kopfzeile.
 - Menü (`@id/menu`) als Liste: Gruppen, Duplikate, Rückgängig, dann Wünsche, Anleitung, Weitere Apps, Über.
-- Startseite: gleich große Kacheln, 2, 3 (ab 680dp) oder 4 Spalten (ab 1000dp); am Handy ohne Beschreibung.
+- Startseite: gleich große Kacheln, 2, 3 (ab 680dp) oder 4 Spalten (ab 1000dp); am Handy ohne Beschreibung, seit 2.7 flach (58dp, Bild links, Name daneben; bei großer Schrift darüber).
 - Solange Bilder ausgewählt sind, steht die Auswahlleiste anstelle der Felder. „Löschen“ ist rot umrandet.
 - In einer geöffneten Gruppe sind die Felder ausgeblendet (Arbeitsseite).

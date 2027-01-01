@@ -663,16 +663,31 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         return findViewById(R.id.start);
     }
 
+    /** Handy: flache Kachel mit Bild links und Name daneben; bei großer Schrift steht das Bild darüber. */
+    private void compact(LinearLayout card) {
+        float d = getResources().getDisplayMetrics().density;
+        boolean large = getResources().getConfiguration().fontScale > 1.1f;
+        TextView icon = card.findViewById(R.id.icon);
+        TextView title = card.findViewById(R.id.cardTitle);
+        card.findViewById(R.id.cardText).setVisibility(View.GONE);
+        icon.setTextSize(24);
+        title.setTextSize(14);
+        card.setMinimumHeight((int) (58 * d));
+        card.setPadding((int) (8 * d), (int) (6 * d), (int) (6 * d), (int) (6 * d));
+        ((LinearLayout.LayoutParams) card.getLayoutParams()).setMargins((int) (4 * d), (int) (4 * d),
+                (int) (4 * d), (int) (4 * d));
+        card.setOrientation(large ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        card.setGravity(large ? Gravity.CENTER : Gravity.CENTER_VERTICAL);
+        if (large) title.setGravity(Gravity.CENTER);
+        else ((LinearLayout.LayoutParams) title.getLayoutParams()).setMarginStart((int) (6 * d));
+    }
+
     private View card(String icon, String title, String info, boolean on, Runnable run) {
         View v = getLayoutInflater().inflate(R.layout.card_start, findViewById(R.id.cards), false);
         ((TextView) v.findViewById(R.id.icon)).setText(icon);
         ((TextView) v.findViewById(R.id.cardTitle)).setText(title);
         ((TextView) v.findViewById(R.id.cardText)).setText(info);
-        if (getResources().getConfiguration().screenWidthDp <= 680) {
-            v.findViewById(R.id.cardText).setVisibility(View.GONE);
-            ((LinearLayout) v).setGravity(Gravity.CENTER);
-            ((TextView) v.findViewById(R.id.cardTitle)).setGravity(Gravity.CENTER);
-        }
+        if (getResources().getConfiguration().screenWidthDp <= 680) compact((LinearLayout) v);
         v.setEnabled(on);
         v.setAlpha(on ? 1f : 0.45f);
         v.setOnClickListener(x -> run.run());

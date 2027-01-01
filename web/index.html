@@ -73,7 +73,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column}
+body{background:var(--bg);color:var(--ink);font:15px/1.3 system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column}
 button,input,select,textarea{font:inherit;color:inherit}
 button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 13px;cursor:pointer}
 button:hover:not(:disabled){border-color:var(--ink)}
@@ -82,6 +82,7 @@ button.main{background:var(--mark);border-color:var(--mark);color:var(--on-mark)
 input[type=text],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;min-width:0}
 :focus-visible{outline:2px solid var(--mark);outline-offset:2px}
 .soft{color:var(--soft)}
+dialog p,#start>p{line-height:1.4}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 
 header{background:var(--head);color:var(--head-ink);padding:10px 16px;display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap}
@@ -104,7 +105,7 @@ header small{font-size:12px;color:var(--head-ink)}
 #cards button{text-align:center;padding:14px;border-radius:10px;min-height:128px}
 @media (max-width:1000px){#cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:680px){
-  #cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#cards span{display:none!important}#cards button{min-height:108px;padding:10px 6px}#cards>button:last-child:nth-child(odd){grid-column:1/-1}
+  #cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#cards span{display:none!important}#cards button{display:flex;align-items:center;gap:6px;min-height:58px;padding:6px 6px 6px 8px;text-align:left;font-size:24px}#cards b{margin:0;min-width:0;font-size:14px;line-height:1.2;overflow-wrap:anywhere}:root[data-gross] #cards button{flex-direction:column;justify-content:center;gap:2px;padding:6px 4px;text-align:center}:root[data-spiel] #cards{gap:12px 8px}#cards>button:last-child:nth-child(odd){grid-column:1/-1}
   header{padding:8px 10px}
   #felder{position:fixed;z-index:20;left:0;right:0;bottom:0;padding:6px 8px;background:var(--head)}#felder button{flex:1;min-width:0;min-height:52px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13.5px;line-height:1.2}#felder span{font-size:20px}
   body{padding-bottom:66px}body:has(#selbar:not([hidden])){padding-bottom:0}body:has(#selbar:not([hidden])) #felder{display:none}
@@ -216,7 +217,7 @@ dialog .row{justify-content:flex-end}
 <body>
 <svg id="welt" preserveAspectRatio="xMidYMax slice" viewBox="0 0 400 800" aria-hidden="true"></svg>
 <header>
-  <div id="brand"><h1>Bilder-Sortierer</h1><div><small>Web 2.6</small><span class="fass"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c-3.6 3.4-3.6 9 0 12.4M8 1.8c3.6 3.4 3.6 9 0 12.4"/></svg>WEB</span></div></div>
+  <div id="brand"><h1>Bilder-Sortierer</h1><div><small>Web 2.7</small><span class="fass"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c-3.6 3.4-3.6 9 0 12.4M8 1.8c3.6 3.4 3.6 9 0 12.4"/></svg>WEB</span></div></div>
   <nav id="felder" aria-label="Schnellzugriff">
     <button id="navStart" aria-current="page"><span aria-hidden="true">🏠</span> Start</button>
     <button id="menueKnopf" aria-controls="menue" aria-expanded="false"><span aria-hidden="true">☰</span> Menü</button>
@@ -1455,7 +1456,7 @@ $("#wishSave").onclick=()=>{
   const text=$("#wishText").value.trim(); if(text.length<3){$("#wishText").focus();return}
   const old=wishes.find(w=>w.id===editing);
   if(old){ if(old.text!==text){old.text=text; old.delivered=0; old.number=0} saveWishes(); endEdit(); return }
-  const w={id:Date.now(),created:Date.now(),version:"Web 2.6",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
+  const w={id:Date.now(),created:Date.now(),version:"Web 2.7",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
 };
 addEventListener("online",flush); flush();
 
@@ -1489,7 +1490,7 @@ const look=()=>+localStorage.getItem("bs-look")||0;
 const size=()=>SIZES[+localStorage.getItem("bs-groesse")]?+localStorage.getItem("bs-groesse"):0;
 function applyLook(){
   const root=document.documentElement;
-  root.dataset.look=look(); male(); root.style.zoom=SIZES[size()][1]; root.style.setProperty("--z",SIZES[size()][1]);
+  root.dataset.look=look(); root.toggleAttribute("data-gross",size()>0); male(); root.style.zoom=SIZES[size()][1]; root.style.setProperty("--z",SIZES[size()][1]);
   $("#looks").replaceChildren(...LOOKS.map(([name,text],i)=>{
     const picture=el("span",{className:"look-bild"},el("i"),el("span",{},el("i"),el("i")));
     picture.dataset.look=i; picture.setAttribute("aria-hidden","true");

@@ -284,10 +284,25 @@ public class AppTest {
         assertEquals(4, store.entries.size());
         store.message = null;
 
+        // Neue Bilder einordnen: Ordner wählen, Vorschau, Bestätigung
+        Testbilder.write(muse, "neu-anna-9.png", 12);
+        store.arrange(muse);
+        runJob(store);
+        for (int step = 0; step < 2; step++) { // "Suchen", dann "Verschieben"
+            shadowOf(Looper.getMainLooper()).idle();
+            ((androidx.appcompat.app.AlertDialog) ShadowDialog.getLatestDialog())
+                    .getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+            shadowOf(Looper.getMainLooper()).idle();
+            runJob(store);
+        }
+        assertTrue(new File(muse, "anna/neu-anna-9.png").isFile());
+        if (store.busy) runJob(store);
+        store.message = null;
+
         // Menü, Startkarten, Über und Anleitung
         a.findViewById(R.id.navStart).performClick();
         laidOut(a);
-        assertEquals(6, ((ViewGroup) a.findViewById(R.id.cards)).getChildCount()); // Reihen zu je zwei Karten
+        assertEquals(7, ((ViewGroup) a.findViewById(R.id.cards)).getChildCount()); // Reihen zu je zwei Karten
         a.findViewById(R.id.about).performClick();
         Intent about = shadowOf(app).getNextStartedActivity();
         ActivityController<InfoActivity> info = Robolectric.buildActivity(InfoActivity.class, about).setup();

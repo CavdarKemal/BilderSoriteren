@@ -31,11 +31,7 @@ public final class Einsortieren {
 
         /** Gruppenname, unter dem die Bilder geführt werden: "anna maria" wird "Anna Maria". */
         public String group() {
-            StringBuilder s = new StringBuilder(dir.getName());
-            for (int i = 0; i < s.length(); i++) {
-                if (i == 0 || s.charAt(i - 1) == ' ') s.setCharAt(i, Character.toUpperCase(s.charAt(i)));
-            }
-            return s.toString();
+            return groupName(dir.getName());
         }
 
         /** Aufträge in den Zielordner. Gleiche Namen werden umbenannt, nie gelöscht oder überschrieben. */
@@ -47,6 +43,14 @@ public final class Einsortieren {
             }
             return out;
         }
+    }
+
+    public static String groupName(String folder) {
+        StringBuilder s = new StringBuilder(folder);
+        for (int i = 0; i < s.length(); i++) {
+            if (i == 0 || s.charAt(i - 1) == ' ') s.setCharAt(i, Character.toUpperCase(s.charAt(i)));
+        }
+        return s.toString();
     }
 
     /**

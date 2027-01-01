@@ -12,6 +12,7 @@ import de.cavdar.bildersortierer.core.Sicht;
 import de.cavdar.bildersortierer.core.Bild;
 import de.cavdar.bildersortierer.core.Dateien;
 import de.cavdar.bildersortierer.core.Duplikate;
+import de.cavdar.bildersortierer.core.Einordnen;
 import de.cavdar.bildersortierer.core.Einsortieren;
 import de.cavdar.bildersortierer.core.Gruppieren;
 import de.cavdar.bildersortierer.core.Journal;
@@ -73,6 +74,10 @@ public final class Store {
     /** Einsortieren: die Quelle und die Vorschau, die auf Bestätigung wartet */
     File sortSource;
     public List<Einsortieren.Ziel> sorting;
+    /** Neue Bilder einordnen: Hauptordner, seine Unterordner zur Auswahl, dann die Vorschau */
+    File arrangeRoot;
+    public List<Einordnen.Unterordner> arrangeFolders;
+    public Einordnen.Plan arrangement;
 
     /** Ansicht: Reiter Duplikate; geöffnete Gruppe (null = Liste, "*" = alle, "" = ohne Zuordnung). */
     public boolean showDups;
@@ -408,6 +413,47 @@ public final class Store {
         });
     }
 
+    public void arrange(File folder) {
+        if (busy || journal == null) return;
+        arrangeFolders = null;
+        arrangement = null;
+        start(() -> {
+            progress(0, 0, "Unterordner werden gelesen");
+            List<Einordnen.Unterordner> found = Einordnen.folders(folder, stop::get);
+            return () -> {
+                arrangeRoot = folder;
+                arrangeFolders = found;
+                if (stop.get()) {
+                    arrangeFolders = null;
+                    message = "Abgebrochen.";
+                } else if (found.isEmpty()) {
+                    arrangeFolders = null;
+                    message = "In „" + folder.getName() + "“ gibt es keine Unterordner.";
+                }
+            };
+        });
+    }
+
+    public void planArrange(List<File> groups, int threshold) {
+        if (busy || journal == null) return;
+        File folder = arrangeRoot;
+        arrangeFolders = null;
+        start(() -> {
+            progress(0, 0, "Neue Bilder werden gesucht");
+            Einordnen.Plan plan = Einordnen.plan(folder, groups, threshold, Fotos::print, stop::get,
+                    i -> progress(0, 0, "Ansehen: " + i + " Bilder"));
+            return () -> {
+                arrangement = plan;
+                if (plan == null) message = "Abgebrochen.";
+                else if (plan.targets.isEmpty()) {
+                    arrangement = null;
+                    message = "Keine neuen Bilder gefunden, die in einen Gruppenordner passen."
+                            + (plan.unmatched > 0 ? "\nOhne passenden Ordner: " + plan.unmatched : "");
+                }
+            };
+        });
+    }
+
     public void planSort(File source) {
         if (busy || journal == null) return;
         sorting = null;
@@ -440,7 +486,13 @@ public final class Store {
             jobs.addAll(ziel.jobs());
             for (Bild e : ziel.files) groups.put(e.file, ziel.group());
         }
-        File base = sortSource.getParentFile();
+        intoFolders(sortSource.getParentFile(), jobs, groups);
+    }
+
+    /** Verschiebt in Gruppenordner; {@code groups} nennt je Quelldatei die Gruppe. */
+    public void intoFolders(File base, List<Verschieben.Auftrag> jobs, java.util.Map<File, String> groups) {
+        if (busy || journal == null || jobs.isEmpty()) return;
+        arrangement = null;
         start(() -> {
             Verschieben.Ergebnis r = Verschieben.run(journal, base, jobs, Dateien.RENAME, stop::get,
                     i -> progress(i, jobs.size(), "Einsortieren: " + i + " von " + jobs.size()));
@@ -452,11 +504,21 @@ public final class Store {
                     String group = byHand.getString(s.from.getPath(), groups.get(s.from));
                     edit.remove(s.from.getPath()).putString(s.to.getPath(), group);
                 }
+                for (Verschieben.Schritt s : r.removed) edit.remove(s.from.getPath());
                 edit.apply();
                 report(r, "einsortiert", "Nicht verschoben");
                 if (r.renamed > 0) message += "\nDavon umbenannt: " + r.renamed;
+                if (!r.removed.isEmpty()) {
+                    StringBuilder names = new StringBuilder("\nSchon im Ziel vorhanden, Quelldatei gelöscht: "
+                            + r.removed.size());
+                    for (Verschieben.Schritt s : r.removed) {
+                        names.append("\n• ").append(s.from.getName()).append(" (liegt in ")
+                                .append(s.to.getParentFile().getName()).append(")");
+                    }
+                    message += names;
+                }
                 // die Liste neu lesen, sobald die App sichtbar ist
-                if (!r.moved.isEmpty()) {
+                if (!r.moved.isEmpty() || !r.removed.isEmpty()) {
                     current = null;
                     dups = null;
                     entries = new ArrayList<>();

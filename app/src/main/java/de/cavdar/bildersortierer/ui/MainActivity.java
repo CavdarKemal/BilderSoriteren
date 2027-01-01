@@ -45,6 +45,7 @@ import com.google.android.material.slider.Slider;
 
 import com.bumptech.glide.Glide;
 import de.cavdar.bildersortierer.R;
+import de.cavdar.bildersortierer.core.Einordnen;
 import de.cavdar.bildersortierer.core.Einsortieren;
 import de.cavdar.bildersortierer.core.Sicht;
 import de.cavdar.bildersortierer.core.Bild;
@@ -57,6 +58,8 @@ import de.cavdar.bildersortierer.core.Verschieben;
 import de.cavdar.bildersortierer.core.Zusammenfuehren;
 
 import java.io.File;
+import java.util.Set;
+import java.util.HashSet;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -108,6 +111,12 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
                     store.planSort(new File(result.getData().getStringExtra(FolderActivity.PATH)));
                 }
             });
+    private final ActivityResultLauncher<Intent> arrangePicker = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    store.arrange(new File(result.getData().getStringExtra(FolderActivity.PATH)));
+                }
+            });
     private final ActivityResultLauncher<Intent> movePicker = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK && result.getData() != null) {
@@ -123,6 +132,7 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
     private AlertDialog mergeDialog;
     private AlertDialog proposalDialog;
     private AlertDialog sortDialog;
+    private AlertDialog arrangeDialog;
     private final ActivityResultLauncher<String> notifications =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {});
 
@@ -318,6 +328,10 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
             mergeDialog.setOnDismissListener(null);
             mergeDialog.dismiss();
         }
+        if (arrangeDialog != null) {
+            arrangeDialog.setOnDismissListener(null);
+            arrangeDialog.dismiss();
+        }
         if (sortDialog != null) {
             sortDialog.setOnDismissListener(null);
             sortDialog.dismiss();
@@ -396,6 +410,8 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         showMessage();
         showMergePlan();
         showSortPlan();
+        showArrangeFolders();
+        showArrangement();
         showProposals();
 
         if (home) {
@@ -572,6 +588,9 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
         list.add(card("📂", "Einsortieren", "Unterordner eine Ebene höher: „brautfotos/anna“ nach „anna“ daneben.",
                 !store.busy, () -> sortPicker.launch(folderIntent(store.root,
                         "Ordner mit den Unterordnern wählen"))));
+        list.add(card("🧲", "Neue Bilder einordnen", "In die vorhandenen Gruppenordner, nach Name oder Aussehen.",
+                !store.busy, () -> arrangePicker.launch(folderIntent(store.root,
+                        "Hauptordner mit den Gruppenordnern wählen"))));
         list.add(card("🔄", "Neu einlesen", "Den Ordner noch einmal lesen.", ready && !store.busy, () -> {
             navigate(false, false);
             store.scan();
@@ -986,6 +1005,116 @@ public class MainActivity extends Seite implements ItemAdapter.Clicks {
 
     private void pickMergeSecond() {
         secondMergePicker.launch(folderIntent(store.mergeOne.getParentFile(), "Als ZWEITEN Ordner wählen"));
+    }
+
+    /** Erster Schritt: welche Unterordner sind Gruppen, und soll auch das Aussehen zählen? */
+    private void showArrangeFolders() {
+        List<Einordnen.Unterordner> folders = store.arrangeFolders;
+        if (folders == null || store.busy || (arrangeDialog != null && arrangeDialog.isShowing())) return;
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        TextView intro = new TextView(this);
+        intro.setText("Welche Ordner sind Gruppen? Dorthin werden Bilder einsortiert. In den anderen und direkt "
+                + "im Hauptordner wird nach neuen Bildern gesucht.");
+        box.addView(intro);
+        List<CheckBox> checks = new ArrayList<>();
+        for (Einordnen.Unterordner u : folders) {
+            CheckBox check = new CheckBox(this);
+            check.setText(u.dir.getName());
+            check.setChecked(u.group);
+            checks.add(check);
+            box.addView(check);
+        }
+        int[] percent = {0, 90, 85, 75};
+        Spinner likeness = new Spinner(this);
+        likeness.setContentDescription("Auch nach Aussehen");
+        likeness.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
+                new String[]{"Nur nach dem Dateinamen", "Auch nach Aussehen: streng (90 %)",
+                        "Auch nach Aussehen: mittel (85 %)", "Auch nach Aussehen: locker (75 %)"}));
+        likeness.setSelection(1);
+        box.addView(likeness);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(box);
+        arrangeDialog = new MaterialAlertDialogBuilder(this)
+                .setTitle("Neue Bilder einordnen")
+                .setView(padded(scroll))
+                .setNegativeButton("Abbrechen", null)
+                .setPositiveButton("Suchen", (dialog, w) -> {
+                    List<File> groups = new ArrayList<>();
+                    for (int i = 0; i < folders.size(); i++) {
+                        if (checks.get(i).isChecked()) groups.add(folders.get(i).dir);
+                    }
+                    store.planArrange(groups, percent[likeness.getSelectedItemPosition()]);
+                })
+                .setOnDismissListener(dialog -> store.arrangeFolders = null)
+                .show();
+    }
+
+    /** Zweiter Schritt: Vorschau mit kleinen Bildern; ein Tipp auf ein Bild nimmt es aus. */
+    private void showArrangement() {
+        Einordnen.Plan plan = store.arrangement;
+        if (plan == null || store.busy || (arrangeDialog != null && arrangeDialog.isShowing())) return;
+        float d = getResources().getDisplayMetrics().density;
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        TextView intro = new TextView(this);
+        intro.setText("Ein Tipp auf ein Bild nimmt es aus. „doppelt“: Im Ziel liegt schon dieselbe Datei, die "
+                + "Quelldatei wird gelöscht („Rückgängig“ holt sie zurück)."
+                + (plan.unmatched > 0 ? "\nOhne passenden Ordner, bleiben liegen: " + plan.unmatched : ""));
+        box.addView(intro);
+        Set<Einordnen.Treffer> off = new HashSet<>();
+        for (Einordnen.Ziel ziel : plan.targets) {
+            TextView head = new TextView(this);
+            int n = ziel.files.size();
+            head.setText("→ " + ziel.dir.getName() + ": " + n + (n == 1 ? " Bild" : " Bilder"));
+            head.setPadding(0, (int) (12 * d), 0, (int) (4 * d));
+            box.addView(head);
+            HorizontalScrollView scroll = new HorizontalScrollView(this);
+            LinearLayout row = new LinearLayout(this);
+            for (Einordnen.Treffer t : ziel.files) {
+                LinearLayout cell = new LinearLayout(this);
+                cell.setOrientation(LinearLayout.VERTICAL);
+                ImageView image = new ImageView(this);
+                image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                image.setContentDescription(t.bild.name());
+                cell.addView(image, new LinearLayout.LayoutParams((int) (72 * d), (int) (72 * d)));
+                TextView mark = new TextView(this);
+                mark.setText(t.same ? "doppelt" : t.byLook ? "Aussehen" : "Name");
+                mark.setTextSize(11);
+                cell.addView(mark);
+                cell.setOnClickListener(v -> {
+                    if (!off.remove(t)) off.add(t);
+                    v.setAlpha(off.contains(t) ? 0.3f : 1f);
+                });
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                p.setMarginEnd((int) (4 * d));
+                row.addView(cell, p);
+                Glide.with(this).load(t.bild.file).override(200, 200).into(image);
+            }
+            scroll.addView(row);
+            box.addView(scroll);
+        }
+        ScrollView all = new ScrollView(this);
+        all.addView(box);
+        arrangeDialog = new MaterialAlertDialogBuilder(this)
+                .setTitle("Vorschau")
+                .setView(padded(all))
+                .setNegativeButton("Abbrechen", null)
+                .setPositiveButton("Verschieben", (dialog, w) -> {
+                    List<Verschieben.Auftrag> jobs = new ArrayList<>();
+                    Map<File, String> groups = new HashMap<>();
+                    for (Einordnen.Ziel ziel : plan.targets) {
+                        for (Einordnen.Treffer t : ziel.files) {
+                            if (off.contains(t)) continue;
+                            jobs.add(t.job(ziel.dir));
+                            groups.put(t.bild.file, Einsortieren.groupName(ziel.dir.getName()));
+                        }
+                    }
+                    store.intoFolders(plan.targets.get(0).dir.getParentFile(), jobs, groups);
+                })
+                .setOnDismissListener(dialog -> store.arrangement = null)
+                .show();
     }
 
     /** Vorschau: je Unterordner ein Haken; erst „Verschieben“ bewegt etwas. */

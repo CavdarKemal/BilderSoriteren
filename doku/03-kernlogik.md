@@ -125,6 +125,10 @@ Behalten wird vorgeschlagen, was die kleinste Punktzahl hat: nicht im Gruppenord
 
 `plan(quelle)` liefert je Unterordner mit Bildern ein Ziel **neben** der Quelle (`brautfotos/anna` → `anna`), vorhandene Ordner auch bei anderer Schreibweise. Verschoben wird mit `Auftrag.into`: fehlende Ordner entstehen, gleiche Namen werden umbenannt, **nichts wird gelöscht**, auch keine identische Datei. Die Bilder werden der Gruppe ihres Ordners zugeordnet. Bilder direkt in der Quelle bleiben.
 
+## Neue Bilder einordnen: `Einordnen`
+
+Quellen sind Bilder direkt im Hauptordner und in Unterordnern, die keine Gruppe sind. `folders` schlägt als Gruppe vor, was Bilder mit dem Ordnernamen enthält; der Benutzer entscheidet. Passend ist zuerst der Ordnername als ganze Wörter im Dateinamen (längster gewinnt, bei Gleichstand bleibt das Bild liegen), sonst auf Wunsch das Aussehen. Verschoben wird mit `Auftrag.merge`: **inhaltsgleich schon im Ziel → Quelldatei löschen** (Rückgängig stellt sie her), gleicher Name mit anderem Inhalt → umbenennen.
+
 ## Suchen, Filtern, Sortieren: `Sicht`
 
 | Feld | Werte |

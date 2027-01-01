@@ -81,7 +81,7 @@
         <TextView style="@style/Abschnitt" android:text="Erst ansehen, dann verschieben" />
         <TextView style="@style/Absatz" android:text="Jede Gruppe kannst du prüfen, umbenennen, zusammenlegen oder auflösen. Einzelne Bilder wählst du durch langes Drücken aus und ordnest sie neu zu." />
         <TextView style="@style/Abschnitt" android:text="Deine Bilder sind sicher" />
-        <TextView style="@style/Absatz" android:text="Es wird nichts überschrieben. Gelöscht wird nur beim Zusammenführen, und dort nur die zweite identische Kopie. Jede Aktion lässt sich rückgängig machen, auch nach einem Neustart." />
+        <TextView style="@style/Absatz" android:text="Es wird nichts überschrieben. Gelöscht wird nur eine zweite identische Kopie, beim Zusammenführen und beim Einordnen neuer Bilder. Jede Aktion lässt sich rückgängig machen, auch nach einem Neustart." />
         <TextView style="@style/Abschnitt" android:text="Alles bleibt auf dem Gerät" />
         <TextView style="@style/Absatz" android:text="Kein Bild und kein Dateiname verlässt dein Handy. Die Internet-Berechtigung nutzt die App nur, wenn du einen Wunsch sendest; dabei werden Text und Versionsnummer übertragen." />
         <TextView android:id="@+id/apps" style="@style/Abschnitt" android:text="Weitere Apps" />
@@ -126,9 +126,11 @@
         <TextView style="@style/Absatz" android:text="Auf der Startseite „Zusammenführen“, dann zwei Ordner wählen. Neben dem ersten entsteht der neue Ordner „Merged“, alle Dateien beider Ordner (auch Videos) wandern samt Unterordnern hinein. Gleicher Name, anderer Inhalt: die Datei wird umbenannt, etwa „bild (2).jpg“. Gleicher Name, gleicher Inhalt: eine Datei kommt nach „Merged“, die zweite wird gelöscht. „Rückgängig“ stellt sie wieder her, solange die Datei in „Merged“ unverändert ist. Nur versteckte Dateien und die leeren Ordner bleiben zurück." />
         <TextView style="@style/Abschnitt" android:text="7. Unterordner einsortieren" />
         <TextView style="@style/Absatz" android:text="Auf der Startseite „Einsortieren“ und den Ordner wählen, der die Unterordner enthält, etwa „brautfotos“. Die Bilder aus „brautfotos/anna“ kommen nach „anna“ neben „brautfotos“; fehlt der Ordner, wird er angelegt. Vorher siehst du die Liste und kannst Ordner abwählen. Gleiche Namen werden umbenannt. Bilder direkt in „brautfotos“, Videos und die leeren Unterordner bleiben." />
-        <TextView style="@style/Abschnitt" android:text="8. Rückgängig" />
+        <TextView style="@style/Abschnitt" android:text="8. Neue Bilder einordnen" />
+        <TextView style="@style/Absatz" android:text="Auf der Startseite „Neue Bilder einordnen“ und den Hauptordner wählen. Zuerst hakst du an, welche Unterordner Gruppen sind. Neue Bilder sucht die App direkt im Hauptordner und in den übrigen Unterordnern. Ein Bild passt, wenn sein Dateiname den Ordnernamen enthält, auf Wunsch auch nach dem Aussehen (keine Personenerkennung). In der Vorschau nimmt ein Tipp ein Bild aus. Liegt dieselbe Datei schon im Ziel, wird die Quelldatei gelöscht und gemeldet; „Rückgängig“ holt sie zurück. Gleicher Name, anderer Inhalt: umbenannt." />
+        <TextView style="@style/Abschnitt" android:text="9. Rückgängig" />
         <TextView style="@style/Absatz" android:text="„Rückgängig“ im Menü nimmt die letzte Aktion zurück, mehrmals nacheinander auch ältere." />
-        <TextView style="@style/Abschnitt" android:text="9. Wünsche" />
+        <TextView style="@style/Abschnitt" android:text="10. Wünsche" />
         <TextView style="@style/Absatz" android:text="Unter „Wünsche“ schreibst du Ideen und Fehler auf, änderst sie und hakst sie mit der Version ab. Ein Tipp auf „Senden“ genügt. Beim ersten Mal fragt die App nach dem Wunsch-Kennwort. Ohne Netz geht der Wunsch später raus, wenn du die App wieder öffnest. Wünsche können öffentlich auf GitHub erscheinen.\n\nÄhnliche Bilder: Unter „Duplikate“ stellst du die Ähnlichkeit ein. Bei 100 % zählt nur exakt gleicher Inhalt. Darunter markierst du selbst, was weg soll.\n\nBild antippen: Unten kannst du es drehen, ausschneiden, verkleinern, verschieben oder löschen. Drehen, Ausschneiden und Verkleinern speichern eine Kopie, das Original bleibt. Gelöschtes liegt in „_Papierkorb“.\n\nUnter „Einstellungen“ wählst du das Aussehen. Eingesteckte USB-Sticks findest du bei der Ordnerwahl unter „Speicher wählen“." />
         </LinearLayout>
         </FrameLayout>

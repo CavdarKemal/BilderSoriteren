@@ -511,4 +511,48 @@ public class DateienTest {
         assertFalse(new File(muse, "berta").exists());
     }
 
+    @Test
+    public void neueBilderEinordnen() throws IOException {
+        File muse = tmp.newFolder("muse2");
+        File anna = new File(muse, "anna");
+        File berta = new File(muse, "berta");
+        File neu = new File(muse, "eingang");
+        assertTrue(anna.mkdir() && berta.mkdir() && neu.mkdir());
+        Testbilder.write(anna, "x-1-anna-tanz.png", 1);
+        Testbilder.write(berta, "berta_1.png", 2);
+        Testbilder.write(neu, "IMG_7.png", 3);
+        Testbilder.write(muse, "y-anna-2.png", 4);
+        Testbilder.write(muse, "annalena.png", 5);
+        Testbilder.write(muse, "anna und berta.png", 6);
+        File twin = Testbilder.write(neu, "berta_1.png", 2);
+
+        List<de.cavdar.bildersortierer.core.Einordnen.Unterordner> folders =
+                de.cavdar.bildersortierer.core.Einordnen.folders(muse, () -> false);
+        assertEquals(3, folders.size());
+        assertTrue(folders.get(0).group && folders.get(1).group);
+        assertFalse(folders.get(2).group);
+
+        de.cavdar.bildersortierer.core.Einordnen.Plan plan = de.cavdar.bildersortierer.core.Einordnen.plan(
+                muse, Arrays.asList(anna, berta), 0, e -> null, () -> false, i -> {});
+        assertEquals(3, plan.unmatched); // annalena, beide Namen, IMG_7
+        List<Verschieben.Auftrag> jobs = new ArrayList<>();
+        int same = 0;
+        for (de.cavdar.bildersortierer.core.Einordnen.Ziel z : plan.targets) {
+            for (de.cavdar.bildersortierer.core.Einordnen.Treffer t : z.files) {
+                jobs.add(t.job(z.dir));
+                if (t.same) same++;
+            }
+        }
+        assertEquals(1, same);
+        Journal journal = new Journal(log);
+        Verschieben.Ergebnis r = Verschieben.run(journal, muse, jobs, Dateien.RENAME, () -> false, i -> {});
+        assertTrue(r.errors.toString(), r.errors.isEmpty());
+        assertEquals(1, r.removed.size());
+        assertTrue(new File(anna, "y-anna-2.png").isFile());
+        assertFalse(twin.exists());
+        undo(journal);
+        assertTrue(twin.isFile());
+        assertTrue(new File(muse, "y-anna-2.png").isFile());
+    }
+
 }

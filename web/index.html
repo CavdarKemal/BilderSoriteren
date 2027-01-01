@@ -114,7 +114,7 @@ button.look small{color:var(--soft)}
 #finder input[type=text],#finder select{width:100%}
 .sortrow{display:flex;gap:6px}.sortrow select{flex:1}
 #alike .thumbs{display:flex;gap:4px;overflow-x:auto;margin-bottom:8px}#alike .thumbs img{width:64px;height:64px;object-fit:cover}
-#alike label{display:block}#alikelist{max-height:55vh;overflow:auto}
+#alike label{display:block}#arrange label{display:block}#arrlist{max-height:55vh;overflow:auto}#arrlist .thumbs{display:flex;gap:4px;overflow-x:auto;margin-bottom:8px}#arrlist figure{margin:0;cursor:pointer;font-size:11px}#arrlist img{width:72px;height:72px;object-fit:cover;display:block}#arrlist figure.off{opacity:.3}#alikelist{max-height:55vh;overflow:auto}
 .wish{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:8px}
 .wish p{white-space:pre-wrap;margin:6px 0;overflow-wrap:anywhere}
 #wishText{width:100%;height:90px;resize:vertical}
@@ -199,7 +199,7 @@ dialog .row{justify-content:flex-end}
 <body>
 <svg id="welt" preserveAspectRatio="xMidYMax slice" viewBox="0 0 400 800" aria-hidden="true"></svg>
 <header>
-  <h1>Bilder-Sortierer <small>Web 2.3</small></h1>
+  <h1>Bilder-Sortierer <small>Web 2.4</small></h1>
   <nav>
     <button id="navStart">Start</button>
     <button id="navGroups">🖼 Gruppen</button>
@@ -225,6 +225,7 @@ dialog .row{justify-content:flex-end}
     <button id="open1">📁<b>Ordner wählen</b><span>Hier geht es los.</span></button>
     <button id="cardMerge">🔀<b>Zusammenführen</b><span>Zwei Ordner in einen neuen Ordner „Merged“.</span></button>
     <button id="cardCompare">⚖️<b>Zwei Ordner vergleichen</b><span>Was liegt in beiden Ordnern?</span></button>
+    <button id="cardArrange">🧲<b>Neue Bilder einordnen</b><span>In die vorhandenen Gruppenordner, nach Name oder Aussehen.</span></button>
     <button id="cardSort">📂<b>Einsortieren</b><span>Unterordner eine Ebene höher: „brautfotos/anna“ nach „anna“ daneben.</span></button>
   </div>
 </section>
@@ -289,6 +290,16 @@ dialog .row{justify-content:flex-end}
   <h2></h2><p></p><input type="text" hidden aria-label="Name">
   <div class="row"><button type="button" id="askno">Abbrechen</button><button class="main" value="ok"></button></div>
 </form></dialog>
+<dialog id="arrange" class="page">
+  <h3>Neue Bilder einordnen</h3>
+  <div id="arrsetup">
+    <p class="soft">Welche Ordner sind Gruppen? Dorthin werden Bilder einsortiert. In den anderen und direkt im Hauptordner wird nach neuen Bildern gesucht.</p>
+    <div id="arrfolders"></div>
+    <p><select id="arrlevel" aria-label="Auch nach Aussehen"><option value="0">Nur nach dem Dateinamen</option><option value="90" selected>Auch nach Aussehen: streng (90 %)</option><option value="85">Auch nach Aussehen: mittel (85 %)</option><option value="75">Auch nach Aussehen: locker (75 %)</option></select></p>
+  </div>
+  <div id="arrpreview" hidden><p class="soft" id="arrinfo"></p><div id="arrlist"></div></div>
+  <div class="row"><button data-close>Abbrechen</button><button class="main" id="arrsearch">Suchen</button><button class="main" id="arrgo" hidden>Verschieben</button></div>
+</dialog>
 <dialog id="sortin" class="page">
   <h3>Unterordner einsortieren</h3>
   <p class="soft">Beispiel: Wähle „Muse“, dann „brautfotos“. Die Bilder aus „brautfotos/anna“ kommen nach „Muse/anna“. Gleiche Namen werden umbenannt, nichts wird überschrieben oder gelöscht.</p>
@@ -514,7 +525,7 @@ function controls(){
   const open=visible().filter(e=>e.group&&!isDone(e)).length;
   $("#moveAll").disabled=busy||!open;
   $("#moveAll").textContent=narrowed()?`${open} gefundene in Gruppenordner verschieben`:"Alle Gruppen verschieben";
-  for(const s of ["#rescan","#open1","#open2","#cardMerge","#cardCompare","#cardSort","#sub","#mode","#applyNames","#assign","#refresh","#dir","#moveSel","#copySel","#deleteSel","#search","#order","#type","#period","#unassigned","#showAll"]) $(s).disabled=busy;
+  for(const s of ["#rescan","#open1","#open2","#cardMerge","#cardCompare","#cardSort","#cardArrange","#sub","#mode","#applyNames","#assign","#refresh","#dir","#moveSel","#copySel","#deleteSel","#search","#order","#type","#period","#unassigned","#showAll"]) $(s).disabled=busy;
   document.querySelectorAll("main .act").forEach(b=>b.disabled=busy);
 }
 
@@ -1026,6 +1037,85 @@ $("#sortgo").onclick=async()=>{
   $("#sortin").close(); if(chosen.length) await runSort(sorting.top,chosen);
 };
 
+/* ---------- Neue Bilder in Gruppenordner einordnen ---------- */
+let arranging=null;                                // {top, folders, plan}
+const words=n=>" "+fold(n.replace(EXT,"")).split(/[^\p{L}]+/u).filter(Boolean).join(" ")+" ";
+const directImages=async dir=>{const out=[]; for await(const [name,h] of dir.entries()) if(h.kind==="file"&&!name.startsWith(".")&&EXT.test(name)) out.push({dir,path:"",name}); return out};
+const deepImages=async dir=>(await allFiles(dir,"",[])).filter(f=>EXT.test(f.name));
+$("#cardArrange").onclick=async()=>{
+  if(busy) return; const top=await pickDir(); if(!top) return;
+  const folders=[];
+  await work("Unterordner lesen",0,async()=>{
+    for await(const [name,h] of top.entries()){ if(h.kind!=="directory"||ownFolder(name)) continue;
+      folders.push({name,dir:h,group:(await directImages(h)).some(f=>words(f.name).includes(words(name)))}) }
+  });
+  if(!folders.length){say(`In „${top.name}“ gibt es keine Unterordner.`);return}
+  folders.sort((a,b)=>a.name.localeCompare(b.name)); arranging={top,folders};
+  $("#arrfolders").replaceChildren(...folders.map(f=>{f.box=el("input",{type:"checkbox",checked:f.group}); const l=el("label",{className:"check"}); l.append(f.box," "+f.name); return l}));
+  $("#arrsetup").hidden=$("#arrsearch").hidden=false; $("#arrpreview").hidden=$("#arrgo").hidden=true; $("#arrange").showModal();
+};
+async function planArrange(top,folders,min,step){
+  const groups=folders.filter(f=>f.box.checked), sources=await directImages(top);
+  for(const f of folders) if(!f.box.checked) sources.push(...await deepImages(f.dir));
+  const targets=new Map(), rest=[]; let unmatched=0;
+  const add=async(group,f,byLook)=>{
+    const file=await fileOf(f.dir,f.name); let same=false;
+    for await(const [n,h] of group.dir.entries()) if(h.kind==="file"&&variant(n.toLowerCase(),f.name.toLowerCase())&&await sameBytes(file,await h.getFile())){same=true;break}
+    if(!targets.has(group)) targets.set(group,[]); targets.get(group).push({f,byLook,same,file});
+  };
+  for(const f of sources){ if(stopFlag) return null;
+    const name=words(f.name), hits=groups.filter(g=>words(g.name).trim()&&name.includes(words(g.name)));
+    const size=g=>words(g.name).trim().split(" ").length, most=Math.max(0,...hits.map(size)), best=hits.filter(g=>size(g)===most);
+    if(best.length>1) unmatched++; else if(best.length) await add(best[0],f,false); else rest.push(f);
+  }
+  let left=rest.length;
+  if(min&&rest.length){
+    const prints=[]; let i=0;
+    const look=async f=>{step(0,`Ansehen: ${++i} Bilder`); try{return await readPrint(await fileOf(f.dir,f.name))}catch{return null}};
+    for(const g of groups) for(const f of await deepImages(g.dir)){ if(stopFlag) return null; const p=await look(f); if(p) prints.push({g,p}) }
+    for(const f of rest){ if(stopFlag) return null; const p=await look(f); if(!p) continue;
+      let best=null, most=min-1; for(const o of prints){const v=percent(p,o.p); if(v>most){most=v;best=o.g}}
+      if(best){await add(best,f,true); left--} }
+  }
+  return stopFlag?null:{targets,unmatched:unmatched+left};
+}
+$("#arrsearch").onclick=async()=>{
+  const {top,folders}=arranging, min=+$("#arrlevel").value; $("#arrange").close();
+  let plan=null; await work("Neue Bilder suchen",0,async step=>{plan=await planArrange(top,folders,min,step)});
+  if(!plan) return;
+  if(!plan.targets.size){say("Keine neuen Bilder gefunden, die in einen Gruppenordner passen."+(plan.unmatched?`\nOhne passenden Ordner: ${plan.unmatched}`:""));return}
+  arranging.plan=plan;
+  $("#arrinfo").textContent="Ein Klick auf ein Bild nimmt es aus. „doppelt“: Im Ziel liegt schon dieselbe Datei, die Quelldatei wird gelöscht („Rückgängig“ holt sie zurück)."+(plan.unmatched?` Ohne passenden Ordner, bleiben liegen: ${plan.unmatched}`:"");
+  $("#arrlist").replaceChildren(...[...plan.targets].map(([g,list])=>{
+    const row=el("div",{className:"thumbs"});
+    for(const t of list){const img=el("img",{alt:t.f.name,src:URL.createObjectURL(t.file)}), fig=el("figure",{title:t.f.name},img,el("figcaption",{},t.same?"doppelt":t.byLook?"Aussehen":"Name"));
+      fig.onclick=()=>{t.off=!t.off; fig.classList.toggle("off",t.off)}; row.append(fig)}
+    return el("div",{},el("p",{},`→ ${g.name}: ${list.length} ${list.length===1?"Bild":"Bilder"}`),row);
+  }));
+  $("#arrsetup").hidden=$("#arrsearch").hidden=true; $("#arrpreview").hidden=$("#arrgo").hidden=false; $("#arrange").showModal();
+};
+$("#arrgo").onclick=async()=>{
+  $("#arrange").close(); document.querySelectorAll("#arrlist img").forEach(i=>URL.revokeObjectURL(i.src));
+  const {top,plan}=arranging, jobs=[...plan.targets].flatMap(([g,list])=>list.filter(t=>!t.off).map(t=>({g,f:t.f})));
+  if(!jobs.length) return;
+  await work("Einsortieren",jobs.length,async step=>{
+    const batch={id:Date.now(),roots:[top],done:0}, errs=[], gone=[]; let i=0, renamed=0;
+    for(const {g,f} of jobs){
+      if(stopFlag) break; step(++i);
+      try{
+        const file=await fileOf(f.dir,f.name); if(!file) throw new Error("Datei ist nicht mehr da");
+        let same=null; for await(const [n,h] of g.dir.entries()) if(h.kind==="file"&&variant(n.toLowerCase(),f.name.toLowerCase())&&await sameBytes(file,await h.getFile())){same=n;break}
+        if(same!==null){await logRemove(batch,f,g.dir,same); gone.push(`${f.name} (liegt in ${g.name})`)}
+        else{const name=await freeName(g.dir,f.name); await logMove(batch,f,g.dir,name); if(name!==f.name) renamed++}
+      }catch(x){errs.push(f.name+": "+(x.message||x))}
+    }
+    await refreshLast();
+    const moved=batch.done-gone.length;
+    say(`${moved} ${moved===1?"Bild":"Bilder"} einsortiert.`+(renamed?`\nDavon umbenannt: ${renamed}`:"")+(gone.length?`\nSchon im Ziel vorhanden, Quelldatei gelöscht: ${gone.length}\n• `+gone.join("\n• "):"")+(stopFlag?" Abgebrochen, der Rest bleibt liegen.":"")+(errs.length?`\nNicht verschoben (${errs.length}):\n`+errs.join("\n"):""));
+  });
+  if(root) await scan();
+};
+
 /* ---------- Zusammenführen ---------- */
 const picked=[null,null,null];
 const inside=async(a,b)=>await a.resolve(b)!==null;   // liegt b in a (oder ist a)?
@@ -1309,7 +1399,7 @@ $("#wishSave").onclick=()=>{
   const text=$("#wishText").value.trim(); if(text.length<3){$("#wishText").focus();return}
   const old=wishes.find(w=>w.id===editing);
   if(old){ if(old.text!==text){old.text=text; old.delivered=0; old.number=0} saveWishes(); endEdit(); return }
-  const w={id:Date.now(),created:Date.now(),version:"Web 2.3",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
+  const w={id:Date.now(),created:Date.now(),version:"Web 2.4",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
 };
 addEventListener("online",flush); flush();
 

@@ -191,6 +191,24 @@ const WEB = __dirname;
   await page.click('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
   assert.deepStrictEqual(await muse(), museBefore); console.log('Einsortieren ok');
 
+  // Neue Bilder einordnen: Name oder Aussehen, doppelte Quelle löschen, Rückgängig
+  await page.evaluate(async () => { const top = await navigator.storage.getDirectory(), m = await top.getDirectoryHandle('neu', { create: true });
+    const put = async (p, color) => { const parts = p.split('/'); let d = m; for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x, { create: true });
+      const c = new OffscreenCanvas(40, 40), g = c.getContext('2d'); g.fillStyle = color; g.fillRect(0, 0, 40, 40);
+      const w = await (await d.getFileHandle(parts.at(-1), { create: true })).createWritable(); await w.write(await c.convertToBlob()); await w.close(); };
+    await put('anna/x-anna-1.png', '#f00'); await put('berta/berta_1.png', '#00f'); await put('eingang/berta_1.png', '#00f'); await put('eingang/IMG_5.png', '#f90000'); await put('y-anna-2.png', '#0f0'); await put('rest.png', '#fff');
+    pickQueue.push('neu'); });
+  const neu = async () => page.evaluate(async () => { const out = []; const walk = async (d, p) => { for await (const [n, h] of d.entries()) h.kind === 'file' ? out.push(p + n) : await walk(h, p + n + '/'); }; await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle('neu'), ''); return out.sort().join(); });
+  const neuBefore = await neu();
+  await page.click('#navStart'); await page.click('#cardArrange'); await page.waitForSelector('#arrange[open]');
+  assert.deepStrictEqual(await page.$$eval('#arrfolders input', l => l.map(x => x.checked)), [true, true, false]);
+  await page.click('#arrsearch'); await page.waitForSelector('#arrgo:visible');
+  assert.strictEqual(await page.$$eval('#arrlist figcaption', l => l.map(x => x.textContent).sort().join()), 'Aussehen,Name,doppelt');
+  await page.click('#arrgo'); await page.waitForFunction(() => /einsortiert/.test(document.querySelector('#msg').textContent)); await idle();
+  assert.strictEqual(await neu(), 'anna/IMG_5.png,anna/x-anna-1.png,anna/y-anna-2.png,berta/berta_1.png,rest.png');
+  await page.click('#undo'); await ok(); await page.waitForFunction(() => /zurückgeholt/.test(document.querySelector('#msg').textContent)); await idle();
+  assert.strictEqual(await neu(), neuBefore); console.log('Einordnen ok');
+
   // Aussehen bleibt nach Neuladen
   await page.click('#navSettings'); await page.click('#looks >> text=Blau'); await page.click('#sizes >> text=Sehr groß'); await page.screenshot({ path: path.join(require('os').tmpdir(), 'blau.png') });
   await page.click('#settings [data-close]'); await page.reload(); await mockAgain();

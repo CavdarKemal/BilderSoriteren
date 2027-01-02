@@ -10,6 +10,7 @@ import de.cavdar.bildersortierer.core.Wuensche;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
 
 /**
  * Die eine Wunschliste der App und ihr Versand. Alles läuft im Hauptthread, nur die Übertragung nicht.
@@ -57,9 +58,10 @@ final class WunschPost {
         Wuensche.Wunsch wish = next;
         String text = wish.text, version = wish.version, password = password(), to = url;
         long id = wish.id;
+        List<File> files = wishes.anhaenge(id);
         sending = true;
         new Thread(() -> {
-            WunschSender.Antwort a = WunschSender.send(to, password, id, text, version);
+            WunschSender.Antwort a = WunschSender.send(to, password, id, text, version, files);
             main.post(() -> done(wish, text, a));
         }, "wunsch").start();
     }
@@ -74,6 +76,7 @@ final class WunschPost {
             wish.number = a.number;
             try {
                 wishes.save();
+                wishes.vergiss(wish.id); // angekommen: die Kopien braucht es nicht mehr
             } catch (IOException x) {
                 problem = "Nicht gespeichert: " + x.getMessage();
             }

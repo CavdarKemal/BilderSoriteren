@@ -1,13 +1,18 @@
 // Nimmt Wünsche aus dem Bilder-Sortierer an (App und Web). Jeder Wunsch wird zuerst in KV gespeichert;
 // gibt es das Secret GITHUB_TOKEN, entsteht daraus zusätzlich ein GitHub-Issue.
-// POST JSON { id, text, version, platform }, Kopfzeile "Authorization: Bearer <Kennwort>".
+// POST JSON { id, text, version, platform, files }, Kopfzeile "Authorization: Bearer <Kennwort>".
+// Anhänge danach einzeln: POST /anhang?platform=&id=&n= mit den Bytes, Dateiname in X-Name (URL-kodiert). Sie bleiben im KV
+// (nicht öffentlich); im öffentlichen Issue steht nur ihre Anzahl. Lesen: npx wrangler kv key list --binding WUENSCHE --remote --prefix anhang:
 const REPO = 'CavdarKemal/BilderSoriteren';
 const PRO_TAG = 30;          // so viele neue Wünsche nimmt der Worker pro Tag an
+const DATEIEN = 3;                       // je Wunsch
+const JE_DATEI = 10 * 1024 * 1024;
+const ZUSAMMEN = 200 * 1024 * 1024;      // alle Anhänge; bleibt im kostenlosen KV (1 GB)
 const HEADERS = {
   'Content-Type': 'application/json',
   'Access-Control-Allow-Origin': '*',  // die Web-Version läuft auch als lokale Datei; geschützt durch das Kennwort
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Name',
 };
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: HEADERS });
 
@@ -15,6 +20,27 @@ async function same(a, b) {
   const hash = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
   const [x, y] = [await hash(a), await hash(b)];
   return x.reduce((diff, v, i) => diff | (v ^ y[i]), 0) === 0;
+}
+
+async function anhang(request, env, q) {
+  const platform = q.get('platform') === 'Web' ? 'Web' : 'Android', id = q.get('id') || '', n = Number(q.get('n'));
+  if (!/^\d{1,20}$/.test(id) || !Number.isInteger(n) || n < 0 || n >= DATEIEN) return json({ ok: false, error: 'Ungültige Anfrage.' }, 400);
+  if (Number(request.headers.get('Content-Length')) > JE_DATEI) return json({ ok: false, error: 'Datei zu groß.' }, 413);
+  const bytes = await request.arrayBuffer();
+  if (!bytes.byteLength || bytes.byteLength > JE_DATEI) return json({ ok: false, error: 'Datei leer oder zu groß.' }, 413);
+  const key = `anhang:${platform}:${id}:${n}`;
+  let summe = 0, cursor;
+  do {
+    const seite = await env.WUENSCHE.list({ prefix: 'anhang:', cursor });
+    for (const k of seite.keys) if (k.name !== key) summe += k.metadata?.size || 0;
+    cursor = seite.list_complete ? undefined : seite.cursor;
+  } while (cursor);
+  if (summe + bytes.byteLength > ZUSAMMEN) return json({ ok: false, error: 'Ablage voll.' }, 507);
+  let name = 'datei';
+  try { name = decodeURIComponent(request.headers.get('X-Name') || name); } catch { }
+  name = name.replace(/[\\/\x00-\x1f]/g, '_').slice(0, 100);
+  await env.WUENSCHE.put(key, bytes, { metadata: { name, size: bytes.byteLength } });
+  return json({ ok: true });
 }
 
 export default {
@@ -25,6 +51,9 @@ export default {
     const auth = request.headers.get('Authorization') || '';
     if (!(await same(auth, 'Bearer ' + env.WUNSCH_KENNWORT))) return json({ ok: false, error: 'Kennwort falsch.' }, 401);
 
+    const url = new URL(request.url);
+    if (url.pathname === '/anhang') return anhang(request, env, url.searchParams);
+
     let data;
     try { data = await request.json(); } catch { return json({ ok: false, error: 'Ungültige Anfrage.' }, 400); }
     const clip = (s, n) => String(s ?? '').slice(0, n).trim();
@@ -33,6 +62,8 @@ export default {
     const platform = data?.platform === 'Web' ? 'Web' : 'Android';
     const id = clip(data?.id, 20);
     if (text.length < 3 || !/^\d{1,20}$/.test(id)) return json({ ok: false, error: 'Wunsch fehlt oder ist zu kurz.' }, 400);
+
+    const files = Math.min(DATEIEN, Math.max(0, Math.floor(Number(data?.files) || 0)));
 
     // Die Kennung macht Wiederholungen harmlos: derselbe Wunsch wird nur einmal angelegt.
     const key = `wunsch:${platform}:${id}`;
@@ -63,7 +94,8 @@ export default {
         },
         body: JSON.stringify({
           title: 'Wunsch: ' + (first.length > 60 ? first.slice(0, 60) + '…' : first),
-          body: `${text}\n\nBilder-Sortierer ${version} · ${platform}`,
+          body: `${text}\n\nBilder-Sortierer ${version} · ${platform}` +
+            (files ? `\n\n📎 Anhänge: ${files} (nicht öffentlich, Kennung ${platform}:${id})` : ''),
         }),
       });
       if (res.ok) {

@@ -9,7 +9,7 @@ Der Bilder-Sortierer erkennt Personennamen in Dateinamen, bildet daraus Gruppen 
 - Rückgängig für jede Verschiebung, auch nach Neustart
 - Bildansicht mit Drehen, Ausschneiden, Verkleinern, Verschieben, Löschen
 - Suchen, Sortieren, Filtern
-- Wunschliste mit Versand
+- Wunschliste mit Versand und selbst gewählten Anhängen
 
 Es gibt zwei Ausgaben mit demselben Verhalten:
 
@@ -31,7 +31,7 @@ Diese Regeln sind der Kern des Projekts. Keine Änderung darf sie brechen.
 4. **Original erst entfernen, wenn die Kopie geprüft ist.**
 5. **Bearbeiten speichert immer eine Kopie.**
 6. **Verschoben wird nur nach Rückfrage, und nur, was zu sehen ist.**
-7. **Bilder verlassen das Gerät nicht.** Ins Netz geht nur der Text eines Wunsches samt Version.
+7. **Bilder verlassen das Gerät nicht.** Ins Netz gehen nur der Text eines Wunsches, die Version und Dateien, die man selbst an den Wunsch anhängt.
 8. **Tests nur mit selbst erzeugten Dateien.**
 
 ## Aufbau des Projekts

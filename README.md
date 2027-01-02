@@ -5,7 +5,7 @@ verschiebt, Duplikate findet (exakt gleich oder ab einer einstellbaren Ähnlichk
 Vergleich zweier Ordner), zwei Ordner zusammenführt und jede Verschiebung rückgängig machen kann. In der
 Bildansicht: drehen, ausschneiden, verkleinern (immer als Kopie), verschieben, nach „_Papierkorb“ löschen. Auch auf
 USB-Sticks, mit sieben Designs (Klassisch, Dunkel, Blau, Kontrast, Kapadokien, Bosporus, Yayla) und einer Wunschliste mit „Senden“ per Tipp.
-Die Internet-Berechtigung dient nur diesem Versand: übertragen werden Text und Version eines Wunsches, keine
+Die Internet-Berechtigung dient nur diesem Versand: übertragen werden Text und Version eines Wunsches und die Dateien, die man selbst anhängt, sonst keine
 Bilder und keine Dateinamen. Vorlage: `Bilder-Sortierer.html`, Auftrag: `Prompt-Android-App.txt`.
 
 Ausführlich für Entwickler: [doku/](doku/README.md).
@@ -55,7 +55,7 @@ Robolectric im simulierten Android, nicht auf einem Gerät.
 
 ## Wunsch-Server
 
-`wunsch-worker/` ist ein Cloudflare-Worker (`bildersortierer-wunsch`). Er speichert jeden Wunsch in KV und legt
+`wunsch-worker/` ist ein Cloudflare-Worker (`bildersortierer-wunsch`). Er speichert jeden Wunsch samt Anhängen in KV und legt
 zusätzlich ein GitHub-Issue an, wenn das Secret `GITHUB_TOKEN` gesetzt ist. Er nimmt nur Anfragen mit dem Secret
 `WUNSCH_KENNWORT` an; das Kennwort steht auf diesem Rechner in `~/.android-keys/bildersortierer-wunsch.txt`.
 

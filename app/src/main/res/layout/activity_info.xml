@@ -88,7 +88,7 @@
         <TextView style="@style/Abschnitt" android:text="Deine Bilder sind sicher" />
         <TextView style="@style/Absatz" android:text="Es wird nichts überschrieben. Gelöscht wird nur eine zweite identische Kopie, beim Zusammenführen und beim Einordnen neuer Bilder. Jede Aktion lässt sich rückgängig machen, auch nach einem Neustart." />
         <TextView style="@style/Abschnitt" android:text="Alles bleibt auf dem Gerät" />
-        <TextView style="@style/Absatz" android:text="Kein Bild und kein Dateiname verlässt dein Handy. Die Internet-Berechtigung nutzt die App nur, wenn du einen Wunsch sendest; dabei werden Text und Versionsnummer übertragen." />
+        <TextView style="@style/Absatz" android:text="Kein Bild und kein Dateiname verlässt dein Handy. Die Internet-Berechtigung nutzt die App nur, wenn du einen Wunsch sendest; dabei werden Text, Versionsnummer und die Dateien übertragen, die du selbst anhängst." />
         <TextView android:id="@+id/apps" style="@style/Abschnitt" android:text="Weitere Apps" />
         <TextView style="@style/Absatz" android:text="Bilder-Sortierer im Browser, für PC und Mac (Chrome oder Edge)." />
         <Button android:id="@+id/web" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🖼 Im Browser öffnen" />
@@ -138,7 +138,7 @@
         <TextView style="@style/Abschnitt" android:text="9. Rückgängig" />
         <TextView style="@style/Absatz" android:text="„Rückgängig“ (Kachel auf der Startseite oder im Menü) nimmt die letzte Aktion zurück, mehrmals nacheinander auch ältere." />
         <TextView style="@style/Abschnitt" android:text="10. Wünsche" />
-        <TextView style="@style/Absatz" android:text="Im Menü unter „Wünsche“ schreibst du Ideen und Fehler auf, änderst sie und hakst sie mit der Version ab. Ein Tipp auf „Senden“ genügt. Beim ersten Mal fragt die App nach dem Wunsch-Kennwort. Ohne Netz geht der Wunsch später raus, wenn du die App wieder öffnest. Wünsche können öffentlich auf GitHub erscheinen." />
+        <TextView style="@style/Absatz" android:text="Im Menü unter „Wünsche“ schreibst du Ideen und Fehler auf, änderst sie und hakst sie mit der Version ab. Ein Tipp auf „Senden“ genügt. Beim ersten Mal fragt die App nach dem Wunsch-Kennwort. Ohne Netz geht der Wunsch später raus, wenn du die App wieder öffnest. Mit „Dateien anhängen“ gibst du bis zu 3 Dateien je 10 MB mit, etwa ein Bildschirmfoto eines Fehlers; sie kommen in eine nicht öffentliche Ablage. Der Text kann öffentlich auf GitHub erscheinen." />
         <TextView style="@style/Abschnitt" android:text="11. Außerdem" />
         <TextView style="@style/Absatz" android:text="Ähnliche Bilder: Unter „Duplikate“ stellst du die Ähnlichkeit ein. Bei 100 % zählt nur exakt gleicher Inhalt. Darunter markierst du selbst, was weg soll.\n\nBild antippen: Unten kannst du es drehen, ausschneiden, verkleinern, verschieben oder löschen. Drehen, Ausschneiden und Verkleinern speichern eine Kopie, das Original bleibt. Gelöschtes liegt in „_Papierkorb“.\n\nUnter „Einstellungen“ wählst du das Aussehen. Eingesteckte USB-Sticks findest du bei der Ordnerwahl unter „Speicher wählen“." />
         </LinearLayout>

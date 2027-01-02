@@ -1,6 +1,9 @@
 package de.cavdar.bildersortierer.ui;
 
+import android.database.Cursor;
+import android.net.Uri;
 import android.os.Bundle;
+import android.provider.OpenableColumns;
 import android.text.InputType;
 import android.text.format.DateFormat;
 import android.view.View;
@@ -10,16 +13,24 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
 import de.cavdar.bildersortierer.R;
+import de.cavdar.bildersortierer.core.Dateien;
 import de.cavdar.bildersortierer.core.Wuensche;
 
 /** Wunschliste wie bei Baglama: schreiben, einmal "Senden" tippen, fertig. */
@@ -34,6 +45,8 @@ public class WunschActivity extends Seite {
     /** Wunsch, dessen Text gerade im Eingabefeld geändert wird, 0 = neuer Wunsch */
     private long editing;
     private EditText input;
+    private final ActivityResultLauncher<String[]> picker = registerForActivityResult(
+            new ActivityResultContracts.OpenMultipleDocuments(), this::attach);
 
     @Override
     protected void onCreate(Bundle state) {
@@ -55,6 +68,7 @@ public class WunschActivity extends Seite {
             editing = state.getLong("editing");
         }
         findViewById(R.id.wishSave).setOnClickListener(v -> saveInput());
+        findViewById(R.id.wishAttach).setOnClickListener(v -> picker.launch(new String[]{"*/*"}));
         findViewById(R.id.wishCancel).setOnClickListener(v -> endEdit());
         for (int i = 0; i < FILTERS.length; i++) {
             int f = i;
@@ -116,6 +130,53 @@ public class WunschActivity extends Seite {
         endEdit();
     }
 
+    /** Kopiert die gewählten Dateien in den eigenen Speicher, damit sie auch später noch gesendet werden können. */
+    private void attach(List<Uri> uris) {
+        File dir = wishes.anhangOrdner(0);
+        new Thread(() -> {
+            String problem = null;
+            for (Uri uri : uris) {
+                if (wishes.anhaenge(0).size() >= Wuensche.DATEIEN) {
+                    problem = "Höchstens " + Wuensche.DATEIEN + " Dateien je Wunsch.";
+                    break;
+                }
+                File target = null;
+                try (InputStream in = getContentResolver().openInputStream(uri)) {
+                    if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Ordner");
+                    target = new File(dir, Dateien.freeName(dir, name(uri)));
+                    long size = 0;
+                    try (OutputStream out = new FileOutputStream(target)) {
+                        byte[] part = new byte[65536];
+                        for (int n; (n = in.read(part)) > 0 && size <= Wuensche.JE_DATEI; size += n) out.write(part, 0, n);
+                    }
+                    if (size == 0 || size > Wuensche.JE_DATEI) {
+                        target.delete();
+                        problem = name(uri) + (size == 0 ? " ist leer." : " ist größer als 10 MB.");
+                    }
+                } catch (IOException | RuntimeException x) {
+                    if (target != null) target.delete();
+                    problem = "Datei nicht lesbar.";
+                }
+            }
+            String message = problem;
+            runOnUiThread(() -> {
+                if (message != null) toast(message);
+                render();
+            });
+        }, "anhang").start();
+    }
+
+    private String name(Uri uri) {
+        String name = null;
+        try (Cursor c = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) name = c.getString(0);
+        }
+        if (name == null) name = uri.getLastPathSegment();
+        if (name == null) name = "datei";
+        name = name.replaceAll("[\\\\/\\x00-\\x1f]", "_");
+        return name.length() > 80 ? name.substring(name.length() - 80) : name;
+    }
+
     private void endEdit() {
         editing = 0;
         input.setText("");
@@ -141,6 +202,17 @@ public class WunschActivity extends Seite {
         TextView problem = findViewById(R.id.wishProblem);
         problem.setText(post.problem == null ? "" : post.problem + ". Der Wunsch bleibt vorgemerkt.");
         problem.setVisibility(post.problem == null ? View.GONE : View.VISIBLE);
+        findViewById(R.id.wishAttach).setVisibility(edit ? View.GONE : View.VISIBLE);
+        LinearLayout chosen = findViewById(R.id.wishFiles);
+        chosen.removeAllViews();
+        if (!edit) {
+            for (File f : wishes.anhaenge(0)) {
+                action(chosen, "📎 " + f.getName() + "  ✕", () -> {
+                    f.delete(); // nur die eigene Kopie
+                    render();
+                });
+            }
+        }
         LinearLayout list = findViewById(R.id.wishList);
         list.removeAllViews();
         for (Wuensche.Wunsch w : wishes.list) {
@@ -159,7 +231,7 @@ public class WunschActivity extends Seite {
         ((TextView) v.findViewById(R.id.wishHead)).setText(date(w.created) + " · App " + w.version
                 + (w.delivered > 0 ? " · gesendet " + date(w.delivered) + (w.number > 0 ? " (#" + w.number + ")" : "")
                 : w.queued ? " · noch nicht gesendet" : ""));
-        ((TextView) v.findViewById(R.id.wishBody)).setText(w.text);
+        ((TextView) v.findViewById(R.id.wishBody)).setText(w.text + (w.files > 0 ? "\n📎 Anhänge: " + w.files : ""));
         ((TextView) v.findViewById(R.id.wishState)).setText(w.done
                 ? "✓ erledigt" + (w.doneVersion.isEmpty() ? "" : " in " + w.doneVersion) + " · " + date(w.doneAt)
                 : "offen");

@@ -46,7 +46,7 @@
 
             <TextView
                 style="@style/Absatz"
-                android:text="Du hast einen Wunsch, eine Idee oder einen Fehler gefunden? Schreib es hier auf. Ein Tipp auf „Senden“ genügt. Übertragen werden nur der Text und die Versionsnummer, nie Bilder oder Dateinamen. Schreib nichts Privates hinein: Wünsche können öffentlich auf GitHub erscheinen." />
+                android:text="Du hast einen Wunsch, eine Idee oder einen Fehler gefunden? Schreib es hier auf. Ein Tipp auf „Senden“ genügt. Übertragen werden nur der Text, die Versionsnummer und die Dateien, die du selbst anhängst. Anhänge kommen in eine nicht öffentliche Ablage; der Text kann öffentlich auf GitHub erscheinen, schreib dort nichts Privates hinein." />
 
             <EditText
                 android:id="@+id/wishText"
@@ -58,6 +58,19 @@
                 android:inputType="textMultiLine|textCapSentences"
                 android:maxLength="1500"
                 android:minLines="3" />
+
+            <LinearLayout
+                android:id="@+id/wishFiles"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <Button
+                android:id="@+id/wishAttach"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="📎 Dateien anhängen" />
 
             <LinearLayout
                 android:layout_width="match_parent"

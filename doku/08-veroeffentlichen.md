@@ -19,6 +19,7 @@ V=2.8
 cp app/build/outputs/apk/release/Bilder-Sortierer-$V.apk /tmp/Bilder-Sortierer.apk
 gh release create v$V app/build/outputs/apk/release/Bilder-Sortierer-$V.apk /tmp/Bilder-Sortierer.apk \
   --title "Bilder-Sortierer $V" --notes "…"
+gh workflow run pages.yml    # erst nach dem Release: holt die neue APK neben die Ladeseite
 ```
 
 Die Datei ohne Versionsnummer sorgt dafür, dass der feste Link immer die neueste Fassung liefert:
@@ -26,7 +27,7 @@ https://github.com/CavdarKemal/BilderSoriteren/releases/latest/download/Bilder-S
 
 ## Web-Seite
 
-`.github/workflows/pages.yml` veröffentlicht `index.html`, `kemal_cavdar.jpg` und `Baloo2-OFL.txt` nach https://cavdarkemal.github.io/BilderSoriteren/. Er läuft bei Änderungen an `index.html`, am Foto oder am Workflow; ändert sich nur die Lizenzdatei, von Hand starten (`gh workflow run pages.yml`).
+`.github/workflows/pages.yml` veröffentlicht `index.html`, `kemal_cavdar.jpg`, `Baloo2-OFL.txt`, die Ladeseite `apk.html` und die APK des neuesten Releases (mit `version.txt`: Version und Größe) nach https://cavdarkemal.github.io/BilderSoriteren/. Er läuft bei Änderungen an `index.html`, am Foto oder am Workflow; ändert sich nur die Lizenzdatei, von Hand starten (`gh workflow run pages.yml`).
 
 ## Prüfen
 
@@ -47,3 +48,7 @@ curl -s https://cavdarkemal.github.io/BilderSoriteren/ | grep -o "Web [0-9.]*" |
 Kommentare sind öffentlich: nichts Privates hineinschreiben.
 
 Nötig sind die Repo-Secrets `MAIL_USERNAME` (volle Gmail-Adresse), `MAIL_PASSWORD` (Google-App-Passwort) und `MAIL_TO`. Setzen mit `gh secret set <NAME>`, Eingabe verdeckt. **Ob der Versand geht, zeigt nur der Lauf:** `gh run list --workflow mail.yml --limit 3`.
+
+## Ladeseite für die APK (Bağlama-Wünsche #103/#104)
+
+Zum Laden immer auf https://cavdarkemal.github.io/BilderSoriteren/apk.html verweisen, nicht direkt auf die Datei: Firefox am Handy zeigte beim direkten Link nur eine leere Seite. Nach jedem Release `gh workflow run pages.yml` starten, sonst bietet die Seite die vorige Version an.

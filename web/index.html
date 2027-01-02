@@ -217,7 +217,7 @@ dialog .row{justify-content:flex-end}
 <body>
 <svg id="welt" preserveAspectRatio="xMidYMax slice" viewBox="0 0 400 800" aria-hidden="true"></svg>
 <header>
-  <div id="brand"><h1>Bilder-Sortierer</h1><div><small>Web 2.8</small><span class="fass"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c-3.6 3.4-3.6 9 0 12.4M8 1.8c3.6 3.4 3.6 9 0 12.4"/></svg>WEB</span></div></div>
+  <div id="brand"><h1>Bilder-Sortierer</h1><div><small>Web 2.9</small><span class="fass"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c-3.6 3.4-3.6 9 0 12.4M8 1.8c3.6 3.4 3.6 9 0 12.4"/></svg>WEB</span></div></div>
   <nav id="felder" aria-label="Schnellzugriff">
     <button id="navStart" aria-current="page"><span aria-hidden="true">🏠</span> Start</button>
     <button id="menueKnopf" aria-controls="menue" aria-expanded="false"><span aria-hidden="true">☰</span> Menü</button>
@@ -366,7 +366,7 @@ dialog .row{justify-content:flex-end}
   <div class="row two" style="clear:both"><button id="toHelp">📖 Bedienungs-Anleitung</button><button id="toApps">📲 Weitere Apps</button></div>
   <p>Es wird nichts überschrieben. Gelöscht wird nur eine zweite identische Kopie, beim Zusammenführen und beim Einordnen neuer Bilder, dazu Verzeichnisse, die dabei ganz leer werden. Alles bleibt auf deinem Rechner.</p>
   <p id="apps"><b>Weitere Apps</b></p>
-  <p>Bilder-Sortierer für Android: <a href="https://github.com/CavdarKemal/BilderSoriteren/releases/latest/download/Bilder-Sortierer.apk" target="_blank" rel="noopener">APK laden</a><br>
+  <p>Bilder-Sortierer für Android: <a href="https://cavdarkemal.github.io/BilderSoriteren/apk.html" target="_blank" rel="noopener">APK laden</a><br>
 🎵 Bağlama: <a href="https://baglamaturkuler.kemal-a67.workers.dev/" target="_blank" rel="noopener">im Browser öffnen</a> · <a href="https://baglama-apk.kemal-a67.workers.dev/Baglama.apk" target="_blank" rel="noopener">für Android laden</a><br>
 🕌 Namaz Tutor: <a href="https://namaz-tutor.kemal-a67.workers.dev/" target="_blank" rel="noopener">im Browser öffnen</a> · <a href="https://namaz-apk.kemal-a67.workers.dev/NamazTutor.apk" target="_blank" rel="noopener">für Android laden</a><br>
 💡 Digital-Simulator: <a href="https://digital-simulator.kemal-a67.workers.dev/" target="_blank" rel="noopener">im Browser öffnen</a> · <a href="https://digital-simulator-apk.kemal-a67.workers.dev/digital-simulator.apk" target="_blank" rel="noopener">für Android laden</a></p>
@@ -1459,7 +1459,7 @@ $("#wishSave").onclick=()=>{
   const text=$("#wishText").value.trim(); if(text.length<3){$("#wishText").focus();return}
   const old=wishes.find(w=>w.id===editing);
   if(old){ if(old.text!==text){old.text=text; old.delivered=0; old.number=0} saveWishes(); endEdit(); return }
-  const w={id:Date.now(),created:Date.now(),version:"Web 2.8",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
+  const w={id:Date.now(),created:Date.now(),version:"Web 2.9",text}; wishes.unshift(w); wishFilter="offen"; endEdit(); send(w);
 };
 addEventListener("online",flush); flush();
 

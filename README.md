@@ -66,7 +66,7 @@ zusätzlich ein GitHub-Issue an, wenn das Secret `GITHUB_TOKEN` gesetzt ist. Er 
 ## Veröffentlichung
 
 - Web: https://cavdarkemal.github.io/BilderSoriteren/ (`.github/workflows/pages.yml`, bei jeder Änderung an `web/`).
-- APK: https://github.com/CavdarKemal/BilderSoriteren/releases/latest/download/Bilder-Sortierer.apk
+- APK: https://cavdarkemal.github.io/BilderSoriteren/apk.html
   Neue Version: `gh release create v<Version> <APK> <Kopie namens Bilder-Sortierer.apk>`.
 
 ## Web-Version

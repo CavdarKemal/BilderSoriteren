@@ -1,9 +1,9 @@
-# Veröffentlicht die Web-Version (nur index.html und das Foto) über GitHub Pages.
+# Veröffentlicht die Web-Version (index.html, Foto, Ladeseite und die APK des neuesten Releases) über GitHub Pages.
 name: Web veröffentlichen
 on:
   push:
     branches: [main]
-    paths: ['web/index.html', 'web/kemal_cavdar.jpg', '.github/workflows/pages.yml']
+    paths: ['web/index.html', 'web/apk.html', 'web/kemal_cavdar.jpg', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,7 +20,14 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: mkdir seite && cp web/index.html web/kemal_cavdar.jpg web/Baloo2-OFL.txt seite/
+      - run: mkdir seite && cp web/index.html web/kemal_cavdar.jpg web/Baloo2-OFL.txt web/apk.html seite/
+      # Die APK des neuesten Releases liegt neben der Ladeseite (apk.html), dazu "Version Bytes"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --pattern Bilder-Sortierer.apk --dir seite
+          V=$(gh release view --json tagName -q .tagName)
+          echo "${V#v} $(stat -c %s seite/Bilder-Sortierer.apk)" > seite/version.txt
       - uses: actions/upload-pages-artifact@v3
         with:
           path: seite

@@ -70,6 +70,10 @@ public class WunschActivity extends Seite {
         findViewById(R.id.wishSave).setOnClickListener(v -> saveInput());
         findViewById(R.id.wishAttach).setOnClickListener(v -> picker.launch(new String[]{"*/*"}));
         findViewById(R.id.wishCancel).setOnClickListener(v -> endEdit());
+        findViewById(R.id.wishSync).setOnClickListener(v -> {
+            if (post.password().isEmpty()) askPassword(this, post, post::sync);
+            else post.sync();
+        });
         for (int i = 0; i < FILTERS.length; i++) {
             int f = i;
             findViewById(FILTERS[i]).setOnClickListener(v -> {
@@ -86,6 +90,7 @@ public class WunschActivity extends Seite {
         if (post == null) return;
         post.listener = this::render;
         post.flush();
+        post.sync();
         render();
     }
 
@@ -200,8 +205,9 @@ public class WunschActivity extends Seite {
             b.setTypeface(null, i == filter ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         }
         TextView problem = findViewById(R.id.wishProblem);
-        problem.setText(post.problem == null ? "" : post.problem + ". Der Wunsch bleibt vorgemerkt.");
-        problem.setVisibility(post.problem == null ? View.GONE : View.VISIBLE);
+        String trouble = post.problem != null ? post.problem + ". Der Wunsch bleibt vorgemerkt." : post.syncProblem;
+        problem.setText(trouble == null ? "" : trouble);
+        problem.setVisibility(trouble == null ? View.GONE : View.VISIBLE);
         findViewById(R.id.wishAttach).setVisibility(edit ? View.GONE : View.VISIBLE);
         LinearLayout chosen = findViewById(R.id.wishFiles);
         chosen.removeAllViews();
@@ -228,7 +234,7 @@ public class WunschActivity extends Seite {
 
     private View card(ViewGroup parent, Wuensche.Wunsch w) {
         View v = getLayoutInflater().inflate(R.layout.row_wunsch, parent, false);
-        ((TextView) v.findViewById(R.id.wishHead)).setText(date(w.created) + " · App " + w.version
+        ((TextView) v.findViewById(R.id.wishHead)).setText(date(w.created) + (w.version.startsWith("Web") ? " · " : " · App ") + w.version
                 + (w.delivered > 0 ? " · gesendet " + date(w.delivered) + (w.number > 0 ? " (#" + w.number + ")" : "")
                 : w.queued ? " · noch nicht gesendet" : ""));
         ((TextView) v.findViewById(R.id.wishBody)).setText(w.text + (w.files > 0 ? "\n📎 Anhänge: " + w.files : ""));
@@ -239,7 +245,7 @@ public class WunschActivity extends Seite {
         if (w.done) {
             action(actions, "↺ Wieder offen", () -> {
                 w.done = false;
-                store();
+                stand(w);
             });
         } else {
             action(actions, "✓ Erledigt", () -> askDone(w));
@@ -276,7 +282,7 @@ public class WunschActivity extends Seite {
                     w.doneAt = System.currentTimeMillis();
                     w.doneVersion = version.getText().toString().trim();
                     if (editing == w.id) endEdit();
-                    store();
+                    stand(w);
                 })
                 .show();
     }
@@ -324,6 +330,13 @@ public class WunschActivity extends Seite {
                     then.run();
                 })
                 .show();
+    }
+
+    private void stand(Wuensche.Wunsch w) {
+        w.stand = System.currentTimeMillis();
+        w.standOffen = true;
+        store();
+        post.sync();
     }
 
     private void store() {

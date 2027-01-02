@@ -44,4 +44,17 @@ assert.equal(await datei('id=1&n=1', 'abc'), 507);
 map.clear(); map.set('tag:' + new Date().toISOString().slice(0, 10), '0');
 await post({ id: '7', text: 'Mit Anhang', files: 2 });
 assert.match(call[1].body, /Anhänge: 2 \(nicht öffentlich, Kennung Android:7\)/);
+const call2 = async (path, body, pass = 'geheim') => {
+  const r = await worker.fetch(new Request('https://x' + path, { method: 'POST', headers: { Authorization: 'Bearer ' + pass }, body: JSON.stringify(body) }), env);
+  return [r.status, await r.json()];
+};
+env.WUENSCHE.list = async ({ prefix }) => ({ list_complete: true, keys: [...map.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name })) });
+globalThis.fetch = async () => Response.json([{ number: 7, closed_at: '2027-01-01T00:00:00Z' }]);
+assert.equal((await call2('/liste', {}, 'falsch'))[0], 401);
+let all = (await call2('/liste', {}))[1].wishes;
+assert.deepEqual([all.length, all[0].id, all[0].platform, all[0].files, all[0].done], [1, '7', 'Android', 2, true]);
+assert.equal((await call2('/stand', { id: '7', platform: 'Android', done: false, stand: 20 }))[0], 200);
+await call2('/stand', { id: '7', platform: 'Android', done: true, stand: 10 });  // älter: bleibt ohne Wirkung
+assert.equal((await call2('/liste', {}))[1].wishes[0].done, false);
+assert.equal((await call2('/stand', { id: '../x', stand: 1 }))[0], 400);
 console.log('Worker: alles ok');

@@ -41,13 +41,45 @@ public final class WunschSender {
 
     /** Erst der Wunsch, dann jede Datei. Scheitert eine, gilt alles als nicht gesendet; Wiederholen ist harmlos. */
     public static Antwort send(String url, String password, long id, String text, String version, List<File> files) {
-        Antwort wish = wunsch(url, password, id, text, version, files.size());
+        return send(url, password, id, text, version, files, "Android");
+    }
+
+    public static Antwort send(String url, String password, long id, String text, String version, List<File> files,
+                               String platform) {
+        Antwort wish = wunsch(url, password, id, text, version, files.size(), platform);
         for (int n = 0; wish.ok && n < files.size(); n++) {
-            Antwort file = datei(url + (url.endsWith("/") ? "" : "/") + "anhang?platform=Android&id=" + id + "&n=" + n,
+            Antwort file = datei(url + (url.endsWith("/") ? "" : "/") + "anhang?platform=" + platform + "&id=" + id + "&n=" + n,
                     password, files.get(n));
             if (!file.ok) return file;
         }
         return wish;
+    }
+
+    /** POST an einen Unterpfad (liste, stand); liefert die Antwort oder wirft. */
+    public static JSONObject ruf(String url, String password, String path, JSONObject body) throws IOException, JSONException {
+        HttpURLConnection c = (HttpURLConnection) new URL(url + (url.endsWith("/") ? "" : "/") + path).openConnection();
+        try {
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(20000);
+            c.setInstanceFollowRedirects(false);
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/json");
+            c.setRequestProperty("Authorization", "Bearer " + password);
+            try (OutputStream out = c.getOutputStream()) {
+                out.write(body.toString().getBytes(StandardCharsets.UTF_8));
+            }
+            int status = c.getResponseCode();
+            if (status != 200) throw new IOException(status == 401 ? "Das Kennwort ist falsch." : "Server meldet Fehler " + status);
+            try (InputStream in = c.getInputStream()) {
+                java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+                byte[] part = new byte[4096];
+                for (int n; (n = in.read(part)) > 0 && all.size() < 2_000_000; ) all.write(part, 0, n);
+                return new JSONObject(all.toString("UTF-8"));
+            }
+        } finally {
+            c.disconnect();
+        }
     }
 
     private static Antwort datei(String url, String password, File file) {
@@ -79,7 +111,8 @@ public final class WunschSender {
         }
     }
 
-    private static Antwort wunsch(String url, String password, long id, String text, String version, int files) {
+    private static Antwort wunsch(String url, String password, long id, String text, String version, int files,
+                                  String platform) {
         try {
             HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
             try {
@@ -91,7 +124,7 @@ public final class WunschSender {
                 c.setRequestProperty("Content-Type", "application/json");
                 c.setRequestProperty("Authorization", "Bearer " + password);
                 byte[] body = new JSONObject().put("id", String.valueOf(id)).put("text", text)
-                        .put("version", version).put("platform", "Android").put("files", files)
+                        .put("version", version).put("platform", platform).put("files", files)
                         .toString().getBytes(StandardCharsets.UTF_8);
                 try (OutputStream out = c.getOutputStream()) {
                     out.write(body);

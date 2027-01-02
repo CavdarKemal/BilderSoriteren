@@ -8,8 +8,13 @@ import android.os.Looper;
 import de.cavdar.bildersortierer.core.WunschSender;
 import de.cavdar.bildersortierer.core.Wuensche;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -33,6 +38,8 @@ final class WunschPost {
     /** letzter Grund, warum etwas nicht rausging */
     String problem;
     boolean sending;
+    boolean syncing;
+    String syncProblem;
     Runnable listener;
 
     private WunschPost(Context c, File file) throws IOException {
@@ -49,6 +56,58 @@ final class WunschPost {
         prefs.edit().putString("kennwort", value.trim()).apply();
     }
 
+    /** Meldet geänderte „erledigt“-Stände und holt die Wünsche aus der anderen App. */
+    void sync() {
+        if (syncing || password().isEmpty()) return;
+        syncing = true;
+        wishes.ergaenzeStand();
+        List<JSONObject> stands = new ArrayList<>();
+        try {
+            for (Wuensche.Wunsch w : wishes.list) {
+                if (w.standOffen) {
+                    stands.add(new JSONObject().put("id", String.valueOf(w.id)).put("platform", w.platform)
+                            .put("done", w.done).put("doneAt", w.doneAt).put("doneVersion", w.doneVersion)
+                            .put("stand", w.stand));
+                }
+            }
+        } catch (JSONException x) {
+            throw new IllegalStateException(x);
+        }
+        String password = password(), to = url;
+        new Thread(() -> {
+            JSONArray server = null;
+            String error = null;
+            try {
+                for (JSONObject s : stands) WunschSender.ruf(to, password, "stand", s);
+                server = WunschSender.ruf(to, password, "liste", new JSONObject()).getJSONArray("wishes");
+            } catch (IOException x) {
+                error = "Abgleich nicht möglich: " + x.getMessage();
+            } catch (JSONException x) {
+                error = "Abgleich: unerwartete Antwort";
+            }
+            JSONArray list = server;
+            String message = error;
+            main.post(() -> synced(stands, list, message));
+        }, "abgleich").start();
+    }
+
+    private void synced(List<JSONObject> stands, JSONArray server, String error) {
+        syncing = false;
+        syncProblem = error;
+        if (server != null) {
+            for (JSONObject s : stands) {
+                Wuensche.Wunsch w = wishes.find(Long.parseLong(s.optString("id")));
+                if (w != null && w.stand == s.optLong("stand")) w.standOffen = false;
+            }
+            try {
+                wishes.abgleichen(server);
+            } catch (IOException | JSONException x) {
+                syncProblem = "Abgleich nicht gespeichert";
+            }
+        }
+        if (listener != null) listener.run();
+    }
+
     /** Schickt den ältesten vorgemerkten Wunsch, danach den nächsten. */
     void flush() {
         if (sending || password().isEmpty()) return;
@@ -58,10 +117,11 @@ final class WunschPost {
         Wuensche.Wunsch wish = next;
         String text = wish.text, version = wish.version, password = password(), to = url;
         long id = wish.id;
+        String platform = wish.platform;
         List<File> files = wishes.anhaenge(id);
         sending = true;
         new Thread(() -> {
-            WunschSender.Antwort a = WunschSender.send(to, password, id, text, version, files);
+            WunschSender.Antwort a = WunschSender.send(to, password, id, text, version, files, platform);
             main.post(() -> done(wish, text, a));
         }, "wunsch").start();
     }

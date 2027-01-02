@@ -217,7 +217,7 @@ dialog .row{justify-content:flex-end}
 <body>
 <svg id="welt" preserveAspectRatio="xMidYMax slice" viewBox="0 0 400 800" aria-hidden="true"></svg>
 <header>
-  <div id="brand"><h1>Bilder-Sortierer</h1><div><small>Web 2.10</small><span class="fass"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c-3.6 3.4-3.6 9 0 12.4M8 1.8c3.6 3.4 3.6 9 0 12.4"/></svg>WEB</span></div></div>
+  <div id="brand"><h1>Bilder-Sortierer</h1><div><small>Web 2.11</small><span class="fass"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c-3.6 3.4-3.6 9 0 12.4M8 1.8c3.6 3.4 3.6 9 0 12.4"/></svg>WEB</span></div></div>
   <nav id="felder" aria-label="Schnellzugriff">
     <button id="navStart" aria-current="page"><span aria-hidden="true">🏠</span> Start</button>
     <button id="menueKnopf" aria-controls="menue" aria-expanded="false"><span aria-hidden="true">☰</span> Menü</button>
@@ -346,7 +346,7 @@ dialog .row{justify-content:flex-end}
 </dialog>
 <dialog id="help" class="page">
   <h2>Anleitung</h2>
-  <p><b>Zurechtfinden.</b> „Start“, „Menü“ und „Einstellungen“ stehen oben, am Handy unten. Im Menü: Gruppen, Duplikate, Rückgängig, Wünsche, Anleitung, Weitere Apps und Über. Die Kacheln auf der Startseite starten die Aufgaben. Als installierte App hat die Seite oben auch „Beenden“. <b>Wünsche:</b> Text schreiben und „Senden“ klicken. Mit „Dateien anhängen“ gehen bis zu 3 selbst gewählte Dateien je 10 MB mit, etwa ein Bildschirmfoto eines Fehlers; sie kommen in eine nicht öffentliche Ablage.</p>
+  <p><b>Zurechtfinden.</b> „Start“, „Menü“ und „Einstellungen“ stehen oben, am Handy unten. Im Menü: Gruppen, Duplikate, Rückgängig, Wünsche, Anleitung, Weitere Apps und Über. Die Kacheln auf der Startseite starten die Aufgaben. Als installierte App hat die Seite oben auch „Beenden“. <b>Wünsche:</b> Text schreiben und „Senden“ klicken. Mit „Dateien anhängen“ gehen bis zu 3 selbst gewählte Dateien je 10 MB mit, etwa ein Bildschirmfoto eines Fehlers; sie kommen in eine nicht öffentliche Ablage. Die Wunschliste gleicht sich beim Öffnen mit der Android-App ab; „Entfernen“ wirkt nur hier.</p>
   <p><b>1. Ordner wählen.</b> Mit „Unterordner einbeziehen“ werden auch die Unterordner gelesen, mit „Versteckte Ordner einbeziehen“ auch die, deren Name mit einem Punkt beginnt. Der Browser fragt, ob die Seite den Ordner ändern darf.</p>
   <p><b>Suchen und filtern.</b> Über den Gruppen suchst du nach Datei, Gruppe oder Unterordner, sortierst nach Name, Datum, Größe oder Anzahl Bilder (der Knopf daneben dreht die Richtung um) und grenzt nach Dateiart und Zeitraum ein. Ist etwas ausgeblendet, wird nur das Gefundene verschoben. Gesucht oder gefiltert siehst du gleich die passenden Bilder; die markierten kannst du verschieben, kopieren oder löschen. „Letzte Suchen“ merkt sich die zehn jüngsten. 🔄 liest den Ordner neu ein. „Nach Aussehen zuordnen“ schlägt für Bilder ohne Namen eine Gruppe vor, wenn sie fast gleich aussehen; Personen erkennt das nicht.</p>
   <p><b>2. Gruppen prüfen und korrigieren.</b> Umbenennen, auflösen, Bilder ankreuzen und „Zuordnen“. Eigene Namen haben Vorrang. „Nach Aussehen zuordnen“ schlägt für Bilder ohne Namen eine Gruppe vor, wenn sie fast gleich aussehen; Personen erkennt das nicht.</p>
@@ -390,7 +390,8 @@ dialog .row{justify-content:flex-end}
   <div id="wishFiles" class="row"></div>
   <div class="row"><button id="wishAttach">📎 Dateien anhängen</button><input type="file" id="wishPick" multiple hidden></div>
   <div class="row"><button id="wishCancel" hidden>Abbrechen</button><button class="main" id="wishSave">✉️ Senden</button></div>
-  <div class="row" id="wishFilter" style="margin-top:14px"></div>
+  <div class="row" style="margin-top:14px"><button id="wishSync">🔄 Mit der App abgleichen</button></div>
+  <div class="row" id="wishFilter"></div>
   <div id="wishList"></div>
   <div class="row" style="margin-top:14px"><button data-close>Schließen</button></div>
 </dialog>
@@ -1412,6 +1413,38 @@ let anhangDb, chosen=[];
 const anhang=async(mode,fn)=>{anhangDb||=new Promise((ok,no)=>{const r=indexedDB.open("bs-anhang",1);r.onupgradeneeded=()=>r.result.createObjectStore("a");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
   const t=(await anhangDb).transaction("a",mode), r=fn(t.objectStore("a")); return new Promise((ok,no)=>{t.oncomplete=()=>ok(r.result);t.onerror=()=>no(t.error)})};
 const day=ms=>new Date(ms).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"});
+/* Abgleich mit der App: geänderte „erledigt“-Stände melden, dann alle Wünsche holen. Entferntes bleibt hier entfernt. */
+const removed=()=>JSON.parse(localStorage.getItem("bs-entfernt")||"[]");
+let syncing=false, syncProblem="";
+async function ruf(path,body){
+  const r=await fetch(WISH_URL+"/"+path,{method:"POST",headers:{Authorization:"Bearer "+password(),"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!r.ok) throw new Error(r.status===401?"Das Kennwort ist falsch.":"Server meldet Fehler "+r.status);
+  return r.json();
+}
+function setState(w){w.stand=Date.now();w.standOffen=true;saveWishes();sync()}
+async function sync(){
+  if(syncing||!password()) return;
+  syncing=true; syncProblem="";
+  try{
+    for(const w of wishes){ if(w.done&&!w.stand&&w.delivered){w.stand=w.done;w.standOffen=true} }
+    for(const w of wishes.filter(w=>w.standOffen)){
+      const at=w.stand;
+      await ruf("stand",{id:String(w.id),platform:w.platform||"Web",done:!!w.done,doneAt:w.done||0,doneVersion:w.doneVersion||"",stand:at});
+      if(w.stand===at) w.standOffen=false;
+    }
+    const gone=new Set(removed());
+    for(const s of (await ruf("liste",{})).wishes){
+      const id=Number(s.id); if(gone.has(id)) continue;
+      let w=wishes.find(w=>w.id===id); const neu=!w;
+      if(neu){w={id,created:id,platform:s.platform,version:s.version,text:s.text,delivered:s.received||id,files:s.files};wishes.push(w)}
+      else if(w.delivered&&!w.queued) w.text=s.text; /* geändert und noch nicht gesendet: bleibt */
+      if(neu||s.stand>(w.stand||0)||(!w.stand&&s.done)){w.done=s.done?s.doneAt||1:0;w.doneVersion=s.doneVersion;w.stand=s.stand;w.standOffen=false}
+      if(w.delivered&&!w.queued&&s.number) w.number=s.number;
+    }
+    wishes.sort((a,b)=>b.created-a.created);
+  }catch(e){syncProblem="Abgleich nicht möglich: "+(e instanceof TypeError?"Keine Verbindung":e.message)}
+  saveWishes(); syncing=false; renderWishes();
+}
 /* Ein Klick: vormerken und abschicken. Was nicht rausgeht, wird später erneut versucht. */
 const WISH_URL="https://bildersortierer-wunsch.kemal-a67.workers.dev";
 let sending=false, problem="";
@@ -1428,12 +1461,12 @@ async function flush(){
     for(let w;(w=[...wishes].reverse().find(w=>w.queued));){
       const text=w.text;
       const files=await anhang("readonly",s=>s.get(w.id))||[];
-      const r=await fetch(WISH_URL,{method:"POST",headers:{Authorization:"Bearer "+password(),"Content-Type":"application/json"},body:JSON.stringify({id:String(w.id),text,version:w.version,platform:"Web",files:files.length})});
+      const r=await fetch(WISH_URL,{method:"POST",headers:{Authorization:"Bearer "+password(),"Content-Type":"application/json"},body:JSON.stringify({id:String(w.id),text,version:w.version,platform:w.platform||"Web",files:files.length})});
       if(r.status===401){localStorage.removeItem("bs-kennwort");problem="Das Kennwort ist falsch.";break}
       const a=r.ok&&await r.json(); if(!a||!a.ok){problem="Server meldet Fehler "+r.status;break}
       let bad=0;
       for(const [n,f] of files.entries()){
-        const u=await fetch(`${WISH_URL}/anhang?platform=Web&id=${w.id}&n=${n}`,{method:"POST",headers:{Authorization:"Bearer "+password(),"X-Name":encodeURIComponent(f.name)},body:f.blob});
+        const u=await fetch(`${WISH_URL}/anhang?platform=${w.platform||"Web"}&id=${w.id}&n=${n}`,{method:"POST",headers:{Authorization:"Bearer "+password(),"X-Name":encodeURIComponent(f.name)},body:f.blob});
         if(!u.ok){bad=u.status;break}
       }
       if(bad){problem=bad===413?"Ein Anhang ist zu groß.":bad===507?"Die Ablage für Anhänge ist voll.":"Server meldet Fehler "+bad;break}
@@ -1454,22 +1487,23 @@ function renderWishes(){
   const names={offen:"Offen",erledigt:"Erledigt",alle:"Alle"}, fits=(w,f)=>f==="alle"||(f==="erledigt")===!!w.done;
   $("#wishFilter").replaceChildren(...Object.keys(names).map(f=>el("button",{className:f===wishFilter?"main":"",textContent:`${names[f]} (${wishes.filter(w=>fits(w,f)).length})`,onclick:()=>{wishFilter=f;renderWishes()}})));
   $("#wishSave").textContent=editing?"Änderung speichern":"✉️ Senden";
-  $("#wishProblem").textContent=problem&&problem+" Der Wunsch bleibt vorgemerkt."; $("#wishProblem").hidden=!problem; $("#wishCancel").hidden=!editing;
+  const trouble=problem?problem+" Der Wunsch bleibt vorgemerkt.":syncProblem; $("#wishProblem").textContent=trouble; $("#wishProblem").hidden=!trouble; $("#wishCancel").hidden=!editing;
   const act=(label,fn)=>el("button",{textContent:label,onclick:fn});
   $("#wishAttach").hidden=!!editing;
   $("#wishFiles").replaceChildren(...(editing?[]:chosen.map(f=>act(`📎 ${f.name}  ✕`,()=>{chosen=chosen.filter(x=>x!==f);renderWishes()}))));
   const cards=wishes.filter(w=>fits(w,wishFilter)).map(w=>el("div",{className:"wish"},
-    el("div",{className:"soft",textContent:`${day(w.created)} · ${w.version}${w.delivered?" · gesendet "+day(w.delivered)+(w.number?" (#"+w.number+")":""):w.queued?" · noch nicht gesendet":""}`}),
+    el("div",{className:"soft",textContent:`${day(w.created)} · ${w.platform==="Android"?"App ":""}${w.version}${w.delivered?" · gesendet "+day(w.delivered)+(w.number?" (#"+w.number+")":""):w.queued?" · noch nicht gesendet":""}`}),
     el("p",{textContent:w.text+(w.files?"\n📎 Anhänge: "+w.files:"")}),
     el("div",{className:"row"},el("strong",{textContent:w.done?`✓ erledigt${w.doneVersion?" in "+w.doneVersion:""}`:"offen"}),
-      ...(w.done?[act("↺ Wieder offen",()=>{w.done=0;saveWishes();renderWishes()})]:[
-        act("✓ Erledigt",()=>{const v=prompt("Erledigt in Version",w.version);if(v===null)return;w.done=Date.now();w.doneVersion=v.trim();saveWishes();if(editing===w.id)endEdit();else renderWishes()}),
+      ...(w.done?[act("↺ Wieder offen",()=>{w.done=0;setState(w);renderWishes()})]:[
+        act("✓ Erledigt",()=>{const v=prompt("Erledigt in Version",w.version);if(v===null)return;w.done=Date.now();w.doneVersion=v.trim();setState(w);if(editing===w.id)endEdit();else renderWishes()}),
         act("✏️ Ändern",()=>{editing=w.id;$("#wishText").value=w.text;renderWishes();$("#wishText").focus()}),
         ...(w.delivered?[]:[act("✉️ Senden",()=>send(w))])]),
-      act("🗑 Entfernen",()=>{if(!confirm("Diesen Wunsch entfernen? Das lässt sich nicht rückgängig machen.\n\n"+w.text))return;wishes=wishes.filter(x=>x!==w);saveWishes();anhang("readwrite",s=>s.delete(w.id));if(editing===w.id)endEdit();else renderWishes()}))));
+      act("🗑 Entfernen",()=>{if(!confirm("Diesen Wunsch entfernen? Das lässt sich nicht rückgängig machen.\n\n"+w.text))return;wishes=wishes.filter(x=>x!==w);localStorage.setItem("bs-entfernt",JSON.stringify([...removed(),w.id]));saveWishes();anhang("readwrite",s=>s.delete(w.id));if(editing===w.id)endEdit();else renderWishes()}))));
   $("#wishList").replaceChildren(...(cards.length?cards:[el("p",{className:"soft",textContent:wishFilter==="offen"?"Keine offenen Wünsche. 🎉":"Keine Einträge."})]));
 }
-$("#navWishes").onclick=()=>{renderWishes();$("#wishes").showModal()};
+$("#navWishes").onclick=()=>{renderWishes();$("#wishes").showModal();sync()};
+$("#wishSync").onclick=()=>{if(password()||askPassword()) sync()};
 $("#wishCancel").onclick=endEdit;
 $("#wishAttach").onclick=()=>$("#wishPick").click();
 $("#wishPick").onchange=e=>{
@@ -1484,7 +1518,7 @@ $("#wishSave").onclick=async()=>{
   const text=$("#wishText").value.trim(); if(text.length<3){$("#wishText").focus();return}
   const old=wishes.find(w=>w.id===editing);
   if(old){ if(old.text!==text){old.text=text; old.delivered=0; old.number=0} saveWishes(); endEdit(); return }
-  const w={id:Date.now(),created:Date.now(),version:"Web 2.10",text};
+  const w={id:Date.now(),created:Date.now(),version:"Web 2.11",text};
   if(chosen.length){
     w.files=chosen.length;
     try{await anhang("readwrite",s=>s.put(chosen.map(f=>({name:f.name,blob:f})),w.id))}catch{alert("Die Anhänge ließen sich nicht merken.");return}

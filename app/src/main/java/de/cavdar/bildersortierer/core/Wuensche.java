@@ -10,9 +10,13 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** Die Wunschliste, gespeichert auf dem Gerät. Neueste Wünsche stehen vorn. */
 public final class Wuensche {
@@ -42,6 +46,12 @@ public final class Wuensche {
         public int number;
         /** wie viele Dateien angehängt wurden */
         public int files;
+        /** "Android" oder "Web": wo der Wunsch entstanden ist */
+        public String platform = "Android";
+        /** wann „erledigt“ zuletzt gesetzt wurde; der neuere Stand gewinnt */
+        public long stand;
+        /** Stand noch nicht beim Server */
+        public boolean standOffen;
     }
 
     private final File file;
@@ -67,6 +77,9 @@ public final class Wuensche {
                 w.delivered = o.optLong("delivered");
                 w.number = o.optInt("number");
                 w.files = o.optInt("files");
+                w.platform = o.optString("platform", "Android");
+                w.stand = o.optLong("stand");
+                w.standOffen = o.optBoolean("standOffen");
                 list.add(w);
             }
         } catch (JSONException x) {
@@ -95,6 +108,69 @@ public final class Wuensche {
         anhangOrdner(id).delete();
     }
 
+    /** Auf diesem Gerät entfernte Wünsche; der Abgleich holt sie nicht wieder. */
+    private File entferntDatei() {
+        return new File(file.getPath() + ".entfernt");
+    }
+
+    private Set<String> entfernt() throws IOException {
+        File f = entferntDatei();
+        return f.exists() ? new HashSet<>(Files.readAllLines(f.toPath(), StandardCharsets.UTF_8)) : new HashSet<>();
+    }
+
+    private void merkeEntfernt(long id) throws IOException {
+        Files.write(entferntDatei().toPath(), (id + "\n").getBytes(StandardCharsets.UTF_8),
+                StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+    }
+
+    /** Früher als erledigt markierte Wünsche haben noch keinen Stand; so erfährt die andere App davon. */
+    public void ergaenzeStand() {
+        for (Wunsch w : list) {
+            if (w.done && w.stand == 0 && w.delivered > 0) {
+                w.stand = w.doneAt > 0 ? w.doneAt : 1;
+                w.standOffen = true;
+            }
+        }
+    }
+
+    /** Übernimmt die Liste vom Server: Unbekanntes kommt dazu, beim „erledigt“ gewinnt der neuere Stand. */
+    public void abgleichen(JSONArray server) throws IOException, JSONException {
+        Set<String> weg = entfernt();
+        for (int i = 0; i < server.length(); i++) {
+            JSONObject o = server.getJSONObject(i);
+            long id = Long.parseLong(o.getString("id"));
+            if (weg.contains(String.valueOf(id))) continue;
+            Wunsch w = find(id);
+            if (w == null) {
+                w = new Wunsch();
+                w.id = id;
+                w.created = id; // die Kennung ist der Zeitpunkt des Anlegens
+                w.platform = o.optString("platform", "Android");
+                w.version = o.optString("version");
+                w.text = o.getString("text");
+                w.delivered = o.optLong("received", id);
+                w.files = o.optInt("files");
+                list.add(w);
+                apply(w, o);
+            } else {
+                // hier geändert und noch nicht gesendet: die eigene Fassung bleibt
+                if (w.delivered > 0 && !w.queued) w.text = o.getString("text");
+                if (o.optLong("stand") > w.stand || (w.stand == 0 && o.optBoolean("done"))) apply(w, o);
+            }
+            if (w.delivered > 0 && !w.queued && o.optInt("number") > 0) w.number = o.optInt("number");
+        }
+        Collections.sort(list, (a, b) -> Long.compare(b.created, a.created));
+        save();
+    }
+
+    private static void apply(Wunsch w, JSONObject o) {
+        w.done = o.optBoolean("done");
+        w.doneAt = o.optLong("doneAt");
+        w.doneVersion = o.optString("doneVersion");
+        w.stand = o.optLong("stand");
+        w.standOffen = false;
+    }
+
     public Wunsch find(long id) {
         for (Wunsch w : list) if (w.id == id) return w;
         return null;
@@ -117,6 +193,7 @@ public final class Wuensche {
 
     public void remove(Wunsch w) throws IOException {
         list.remove(w);
+        merkeEntfernt(w.id);
         save();
         vergiss(w.id);
     }
@@ -128,7 +205,8 @@ public final class Wuensche {
                 all.put(new JSONObject().put("id", w.id).put("created", w.created).put("version", w.version)
                         .put("text", w.text).put("done", w.done).put("doneAt", w.doneAt)
                         .put("doneVersion", w.doneVersion).put("sent", w.sent)
-                        .put("queued", w.queued).put("delivered", w.delivered).put("number", w.number).put("files", w.files));
+                        .put("queued", w.queued).put("delivered", w.delivered).put("number", w.number).put("files", w.files).put("platform", w.platform)
+                        .put("stand", w.stand).put("standOffen", w.standOffen));
             }
         } catch (JSONException x) {
             throw new IOException(x);

@@ -45,6 +45,15 @@ npx wrangler kv key delete "anhang:Android:<Kennung>:0" --binding WUENSCHE --rem
 
 Die App kopiert Ausgewähltes nach `files/anhang/<Kennung>/` (Web: IndexedDB `bs-anhang`) und löscht die Kopie, sobald alles angekommen ist.
 
+## Abgleich zwischen App und Web
+
+| Aufruf | Zweck |
+|---|---|
+| `POST …/liste` | `{ ok, wishes: [{ platform, id, text, version, number, files, received, done, doneAt, doneVersion, stand }] }` |
+| `POST …/stand` `{ id, platform, done, doneAt, doneVersion, stand }` | „erledigt“ merken (KV `stand:…`); der neuere `stand` gewinnt |
+
+Beide nur mit Kennwort. Ohne eigenen Stand gilt ein Wunsch als erledigt, wenn sein Issue geschlossen ist. Beim Öffnen der Wünsche (und über „Abgleichen“) melden App und Web ihre geänderten Stände und holen die Liste (`Wuensche.abgleichen`, in `web/index.html` `sync()`). „Entfernen“ wirkt nur auf dem Gerät; die Kennung wird gemerkt (`wuensche.json.entfernt` bzw. `bs-entfernt`), auf dem Server wird nichts gelöscht.
+
 ## Verhalten in App und Web
 
 Ein Wunsch wird zuerst lokal gespeichert und als „vorgemerkt“ markiert. Gelingt der Versand nicht, wird beim nächsten Öffnen (Web: auch wenn das Netz wiederkommt) neu versucht. Bei falschem Kennwort wird es vergessen und neu erfragt. Wird ein gesendeter Wunsch geändert, gilt er als noch nicht gesendet.
